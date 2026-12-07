@@ -112,22 +112,43 @@
         <div class="view-list" id="bm-group"></div>
       </div>
 
-      <div class="card">
-        <details class="layer-details">
-          <summary>路线分类 · 五级路网 / 立交</summary>
+      <div class="card route-cat-card">
+        <div class="card-title">
+          <span>路线分类</span>
+          <span class="route-cat-summary" id="route-cat-summary">-- 类</span>
+        </div>
+        <div class="route-cat-chips" id="route-cat-chips" role="group" aria-label="路线大类快捷开关"></div>
+        <div class="route-style-hint">实线道路 · 虚线公交/铁路 · 点线水运</div>
+        <div class="route-cat-hint">点大类整组显隐 · 细类单项控制</div>
+        <div class="metro-key" id="metro-line-key" hidden>
+          <div class="metro-key-head"><span>地铁线路</span><small>按线着色 · 点击定位</small></div>
+          <div class="metro-line-chips" id="metro-line-chips" role="group" aria-label="地铁线路快捷定位"></div>
+        </div>
+        <details class="layer-details" id="route-detail">
+          <summary>细类开关 · <span id="route-detail-count">--</span> 项</summary>
           <div id="cat-controls"></div>
-          <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
-            <input type="checkbox" id="chk-strategy-ref" checked /><span>叠加 9 大行政区与 6 大门户</span>
-          </label>
-          <label class="sub-row">
-            <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
-          </label>
-          <div class="slider-row">
-            <span>线网透明</span>
-            <input type="range" id="op-slider" min="25" max="100" value="95" />
-            <span id="op-val">95%</span>
-          </div>
         </details>
+        <div class="route-subhead">叠加参考</div>
+        <label class="sub-row">
+          <input type="checkbox" id="chk-strategy-ref" checked /><span>叠加 9 大行政区与 6 大门户</span>
+        </label>
+        <label class="sub-row">
+          <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
+        </label>
+        <label class="sub-row">
+          <input type="checkbox" id="chk-stops" /><span>显示所有可见公交/轨道站点</span>
+        </label>
+        <div class="slider-row">
+          <span>线网透明</span>
+          <input type="range" id="op-slider" min="25" max="100" value="95" />
+          <span id="op-val">95%</span>
+        </div>
+      </div>
+
+      <div class="card search-card">
+        <div class="card-title">快速定位</div>
+        <input id="feature-search" type="search" placeholder="路名 / ID / 立交 / 岸线" autocomplete="off" aria-label="搜索交通要素" />
+        <div id="search-results" class="search-results"></div>
       </div>
 
       <div class="card reading-card">
@@ -145,11 +166,6 @@
         </details>
       </div>
 
-      <div class="card search-card">
-        <div class="card-title">快速定位</div>
-        <input id="feature-search" type="search" placeholder="路名 / ID / 立交 / 岸线" autocomplete="off" aria-label="搜索交通要素" />
-        <div id="search-results" class="search-results"></div>
-      </div>
     </aside>
 
     <main class="viewport" id="viewport" aria-label="宣彤市路网地图">
@@ -198,6 +214,7 @@
 
         <div id="shore-info-card" class="shore-badge-box" style="display:none;"></div>
         <button id="btn-goto-shore" class="link-button" type="button" hidden>查看关联岸线</button>
+        <div id="transit-info-card" class="transit-card" style="display:none;"></div>
 
         <div class="field"><label>名称</label><input id="f-name" /></div>
         <div class="field"><label>分级类别</label><select id="f-sub"></select></div>
@@ -296,7 +313,6 @@
     </div>
   </div>
 </div>
-
 <script type="module" src="/src/pages/traffic/main.ts"></script>
 </body>
 </html>

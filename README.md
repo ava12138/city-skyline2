@@ -32,10 +32,13 @@ src/ (Vite + TypeScript) ── HTTP /api ──▶ tools/serve.mjs (只读 API 
 | :--- | :--- | :--- |
 | GET | `/api/health` | `{ ok, contentHash, buildId }` |
 | GET | `/api/state` | 一次返回 `manifest + map + strategy + traffic + zoning`，前端主入口 |
+| GET | `/api/state?include=strategy,traffic` | 只返回指定数据集（`manifest` 总会被带上），页面按需取数 |
 | GET | `/api/manifest` | 构建清单 |
 | GET | `/api/map` | 地图来源/裁剪/哈希 |
 | GET | `/api/maps` | 当前活跃地图；多地图扩展预留 |
 | GET | `/api/content/:dataset` | `strategy` / `traffic` / `zoning` / `lexicon` |
+
+`tools/serve.mjs` 会把解析后的 JSON 与 `/api/state` 的 gzip 响应按文件 mtime 缓存；`/assets/*-<hash>.*` 使用一年 immutable 缓存，HTML 使用 `ETag` + `no-cache` 重新验证。页面只请求自己需要的数据集：路网页不拉 `zoning`，区域页/首页不拉未使用的 `map`。
 
 ## 2. 一键启动
 
@@ -69,7 +72,10 @@ cs2-plan/
 │  ├─ serve.mjs                    # 生产：只读 API + dist 静态服务
 │  ├─ plan.py                      # agent：status/get/propose/apply/rollback
 │  ├─ build.py                     # content -> data/*.js + manifest.json
-│  ├─ validate.py                  # 结构/命名/引用/水体/ECO/双山
+│  ├─ validate.py                  # 结构/命名/引用/水体/ECO/双山/公交沿路与覆盖
+│  ├─ transit_geometry.py          # 道路拓扑图、投影吸附与沿路几何共享库
+│  ├─ transit_network.py           # 基于路网与用地的公交线网生成器与覆盖率报告
+│  ├─ transit_spec.json            # BRT / 常规公交 / 微循环 / 电车 / 停保场设计规格
 │  ├─ map_import.py                # 截图 -> 1600/3200 底图 + map.json
 │  ├─ smoke.mjs                    # 无头 Edge/Chrome 冒烟
 │  └─ check_html_js.cjs            # 页面入口 + 生成数据检查
@@ -103,8 +109,10 @@ npm run build                     # 校验 content + 生成 data/manifest + tsc 
 npm run build:web                 # 只做 tsc + vite（不碰 content）
 npm run typecheck                 # tsc --noEmit
 npm run smoke                     # 临时服务 + 无头浏览器三页冒烟
+npm run perf                      # 无头浏览器性能基准（结果写 .plan/perf/latest.json）
 
-python tools/validate.py          # content 门禁
+python tools/validate.py          # content 门禁（含公交沿路、站点、停保场与覆盖率校验）
+python tools/transit_network.py --report  # 输出公交线网里程、站数与五项覆盖率报告
 python tools/build.py             # data/*.js + manifest.json
 python tools/build.py --check     # 生成物是否漂移
 python tools/plan.py status --json
@@ -186,6 +194,15 @@ python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop
 - **导入校验**：交通/区域导入先检查 `meta`、`phases`、几何、类型和引用，失败时保留原草稿；名称/备注在搜索、tooltip、图例中按文本渲染。
 - **分屏布局**：左右栏可折叠，`Alt+[` / `Alt+]`；`Alt+M` 或“地图独占”隐藏双栏。窗口/resize/折叠后保留地图中心与缩放；窄窗口工具条换行，不再横向滚动。
 - **跨页核对**：区域设施的“接入参考”直接跳到路网页并选中/聚焦道路；岸线与滨水道路可互相定位，复用 `phase` / `sel` / `shore` 参数。
+
+## 5.3 交互性能约定（热路径）
+
+- **选中不重建**：点击道路/街区只调用 `applySelectionVisuals()` / `applyTrafficSelectionVisuals()`，通过根节点状态类和少量属性更新完成高亮/压暗；只有切换阶段、图层、阅读模式才全量重建。
+- **分区压暗用一个组**：区域页把街区与设施放在各自图层组里，选中时改组的 `opacity`，选中对象用覆盖层重绘，避免 600+ 个 polygon 同时触发样式重算。
+- **几何缓存**：区域页 `geomOf()` 缓存每个街区的 points/面积/质心/包围盒；顶点编辑、导入、重置、撤销必须调用 `markGeometryDirty()` 或换成新对象，否则缓存会过期。
+- **批量化 DOM**：全量重建先在 `DocumentFragment` 里建完，再 `replaceChildren()` 一次挂载；SVG 不要边建边插。
+- **滚轮只改 transform**：缩放时标签层级切换延迟 120ms 再重建标签层，避免滚轮过程中插入长任务。
+- **按需加载**：导出模块通过动态 `import()` 加载；`/api/state?include=` 只取当前页要用的数据集。
 
 ## 6. 前端/后端边界
 

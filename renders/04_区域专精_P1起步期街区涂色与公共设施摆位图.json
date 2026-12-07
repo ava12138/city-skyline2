@@ -1,16 +1,16 @@
 {
   "file": "04_区域专精_P1起步期街区涂色与公共设施摆位图.png",
-  "sha256": "ca7a9a38c1bcee3cbeeccbe7b7ca0a077f518c75a8704c121156c8bc6e7d62f1",
-  "title": "04｜区域专精 v3.0 (P1起步期)：双山湾有机弧形老城涂色与设施摆位",
-  "subtitle": "对应交互网页：zoning.html | 0-5,000人开局对照图（严格贴合弧形海湾街道 + 双山留白 + 立交预留圈）",
+  "sha256": "08af7b589d2db481a1f00e16d137fdce68889f1f8a236792f26d8483b3c3ef91",
+  "title": "04｜区域专精 v3.3 · P1 彤湾起步",
+  "subtitle": "0–5,000 人开局对照 · 弧形街坊、双山公园与立交预留",
   "sideHeading": "P1 有机弧形涂色与摆位要点",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
-    "strategy": "3.1",
-    "traffic": "3.6",
-    "zoning": "3.0"
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
   },
-  "contentHash": "a11f15897ab3fd47614cc0bc64ab7207571f99c75e1c1322f3c00882fd17e8d4",
-  "buildId": "a11f15897ab3"
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
 }

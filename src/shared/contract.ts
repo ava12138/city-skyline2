@@ -45,9 +45,13 @@ export function validateWorkbenchContracts(state: WorkbenchState): ContractWarni
   const countChecks: Array<[string, unknown, number]> = [
     ["strategyFeatures", counts.strategyFeatures, state.strategy.features.length],
     ["trafficFeatures", counts.trafficFeatures, traffic.features.length],
-    ["zoningBlocks", counts.zoningBlocks, state.zoning.blocks.length],
-    ["zoningFacilities", counts.zoningFacilities, state.zoning.facilities.length],
   ];
+  if (state.zoning) {
+    countChecks.push(
+      ["zoningBlocks", counts.zoningBlocks, state.zoning.blocks.length],
+      ["zoningFacilities", counts.zoningFacilities, state.zoning.facilities.length]
+    );
+  }
   for (const [key, expected, actual] of countChecks) {
     if (typeof expected === "number" && expected !== actual) {
       warnings.push({
@@ -62,6 +66,7 @@ export function validateWorkbenchContracts(state: WorkbenchState): ContractWarni
     ["zoning", state.zoning],
     ["strategy", state.strategy],
   ] as const) {
+    if (!data) continue;
     const phases = data.phases || [];
     if (!phases.length) {
       warnings.push({ code: "missing-phases", message: `${name}.phases 为空` });

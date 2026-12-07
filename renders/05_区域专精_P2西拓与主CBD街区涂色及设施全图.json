@@ -1,16 +1,16 @@
 {
   "file": "05_区域专精_P2西拓与主CBD街区涂色及设施全图.png",
-  "sha256": "97ab900f3555dc66bf4a77180d3f757d6772aee206bf493f381d0965074a8a6c",
-  "title": "05｜区域专精 v3.0 (P2双翼展开)：主CBD · 西门户 · 西北重工 · 东湾半岛 S3",
-  "subtitle": "对应交互网页：zoning.html | 5k-25k人全图（100% 贴合弧形路网 · 老城工业洗白 · 补齐东湾山海半岛）",
-  "sideHeading": "P2 双翼有机涂色与 26 座设施要点",
+  "sha256": "5f73e0cbedb674f5cf238a53207e6265745bb51940ece88d5ee5ad1dd48bcd50",
+  "title": "05｜区域专精 v3.3 · P2 宣中与东湾",
+  "subtitle": "5,000–25,000 人对照 · 中环金融城、西津门户与东湾半岛",
+  "sideHeading": "P2 街坊与设施要点",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
-    "strategy": "3.1",
-    "traffic": "3.6",
-    "zoning": "3.0"
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
   },
-  "contentHash": "a11f15897ab3fd47614cc0bc64ab7207571f99c75e1c1322f3c00882fd17e8d4",
-  "buildId": "a11f15897ab3"
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
 }

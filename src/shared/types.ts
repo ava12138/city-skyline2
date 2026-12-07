@@ -15,6 +15,9 @@ export interface Feature {
   style?: string;
   notes: string;
   coords: Coord[];
+  holes?: Coord[][];
+  parts?: Coord[][][];
+  labelAt?: Coord;
   icType?: string;
   icCode?: string;
   fromTo?: string;
@@ -26,6 +29,24 @@ export interface Feature {
   deferred?: boolean;
   zoneType?: string;
   retirePhase?: number;
+  accessRef?: string;
+  roadAccessRef?: string;
+  accessStatus?: string;
+  planningStatus?: string;
+  routeCode?: string;
+  routeClass?: string;
+  stops?: Array<{ name: string; at: Coord; refs?: string[]; ref?: string }>;
+  stations?: Array<{ name: string; at: Coord; ref?: string }>;
+  viaRoads?: string[];
+  depotRef?: string;
+  depot?: boolean;
+  blockRef?: string;
+  facilityRef?: string;
+  headwayMin?: number;
+  lengthKm?: number;
+  fleet?: number;
+  loop?: boolean;
+  isLead?: boolean;
 }
 
 export interface ShoreClassMeta {

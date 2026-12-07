@@ -175,6 +175,10 @@ async function main() {
     const expectedTrafficCount = String(manifest.counts?.trafficFeatures ?? 277);
     const expectedFacilityCount = String(manifest.counts?.zoningFacilities ?? 26);
     const zoning = JSON.parse(readFileSync(join(process.cwd(), "content", "zoning.json"), "utf8"));
+    const zonePalette = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "zone-palette.json"), "utf8")).zones;
+    const trafficPaletteFile = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "traffic-palette.json"), "utf8"));
+    const trafficPalette = trafficPaletteFile.subtypes;
+    const metroLinePalette = trafficPaletteFile.metroLines;
     const trafficData = JSON.parse(readFileSync(join(process.cwd(), "content", "traffic.json"), "utf8"));
     const freightFacility = zoning.facilities.find((facility) => facility.id === "FAC_S9_FREIGHT");
     const freightRoad = freightFacility && trafficData.features.find((feature) => feature.id === freightFacility.accessRef);
@@ -193,12 +197,19 @@ async function main() {
       {
         name: "index",
         url: BASE + "/",
-        ready: "document.querySelectorAll('#svg-main polygon').length > 3",
+        ready: "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9",
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
           ["phase tips", "document.getElementById('phase-tips').innerText.length > 0"],
           ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
           ["no contract warnings", "!document.getElementById('contract-warning')"],
+          ["district coverage and detached land", `(() => {
+            const covers = (id, x, y) => document.querySelector(
+              '#svg-main path[data-feature-id="' + id + '"]'
+            )?.isPointInFill(new DOMPoint(x, y));
+            return covers('S7', 550, 200) && covers('S6', 976, 722) &&
+              covers('S4', 820, 1460) && !covers('S7', 750, 600);
+          })()`],
           ["export menu opens", `(() => {
             const details = document.querySelector('.export-menu');
             const summary = details?.querySelector('summary');
@@ -237,6 +248,7 @@ async function main() {
           })()`],
           ["P1 phase switch", "(document.querySelector('#phase-group button[data-phase=\\\"1\\\"]')?.click(), true)"],
           ["P1 title", "document.getElementById('phase-title').innerText.includes('P1')"],
+          ["P1 district visibility", "!!document.querySelector('path[data-feature-id=S1]') && !document.querySelector('path[data-feature-id=S7]')"],
           [
             "wheel zoom",
             "(()=>{const v=document.getElementById('viewport');const b=document.getElementById('zoom-readout').textContent;v.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:700,clientY:500,bubbles:true,cancelable:true}));return document.getElementById('zoom-readout').textContent!==b;})()",
@@ -256,6 +268,30 @@ async function main() {
           ["P5 switch", "(document.querySelector('#phase-group button[data-phase=\\\"5\\\"]')?.click(), true)"],
           ["full mode", "(document.querySelector('#read-mode-group button[data-read=\"full\"]')?.click(), true)"],
           ["full polylines", "document.querySelectorAll('#svg-main polyline').length > 100"],
+          ["All traffic presentation colors match", `(() => {
+            const palette = ${JSON.stringify(trafficPalette)};
+            const metro = ${JSON.stringify(metroLinePalette)};
+            return [...document.querySelectorAll('#svg-main polyline[data-sub-type]')]
+              .every(line => {
+                const stroke = line.getAttribute('stroke');
+                if (line.dataset.subType === 'transit_metro') {
+                  return stroke === (metro[line.dataset.metroLine] || palette.transit_metro);
+                }
+                return stroke === palette[line.dataset.subType];
+              });
+          })()`],
+          ["Metro lines use distinct colors", `(() => {
+            const lines = [...document.querySelectorAll('polyline[data-sub-type="transit_metro"]:not([data-metro-line="INFRA"])')];
+            const colors = new Set(lines.map(line => line.getAttribute('stroke')));
+            const chips = document.querySelectorAll('#metro-line-chips .metro-line-chip');
+            return lines.length >= 5 && colors.size === 4 && chips.length === 4;
+          })()`],
+          ["Metro selection keeps its line color", `(() => {
+            const chip = document.querySelector('#metro-line-chips button[data-line="M1"]');
+            if (!chip) return false;
+            chip.click();
+            return document.querySelector('polyline[data-feature-id="TR_M1"]')?.getAttribute('stroke') === '#22c55e';
+          })()`],
           ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["layout collapse / map-only", `(async () => {
             const app = document.querySelector('.app');
@@ -307,10 +343,10 @@ async function main() {
           ["P5 facilities", `(() => {
             const p5 = document.querySelector('#phase-group button[data-phase="5"]');
             if (!p5 || p5.disabled) return true;
-            return document.querySelectorAll('.fac-pin').length === ${expectedFacilityCount};
+            return document.querySelectorAll('.fac-pin').length === ${zoning.facilities.filter(f => (f.retirePhase ?? 6) > 5).length};
           })()`],
-          ["All zoning palette colors match", `(() => {
-            const palette = ${JSON.stringify(Object.fromEntries(zoning.zoneTypes.map(zone => [zone.id, zone.color])))};
+          ["All zoning presentation colors match", `(() => {
+            const palette = ${JSON.stringify(zonePalette)};
             return [...document.querySelectorAll('#svg-main polygon[data-zone-type]')]
               .every(block => block.getAttribute('fill') === palette[block.dataset.zoneType]);
           })()`],
@@ -362,6 +398,15 @@ async function main() {
               document.getElementById('f-name').value === '东溟重载编组站' &&
               document.getElementById('f-access').textContent.includes('东溟货站专用联络路') &&
               !!link && link.getAttribute('href').includes('traffic.html?phase=5&sel=');
+          })()`],
+          ["Northwest facilities retire before P4", `(() => {
+            const select = phase => document.querySelector('#phase-group button[data-phase="' + phase + '"]').click();
+            const plant = () => document.querySelector('[data-fac-id="FAC_UT3"]');
+            select(3);
+            const visibleBefore = Boolean(plant());
+            select(4);
+            return visibleBefore && !plant() && !document.querySelector('[data-zone-id="ZB_P2_NW_HVY_N"]') &&
+              Boolean(document.querySelector('[data-zone-id^="ZB_S2_NWC_RESTORE_"]'));
           })()`],
         ],
       },
@@ -541,14 +586,14 @@ async function main() {
     try {
       await cdp.eval("document.getElementById('btn-export-view').click()");
       await cdp.waitFor("document.getElementById('save-status').textContent.includes('已导出 PNG')");
-      const pngPath = await waitForFile(downloadDir, "xuantong-traffic-view");
+      const pngPath = await waitForFile(downloadDir, "xuantong-traffic-view.png", 45000);
       const png = readFileSync(pngPath);
       if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
         throw new Error("view PNG signature is invalid");
       }
       await cdp.eval("document.getElementById('btn-export-pdf').click()");
-      await cdp.waitFor("document.getElementById('save-status').textContent.includes('已导出 PDF')", 20000);
-      const pdfPath = await waitForFile(downloadDir, "xuantong-traffic-view", 20000);
+      await cdp.waitFor("document.getElementById('save-status').textContent.includes('已导出 PDF')", 45000);
+      const pdfPath = await waitForFile(downloadDir, "xuantong-traffic-view.pdf", 45000);
       const pdf = readFileSync(pdfPath);
       if (pdf.subarray(0, 4).toString("ascii") !== "%PDF") {
         throw new Error("view PDF signature is invalid");

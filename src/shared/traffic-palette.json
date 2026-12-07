@@ -1,0 +1,37 @@
+{
+  "subtypes": {
+    "road_highway": "#f97316",
+    "road_express": "#fb7185",
+    "road_arterial": "#facc15",
+    "road_collector": "#38bdf8",
+    "road_local": "#cbd5e1",
+    "road_interchange": "#334155",
+    "road_greenway": "#10b981",
+    "rail_intercity": "#1d4ed8",
+    "rail_freight": "#9f1239",
+    "transit_metro": "#06b6d4",
+    "transit_tram": "#eab308",
+    "transit_brt": "#e11d48",
+    "transit_bus": "#f97316",
+    "transit_microbus": "#a3e635",
+    "air_runway": "#c084fc",
+    "air_corridor": "#7e22ce",
+    "water_cargo": "#4f46e5",
+    "water_cruise": "#0ea5e9",
+    "water_ferry": "#f8fafc"
+  },
+  "metroLines": {
+    "M1": "#22c55e",
+    "M2": "#06b6d4",
+    "M3": "#a855f7",
+    "M4": "#f472b6",
+    "INFRA": "#94a3b8"
+  },
+  "categories": {
+    "road": "#f97316",
+    "rail": "#1d4ed8",
+    "transit": "#db2777",
+    "air": "#a855f7",
+    "water": "#0d9488"
+  }
+}

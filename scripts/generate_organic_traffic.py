@@ -18,6 +18,7 @@ OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
 from enrich_ui_contract import enrich_traffic
+from district_geometry import district_mask
 
 # 1. Load master map and build clean water & buildable terrain masks (AGENTS.md §2)
 im = np.array(Image.open(os.path.join(BASE_DIR, "assets", "map-master.jpg")), dtype=float)
@@ -48,12 +49,10 @@ def poly_to_mask(coords):
 ZONE_MASKS = {}
 ECO_MASK = np.zeros((H, W), dtype=bool)
 for feat in STRATEGY["features"]:
-    if feat["type"] == "polygon":
-        pm = poly_to_mask(feat["coords"])
-        if feat["layer"] == "circles":
-            ZONE_MASKS[feat["id"]] = pm
-        elif feat["layer"] == "eco":
-            ECO_MASK |= pm
+    if feat["layer"] == "circles":
+        ZONE_MASKS[feat["id"]] = district_mask(feat, (H, W))
+    elif feat["layer"] == "eco":
+        ECO_MASK |= poly_to_mask(feat["coords"])
 
 yy, xx = np.mgrid[0:H, 0:W]
 for hx, hy, hr in [

@@ -100,6 +100,7 @@
       <div class="card">
         <div class="card-title">地图视图</div>
         <div class="view-list" id="bm-group"></div>
+        <div class="label-hint" title="滚轮缩放时自动切换地图标注层级">滚轮缩放：片区 → 设施 → 街区 + 设施</div>
         <div class="phase-summary" id="phase-summary"></div>
         <div class="compare-row">
           <label class="compare-toggle">
@@ -127,32 +128,34 @@
 
       <div class="card">
         <div class="card-title">
-          <span>分区色卡 · 11 类</span>
+          <span>分区色卡 · <b id="zone-type-count">--</b> 类</span>
           <button id="btn-all-zones">全选 / 关</button>
         </div>
+        <div class="legend-hint">悬停高亮同类 · 勾选控制显隐</div>
         <div id="zone-controls"></div>
+        <div class="slider-row opacity-row">
+          <span>色块透明</span>
+          <input type="range" id="op-slider" min="25" max="100" value="84" title="只调整街区色块透明度，不改变设施点位" />
+          <span id="op-val">84%</span>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>公共设施 · 26</span>
+          <span>公共设施 · <b id="fac-total-count">--</b> 处</span>
           <button id="btn-all-fac">全选 / 关</button>
         </div>
         <div id="fac-controls"></div>
-        <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
-          <input type="checkbox" id="chk-roads" checked /><span>叠加分期路网与立交预留</span>
+        <div class="legend-subhead">叠加图层</div>
+        <label class="zone-row">
+          <input type="checkbox" id="chk-roads" checked /><span>分期路网与立交预留</span>
         </label>
         <label class="zone-row">
-          <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
+          <input type="checkbox" id="chk-strat" /><span>片区边界与 ECO 生态红线</span>
         </label>
         <label class="zone-row">
           <input type="checkbox" id="chk-labels" checked /><span>显示街区与设施简称标签</span>
         </label>
-        <div class="slider-row">
-          <span>色块透明</span>
-          <input type="range" id="op-slider" min="25" max="100" value="84" />
-          <span id="op-val">84%</span>
-        </div>
       </div>
     </aside>
 
@@ -181,7 +184,10 @@
     <div class="card" id="insp-form" style="display:none;">
         <div class="card-title">
           <span>编辑街区 / 设施</span>
-          <button id="btn-del" class="danger">删除</button>
+          <span class="insp-actions">
+            <button id="btn-clear-sel" type="button">取消选择</button>
+            <button id="btn-del" class="danger">删除</button>
+          </span>
         </div>
         <div class="field"><label>完整名称</label><input id="f-name" /></div>
         <div class="field"><label>地图简称（4–6 字）</label><input id="f-short" /></div>
@@ -191,6 +197,7 @@
           <select id="f-phase"></select>
         </div>
         <p id="f-access" class="rail-copy" hidden></p>
+        <p id="f-planning-status" class="rail-copy" hidden></p>
         <div class="field"><label>玩家实战说明</label><textarea id="f-notes"></textarea></div>
       </div>
 
@@ -209,6 +216,7 @@
       <span id="count-readout"></span>
     </div>
     <div class="status-right">
+      <span title="滚轮缩放自动切换：片区名 / 设施名 / 街区名">标注 <b id="label-mode-readout">片区</b></span>
       <span>缩放 <b id="zoom-readout">100%</b></span>
       <span id="save-status">已同步定稿</span>
       <span class="pill">本地只读 API</span>

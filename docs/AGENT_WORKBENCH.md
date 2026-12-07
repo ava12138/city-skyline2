@@ -135,7 +135,8 @@ python tools/plan.py apply --proposal 20261207-01
 
 规划规则不在这里重复；区名、路名后缀、坐标基准、分区/生态铁律见 [XUANTONG_PLAN.md](XUANTONG_PLAN.md)。
 
-- **阶段策略**：`plan get --dataset strategy --layer circles`，按 ID 改多边形/箭头/门户；propose 会跑几何校验。
+- **阶段策略**：`plan get --dataset strategy --layer circles --json` 读取九区。每区的 `coords` 是主外环，`holes` 是主外环的内环列表，`parts` 是附属多边形列表（每项为 `[外环, ...内环]`），`labelAt` 是区名锚点。坐标环由程序闭合。Python 可用 `tools/district_geometry.py` 的 `district_shape` 或 `district_mask` 读取整区。
+- **行政区调整**：成对调整共用边界，通过同一提案提交。`python tools/propose_districts.py .plan/districts.json` 可从宣彤底图和已审阅的区界导出候选提案。校验要求九区无面积重叠、无越界、无漏掉的可玩陆地。行政区可含内湖或港湾，计算道路与用地候选面时仍须叠加水体、红线、双山、地形和岸线退界。
 - **路网**：新增道路用 `add`，`subType`、名称后缀、立交 `icType` 必须符合 plan doc；支道两端必须接现有道路。
 - **区域**：`blocks`/`facilities`；设施名 canonical 在 `content/lexicon.json`；街区不得入水/压 ECO/双山。
 - 不确定时先 `plan get --json`，不要凭记忆写坐标。

@@ -1,0 +1,16 @@
+{
+  "file": "09_区域专精_P4山阳区设施选址图.png",
+  "sha256": "298e05d3bf65ba7962cac4222a695aac8cc0be0c00d414acaefd4347d0f82be5",
+  "title": "09｜区域专精 v3.3 · P4 山阳区",
+  "subtitle": "对应交互网页 zoning.html · 圆点为设施或入口位置，色块为用地范围",
+  "sideHeading": "山阳区开工顺序与接入",
+  "renderer": "scripts/render_maps.py",
+  "schemaVersion": 1,
+  "contentVersions": {
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
+  },
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
+}

@@ -49,3 +49,97 @@
   .feat-label { font-size: 32px; }
   .gw-label { font-size: 24px; }
 }
+
+#btn-play-phases.active { border-color: var(--accent); color: var(--accent); }
+
+/* Index phase KPI card */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.kpi-cell {
+  padding: 5px 6px;
+  border-left: 2px solid var(--accent);
+  background: var(--panel-2);
+}
+.kpi-cell span {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.kpi-cell b {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  line-height: 1.1;
+}
+.kpi-cell small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.kpi-note {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+/* Phase timeline: new / retained / retired road flow */
+.phase-timeline {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-2);
+}
+.phase-timeline-title {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.phase-timeline-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.phase-timeline-row:hover { background: var(--accent-soft); }
+.phase-timeline-row.active { border-left-color: var(--accent); background: var(--accent-soft); }
+.phase-timeline-row > b {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.phase-timeline-row.active > b { color: var(--accent); }
+.phase-timeline-main { min-width: 0; }
+.phase-timeline-bar {
+  display: flex;
+  overflow: hidden;
+  height: 5px;
+  background: var(--line-2);
+}
+.phase-timeline-seg { height: 100%; }
+.phase-timeline-seg.new { background: var(--accent); }
+.phase-timeline-seg.keep { background: var(--moss); }
+.phase-timeline-seg.retire { background: var(--accent-2); }
+.phase-timeline-main small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+}

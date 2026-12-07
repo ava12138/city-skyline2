@@ -1,0 +1,16 @@
+{
+  "file": "10_区域专精_P5西原区设施选址图.png",
+  "sha256": "2689a587377f1aa6d5606afec05fe05319abebccd4526d65dfaa3b070024ebfe",
+  "title": "10｜区域专精 v3.3 · P5 西原区",
+  "subtitle": "对应交互网页 zoning.html · 圆点为设施或入口位置，色块为用地范围",
+  "sideHeading": "西原区开工顺序与接入",
+  "renderer": "scripts/render_maps.py",
+  "schemaVersion": 1,
+  "contentVersions": {
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
+  },
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
+}

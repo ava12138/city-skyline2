@@ -10,12 +10,20 @@ export interface WorkbenchState {
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
 
+export type WorkbenchDataset = "manifest" | "map" | "strategy" | "traffic" | "zoning";
+
 /**
  * The frontend is a display/client layer.  It never imports content directly;
  * it reads the finalized plan from the local read-only API.
+ *
+ * `include` narrows the payload for pages that do not need every dataset
+ * (the traffic page never reads zoning, for example).
  */
-export async function loadWorkbenchState(): Promise<WorkbenchState> {
-  const response = await fetch(`${API_BASE}/api/state`, { cache: "no-store" });
+export async function loadWorkbenchState(
+  include?: WorkbenchDataset[]
+): Promise<WorkbenchState> {
+  const query = include?.length ? `?include=${include.join(",")}` : "";
+  const response = await fetch(`${API_BASE}/api/state${query}`, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`plan API ${response.status}: ${response.statusText}`);
   }

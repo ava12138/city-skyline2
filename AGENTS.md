@@ -124,6 +124,7 @@ start.bat                         # 一键启动：构建过期则重建，然�
 python tools/plan.py status --json
 npm run verify                    # content 校验 + 生成物漂移 + TypeScript
 npm run smoke                     # 无头浏览器冒烟
+npm run perf                      # 无头浏览器性能基准（.plan/perf/latest.json）
 python tools/build.py             # 生成 data/*.js + manifest
 python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar
 ```

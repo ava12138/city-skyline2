@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import { gzipSync } from "node:zlib";
 
 const PROJECT_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const args = process.argv.slice(2);
@@ -44,8 +45,17 @@ if (!existsSync(join(root, "index.html"))) {
   process.exit(1);
 }
 
+const jsonCache = new Map();
+
 function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
+  const stat = statSync(path);
+  const cached = jsonCache.get(path);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.value;
+  }
+  const value = JSON.parse(readFileSync(path, "utf8"));
+  jsonCache.set(path, { mtimeMs: stat.mtimeMs, size: stat.size, value });
+  return value;
 }
 
 function sendJson(res, value, status = 200) {
@@ -58,17 +68,71 @@ function sendJson(res, value, status = 200) {
   res.end(body);
 }
 
-function apiState() {
-  return {
-    manifest: readJson(MANIFEST_PATH),
-    map: readJson(join(CONTENT_DIR, "map.json")),
-    strategy: readJson(join(CONTENT_DIR, "strategy.json")),
-    traffic: readJson(join(CONTENT_DIR, "traffic.json")),
-    zoning: readJson(join(CONTENT_DIR, "zoning.json")),
-  };
+const stateCache = new Map();
+const STATE_FILES = ["manifest", "map", "strategy", "traffic", "zoning"];
+const CONTENT_FILE = {
+  map: join(CONTENT_DIR, "map.json"),
+  strategy: join(CONTENT_DIR, "strategy.json"),
+  traffic: join(CONTENT_DIR, "traffic.json"),
+  zoning: join(CONTENT_DIR, "zoning.json"),
+};
+
+function stateSignature(datasets) {
+  return datasets
+    .map((name) => {
+      const path = name === "manifest" ? MANIFEST_PATH : CONTENT_FILE[name];
+      const stat = statSync(path);
+      return `${name}:${stat.mtimeMs}:${stat.size}`;
+    })
+    .join("|");
 }
 
-function handleApi(req, res, pathname) {
+function apiStateBody(datasets) {
+  const signature = stateSignature(datasets);
+  const cached = stateCache.get(datasets.join(","));
+  if (cached && cached.signature === signature) return cached;
+  const value = {};
+  for (const name of datasets) {
+    value[name] = name === "manifest" ? readJson(MANIFEST_PATH) : readJson(CONTENT_FILE[name]);
+  }
+  const body = JSON.stringify(value);
+  const entry = { signature, body, gzip: gzipSync(body) };
+  stateCache.set(datasets.join(","), entry);
+  return entry;
+}
+
+function requestedDatasets(url) {
+  const include = url.searchParams.get("include");
+  if (!include) return STATE_FILES;
+  const requested = include.split(",").map((name) => name.trim()).filter((name) => STATE_FILES.includes(name));
+  if (!requested.includes("manifest")) requested.unshift("manifest");
+  return requested.length ? requested : STATE_FILES;
+}
+
+function sendState(res, req, url) {
+  const datasets = requestedDatasets(url);
+  const entry = apiStateBody(datasets);
+  const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(String(req.headers["accept-encoding"] || ""));
+  if (acceptsGzip) {
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+      "Content-Encoding": "gzip",
+      "Vary": "Accept-Encoding",
+    });
+    res.end(entry.gzip);
+  } else {
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.end(entry.body);
+  }
+}
+
+function handleApi(req, res, url, pathname) {
   try {
     if (pathname === "/api/health") {
       const manifest = readJson(MANIFEST_PATH);
@@ -80,7 +144,7 @@ function handleApi(req, res, pathname) {
       return;
     }
     if (pathname === "/api/state") {
-      sendJson(res, apiState());
+      sendState(res, req, url);
       return;
     }
     if (pathname === "/api/manifest") {
@@ -133,21 +197,43 @@ function safePath(urlPath) {
 }
 
 const server = createServer((req, res) => {
-  const pathname = decodeURIComponent((req.url || "/").split("?")[0]);
+  const url = new URL(req.url || "/", "http://127.0.0.1");
+  const pathname = decodeURIComponent(url.pathname);
   if (pathname.startsWith("/api/")) {
-    handleApi(req, res, pathname);
+    handleApi(req, res, url, pathname);
     return;
   }
   const file = safePath(req.url);
-  if (!file || !existsSync(file) || !statSync(file).isFile()) {
+  if (!file || !existsSync(file)) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("404");
     return;
   }
-  res.writeHead(200, {
-    "Content-Type": MIME[extname(file).toLowerCase()] || "application/octet-stream",
-    "Cache-Control": "no-store",
-  });
+  const stat = statSync(file);
+  if (!stat.isFile()) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("404");
+    return;
+  }
+  const ext = extname(file).toLowerCase();
+  const cacheControl = /^\/assets\/.+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/.test(pathname)
+    ? "public, max-age=31536000, immutable"
+    : pathname.startsWith("/assets/")
+      ? "public, max-age=3600"
+      : "no-cache";
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const headers = {
+    "Content-Type": MIME[ext] || "application/octet-stream",
+    "Cache-Control": cacheControl,
+    "ETag": etag,
+  };
+  if (req.headers["if-none-match"] === etag ||
+      String(req.headers["if-none-match"] || "").replace(/^W\//, "").replace(/"/g, "") === etag.replace(/"/g, "")) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
   if (req.method === "HEAD") {
     res.end();
     return;

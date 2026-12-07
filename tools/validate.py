@@ -23,6 +23,22 @@ sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_closing, binary_dilation, binary_opening, distance_transform_edt, label
+from shapely import box, union_all
+from shapely.errors import GEOSException
+from shapely.geometry import Point
+from shapely.validation import explain_validity
+
+from district_geometry import district_shape, mask_shape
+from transit_geometry import (
+    SNAP_TOL,
+    dist as tg_dist,
+    is_stop_eligible_road,
+    load_roads,
+    on_road,
+    point_in_poly,
+    point_seg_dist,
+    poly_centroid,
+)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.environ.get("PLAN_CONTENT_DIR", os.path.join(BASE_DIR, "content"))
@@ -152,7 +168,7 @@ def check_traffic(traffic, playable):
                 err("traffic %s: unknown icType `%s`" % (fid, f.get("icType")))
             if not f.get("icCode"):
                 warn("traffic %s: interchange without icCode" % fid)
-        if sub == "transit_metro" and fid.startswith("TR_M"):
+        if sub == "transit_metro" and fid.startswith("TR_M") and not f.get("isLead"):
             if not re.match(r"^[1-4]号线", f.get("name", "")):
                 err("traffic %s: metro name must start with 1/2/3/4号线" % fid)
         base_name = re.split(r"[（(]", f.get("name", ""))[0].strip()
@@ -168,19 +184,37 @@ def check_traffic(traffic, playable):
             err("traffic %s: name `%s` violates %s suffix rule" % (fid, base_name, sub))
 
 
-def check_zoning(zoning, lexicon, playable):
+def check_zoning(zoning, traffic, lexicon, playable):
     zone_types = {x["id"] for x in zoning["zoneTypes"]}
     facility_layers = {x["id"] for x in zoning["facilityLayers"]}
+    phases = {p["id"] for p in zoning["phases"] if not p.get("disabled")}
+    links = {f["id"]: f for f in traffic["features"] if f["type"] == "polyline"}
+    for item in zoning["blocks"] + zoning["facilities"]:
+        for field in ("accessRef", "roadAccessRef"):
+            access = item.get(field)
+            if not access:
+                continue
+            link = links.get(access)
+            if not link:
+                err("zoning %s: unknown %s %s" % (item.get("id"), field, access))
+            elif item.get("phase") in phases and link["phase"] > item["phase"]:
+                err("zoning %s: %s %s opens in a later phase" % (item.get("id"), field, access))
+            elif field == "roadAccessRef" and (link.get("deferred") or link.get("style") == "tunnel" or
+                    link.get("subType") not in {"road_arterial", "road_collector", "road_local", "road_alley"}):
+                err("zoning %s: %s cannot serve as ground access" % (item.get("id"), access))
+        retire = item.get("retirePhase")
+        if retire is not None and (retire not in phases or item.get("phase") not in phases or retire <= item["phase"]):
+            err("zoning %s: invalid retirement phase" % item.get("id"))
     for b in zoning["blocks"]:
         if b.get("zoneType") not in zone_types:
             err("zoning %s: bad zoneType `%s`" % (b.get("id"), b.get("zoneType")))
-        if b.get("phase") not in (1, 2):
+        if b.get("phase") not in phases:
             err("zoning %s: bad phase" % b.get("id"))
         check_coords({"id": b.get("id"), "type": "polygon", "coords": b.get("coords")}, playable, strict=True, label_prefix="zoning block ")
     for f in zoning["facilities"]:
         if f.get("layer") not in facility_layers:
             err("zoning %s: bad facility layer `%s`" % (f.get("id"), f.get("layer")))
-        if f.get("phase") not in (1, 2):
+        if f.get("phase") not in phases:
             err("zoning %s: bad phase" % f.get("id"))
         check_coords({"id": f.get("id"), "type": "point", "coords": f.get("coords")}, playable, strict=True, label_prefix="zoning facility ")
     for fid, expected in lexicon.get("facilityCanonical", {}).items():
@@ -378,9 +412,54 @@ def check_map_meta():
             err("map.json: `%s` hash mismatch: %s" % (key, rel))
 
 
+def check_district_coverage(strategy, water):
+    districts = [f for f in strategy["features"] if f.get("layer") == "circles"]
+    if sorted(f.get("id", "") for f in districts) != [f"S{i}" for i in range(1, 10)]:
+        err("strategy: administrative districts must be S1–S9")
+        return
+
+    bounds = strategy["meta"]["canvas"]["playableRect"]
+    rectangle = box(*bounds)
+    valid = []
+    for district in districts:
+        fid = district["id"]
+        try:
+            geometry = district_shape(district)
+            if geometry.is_empty or not geometry.is_valid:
+                err(f"strategy {fid}: invalid district geometry ({explain_validity(geometry)})")
+                continue
+            if not rectangle.covers(geometry):
+                err(f"strategy {fid}: district extends outside playable bounds")
+            anchor = district.get("labelAt")
+            if anchor is not None and not geometry.contains(Point(anchor)):
+                err(f"strategy {fid}: labelAt must be inside the district")
+        except (GEOSException, IndexError, KeyError, TypeError, ValueError) as exc:
+            err(f"strategy {fid}: malformed district geometry ({exc})")
+            continue
+        valid.append((fid, geometry))
+
+    if len(valid) != len(districts):
+        return
+    for index, (fid, geometry) in enumerate(valid):
+        for other_id, other in valid[:index]:
+            overlap = geometry.intersection(other).area
+            if overlap > 1e-6:
+                err(f"strategy {fid}/{other_id}: districts overlap by {overlap:,.2f} px²")
+
+    land = mask_shape(~water, bounds)
+    coverage = union_all([geometry for _, geometry in valid])
+    missing = land.difference(coverage)
+    if missing.area > 1e-6:
+        x, y = missing.representative_point().coords[0]
+        err(f"strategy: {missing.area:,.2f} px² of playable land has no district (e.g. {x:.1f}, {y:.1f})")
+    else:
+        print(f"[OK] districts: {land.area:,.0f} px² of playable land covered")
+
+
 def check_geometry(strategy, traffic, zoning):
     water = build_water_mask()
     h, w = water.shape
+    check_district_coverage(strategy, water)
 
     eco_mask = np.zeros((h, w), dtype=bool)
     for f in strategy["features"]:
@@ -466,6 +545,325 @@ def check_geometry(strategy, traffic, zoning):
             print("[OK] shorelines: %d segments, all vertices <= 3.5px from coastline" % len(shorelines))
 
 
+def check_transit(traffic, zoning, strategy, water, playable):
+    """Validate transit routes, rail trunks, stops, depots/yards, metro stations, and coverage."""
+    transit_subs = {"transit_brt", "transit_bus", "transit_microbus", "transit_tram"}
+    roads = load_roads(traffic)
+    road_by_id = {r["id"]: r for r in roads}
+    surface_roads = [r for r in roads if is_stop_eligible_road(r)]
+    fac_by_id = {f["id"]: f for f in zoning["facilities"]}
+    block_by_id = {b["id"]: b for b in zoning["blocks"]}
+    depot_by_id = {
+        f["id"]: f
+        for f in traffic["features"]
+        if f.get("type") == "point" and f.get("depot") is True
+    }
+    depot_zts = {"transport_site", "ind_mfg", "civic_site", "off_low", "com_low"}
+    name_patterns = {
+        "transit_brt": r"^BRT [1-9]路",
+        "transit_bus": r"^[1-3]\d\d路",
+        "transit_microbus": r"^微([1-9]|1\d|20)路",
+        "transit_tram": r"^电车 T[1-5] 线",
+    }
+    allowed_by_sub = {
+        "transit_brt": {"road_arterial", "road_collector", "road_express"},
+        "transit_bus": {"road_arterial", "road_collector", "road_local", "road_express", "road_highway"},
+        "transit_microbus": {"road_arterial", "road_collector", "road_local"},
+        "transit_tram": {"road_arterial", "road_collector"},
+    }
+    expected_depot_sub = {
+        "transit_brt": "transit_bus",
+        "transit_bus": "transit_bus",
+        "transit_microbus": "transit_bus",
+        "transit_tram": "transit_tram",
+        "transit_metro": "transit_metro",
+        "rail_intercity": "rail_intercity",
+        "rail_freight": "rail_freight",
+    }
+
+    # 1) Validate all depots/yards (bus, tram, metro, passenger rail, freight rail)
+    for did, dep in depot_by_id.items():
+        pt = dep["coords"][0]
+        dphase = int(dep["phase"])
+        bref = dep.get("blockRef")
+        blk = block_by_id.get(bref) if bref else None
+        if not blk:
+            err("transit depot %s: missing/unknown blockRef %r" % (did, bref))
+        else:
+            if blk.get("zoneType") not in depot_zts:
+                err("transit depot %s: block %s has disallowed zoneType %r" % (did, bref, blk.get("zoneType")))
+            if int(blk["phase"]) > dphase:
+                err("transit depot %s: block %s opens in later phase P%s" % (did, bref, blk["phase"]))
+            if not point_in_poly(pt, blk["coords"], tol=3.5):
+                err("transit depot %s: point not inside block %s" % (did, bref))
+        near_road = any(
+            int(r["phase"]) <= dphase
+            and min(point_seg_dist(pt, r["coords"][i], r["coords"][i + 1])[0] for i in range(len(r["coords"]) - 1)) <= 25.0
+            for r in surface_roads
+        )
+        if not near_road:
+            err("transit depot %s: no surface arterial/collector/local road within 25px at P%d" % (did, dphase))
+
+    # 2) Validate bus / brt / microbus / tram polylines
+    transit_lines = [
+        f for f in traffic["features"] if f.get("type") == "polyline" and f.get("subType") in transit_subs
+    ]
+    for f in transit_lines:
+        fid = f["id"]
+        sub = f["subType"]
+        phase = int(f["phase"])
+        deferred = bool(f.get("deferred", False))
+        for req in ("routeCode", "routeClass", "stops", "viaRoads", "headwayMin", "depotRef"):
+            if f.get(req) is None:
+                err("transit %s: missing required field `%s`" % (fid, req))
+        if f.get("depotRef"):
+            dep = depot_by_id.get(f["depotRef"])
+            if not dep:
+                err("transit %s: unknown depotRef `%s`" % (fid, f["depotRef"]))
+            else:
+                if dep.get("subType") != expected_depot_sub[sub]:
+                    err("transit %s: depotRef %s subType %s != %s" % (fid, f["depotRef"], dep.get("subType"), expected_depot_sub[sub]))
+                if int(dep["phase"]) > phase:
+                    err("transit %s: depotRef %s opens in later phase" % (fid, f["depotRef"]))
+        pat = name_patterns.get(sub)
+        if pat and not re.match(pat, f.get("name", "")):
+            err("transit %s: name `%s` violates %s naming rule" % (fid, f.get("name", ""), sub))
+
+        via_ids = f.get("viaRoads") or []
+        via_objs = []
+        allowed_subs = allowed_by_sub[sub]
+        for rid in via_ids:
+            rd = road_by_id.get(rid)
+            if not rd:
+                err("transit %s: unknown viaRoad `%s`" % (fid, rid))
+                continue
+            if rd["subType"] not in allowed_subs:
+                err("transit %s: viaRoad %s has disallowed subType %s" % (fid, rid, rd["subType"]))
+            if sub == "transit_tram" and rd.get("style") == "tunnel":
+                err("transit %s: tram cannot use tunnel road %s" % (fid, rid))
+            if int(rd["phase"]) > phase:
+                err("transit %s: viaRoad %s opens in later phase P%s" % (fid, rid, rd["phase"]))
+            if not deferred and rd.get("deferred"):
+                err("transit %s: non-deferred route uses deferred road %s" % (fid, rid))
+            via_objs.append(rd)
+
+        coords = f["coords"]
+        if via_objs:
+            bad_pt = on_road(coords, via_objs, tol=SNAP_TOL)
+            if bad_pt is not None:
+                err("transit %s: polyline leaves road at %s (>%.1fpx)" % (fid, bad_pt, SNAP_TOL))
+
+        stops = f.get("stops") or []
+        if len(stops) < 2:
+            err("transit %s: needs >= 2 stops, got %d" % (fid, len(stops)))
+        elig_surface = [
+            r for r in via_objs if is_stop_eligible_road(r) and int(r["phase"]) <= phase and (deferred or not r.get("deferred"))
+        ]
+        # Compute route distance for each stop
+        cum = [0.0]
+        for i in range(len(coords) - 1):
+            cum.append(cum[-1] + tg_dist(coords[i], coords[i + 1]))
+        stop_pos = []
+        prev_s = 0.0
+        for idx, st in enumerate(stops):
+            pt = st["at"]
+            best_d = 1e9
+            best_s = 0.0
+            mono_d = 1e9
+            mono_s = prev_s
+            for i in range(len(coords) - 1):
+                d, u, _ = point_seg_dist(pt, coords[i], coords[i + 1])
+                s_val = cum[i] + u * (cum[i + 1] - cum[i])
+                if d < best_d:
+                    best_d = d
+                    best_s = s_val
+                if s_val >= prev_s - 5.0 and d <= 1.5:
+                    if mono_d > 1.5 or s_val < mono_s:
+                        mono_d = d
+                        mono_s = s_val
+            if best_d > 1.5:
+                err("transit %s stop %d (%s): %.1fpx off route polyline" % (fid, idx, st.get("name"), best_d))
+            use_s = mono_s if mono_d <= 1.5 else best_s
+            stop_pos.append(use_s)
+            prev_s = use_s
+            on_elig = any(
+                min(point_seg_dist(pt, r["coords"][i], r["coords"][i + 1])[0] for i in range(len(r["coords"]) - 1)) <= SNAP_TOL
+                for r in elig_surface
+            )
+            if not on_elig:
+                err("transit %s stop %d (%s): not on stop-eligible surface road" % (fid, idx, st.get("name")))
+            for ref in st.get("refs") or []:
+                fac = fac_by_id.get(ref)
+                if not fac or fac.get("layer") not in ("fac_stop", "fac_hub"):
+                    err("transit %s stop %d: bad facility ref %r" % (fid, idx, ref))
+                elif int(fac["phase"]) > phase:
+                    err("transit %s stop %d: ref %s opens in later phase" % (fid, idx, ref))
+                elif tg_dist(pt, fac["coords"][0]) > 20.0:
+                    err("transit %s stop %d: ref %s is >20px away" % (fid, idx, ref))
+        has_non_stop_road = any(not is_stop_eligible_road(r) for r in via_objs)
+        for i in range(len(stops) - 1):
+            d_eu = tg_dist(stops[i]["at"], stops[i + 1]["at"])
+            if d_eu < 18.0:
+                err("transit %s stops %d-%d too close (%.1fpx < 18px)" % (fid, i, i + 1, d_eu))
+            if not has_non_stop_road and (stop_pos[i + 1] - stop_pos[i]) > 160.0:
+                err("transit %s stops %d-%d gap %.1fpx > 160px" % (fid, i, i + 1, stop_pos[i + 1] - stop_pos[i]))
+
+    # 3) Validate metro stations & depotRef
+    h, w = water.shape
+    for f in traffic["features"]:
+        if f.get("subType") == "transit_metro" and f.get("type") == "polyline":
+            fid = f["id"]
+            phase = int(f["phase"])
+            dref = f.get("depotRef")
+            dep = depot_by_id.get(dref) if dref else None
+            if not dep or dep.get("subType") != "transit_metro":
+                err("transit metro %s: missing/invalid metro depotRef %r" % (fid, dref))
+            elif int(dep["phase"]) > phase:
+                err("transit metro %s: depotRef %s opens in later phase" % (fid, dref))
+            if f.get("isLead"):
+                continue
+            sts = f.get("stations") or []
+            if len(sts) < 2:
+                err("transit metro %s: needs >= 2 stations" % fid)
+            seen_names = set()
+            coords = f["coords"]
+            for idx, st in enumerate(sts):
+                nm = st.get("name", "")
+                if nm in seen_names:
+                    err("transit metro %s: duplicate station name `%s`" % (fid, nm))
+                seen_names.add(nm)
+                pt = st["at"]
+                d_line = min(point_seg_dist(pt, coords[i], coords[i + 1])[0] for i in range(len(coords) - 1))
+                if d_line > 1.5:
+                    err("transit metro %s station `%s`: %.1fpx off line" % (fid, nm, d_line))
+                ix, iy = int(round(pt[0])), int(round(pt[1]))
+                if 0 <= iy < h and 0 <= ix < w and water[iy, ix]:
+                    err("transit metro %s station `%s`: falls in water" % (fid, nm))
+
+    # 3b) Validate passenger & freight rail depotRef and boundary connectivity
+    px0, py0, px1, py1 = playable
+    def touches_boundary(coords):
+        return any(
+            p[0] <= px0 + 5.0 or p[0] >= px1 - 5.0 or p[1] <= py0 + 5.0 or p[1] >= py1 - 5.0
+            for p in coords
+        )
+    for rail_sub in ("rail_intercity", "rail_freight"):
+        rlines = [f for f in traffic["features"] if f.get("subType") == rail_sub and f.get("type") == "polyline"]
+        for f in rlines:
+            fid = f["id"]
+            phase = int(f["phase"])
+            dref = f.get("depotRef")
+            dep = depot_by_id.get(dref) if dref else None
+            if not dep or dep.get("subType") != rail_sub:
+                err("rail %s: missing/invalid %s depotRef %r" % (fid, rail_sub, dref))
+            elif int(dep["phase"]) > phase:
+                err("rail %s: depotRef %s opens in later phase" % (fid, dref))
+        # Connected components must each reach a playable boundary
+        par = list(range(len(rlines)))
+        def find_c(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+        for i in range(len(rlines)):
+            ci = rlines[i]["coords"]
+            for j in range(i + 1, len(rlines)):
+                cj = rlines[j]["coords"]
+                linked = any(
+                    point_seg_dist(p, cj[k], cj[k + 1])[0] <= 5.0
+                    for p in ci for k in range(len(cj) - 1)
+                ) or any(
+                    point_seg_dist(p, ci[k], ci[k + 1])[0] <= 5.0
+                    for p in cj for k in range(len(ci) - 1)
+                )
+                if linked:
+                    par[find_c(i)] = find_c(j)
+        comps = {}
+        for i, f in enumerate(rlines):
+            comps.setdefault(find_c(i), []).append(f)
+        for comp in comps.values():
+            if not any(touches_boundary(f["coords"]) for f in comp):
+                err("rail %s: isolated rail component %s does not reach map boundary" % (rail_sub, [f["id"] for f in comp]))
+
+    # 4) Coverage summary (warn only)
+    all_stops = [
+        (st["at"], int(line["phase"]), bool(line.get("deferred", False)), st.get("refs") or [])
+        for line in transit_lines
+        for st in line.get("stops") or []
+    ]
+    districts = [(f["id"], district_shape(f)) for f in strategy["features"] if f.get("layer") == "circles"]
+    g1_types = {"res_low", "res_med", "res_mix", "res_high", "com_low", "com_high", "off_low", "off_high", "civic_site"}
+    g2_types = {"res_high", "res_mix", "com_high", "off_high"}
+    g1_hit = g1_tot = g2_hit = g2_tot = g3_hit = g3_tot = 0
+    res_phases = {}
+    for b in zoning["blocks"]:
+        zt = b.get("zoneType")
+        bp = int(b["phase"])
+        cx, cy = poly_centroid(b["coords"])
+        p = Point(cx, cy)
+        did = next((d for d, poly in districts if poly.covers(p)), "OTHER")
+        if zt.startswith("res_"):
+            res_phases[did] = min(res_phases.get(did, 99), bp)
+        elig = [s[0] for s in all_stops if s[1] <= bp]
+        min_d = min((tg_dist((cx, cy), sp) for sp in elig), default=1e9)
+        if zt in g1_types:
+            g1_tot += 1
+            if min_d <= 50.0:
+                g1_hit += 1
+        if zt in g2_types:
+            g2_tot += 1
+            if min_d <= 30.0:
+                g2_hit += 1
+        if zt == "ind_mfg":
+            g3_tot += 1
+            if min_d <= 80.0:
+                g3_hit += 1
+
+    referenced = set()
+    for line in transit_lines:
+        for st in line.get("stops") or []:
+            referenced.update(st.get("refs") or [])
+    for f in traffic["features"]:
+        if f.get("facilityRef"):
+            referenced.add(f["facilityRef"])
+    missing_facs = [
+        f["id"]
+        for f in zoning["facilities"]
+        if f.get("layer") in ("fac_stop", "fac_hub") and f["id"] not in referenced
+    ]
+    res_fail = []
+    for did, min_p in res_phases.items():
+        poly = next((p for d, p in districts if d == did), None)
+        if poly is None:
+            continue
+        ok = any(
+            not line.get("deferred", False)
+            and int(line["phase"]) <= min_p
+            and any(poly.covers(Point(st["at"][0], st["at"][1])) for st in line.get("stops") or [])
+            for line in transit_lines
+        )
+        if not ok:
+            res_fail.append(did)
+
+    g1_pct = g1_hit / g1_tot * 100.0 if g1_tot else 100.0
+    g2_pct = g2_hit / g2_tot * 100.0 if g2_tot else 100.0
+    g3_pct = g3_hit / g3_tot * 100.0 if g3_tot else 100.0
+    print(
+        "[INFO] transit coverage: G1(<=500m)=%d/%d (%.1f%%) | G2(core<=300m)=%d/%d (%.1f%%) | G3(ind<=800m)=%d/%d (%.1f%%) | missingFac=%d | resOpenFail=%d"
+        % (g1_hit, g1_tot, g1_pct, g2_hit, g2_tot, g2_pct, g3_hit, g3_tot, g3_pct, len(missing_facs), len(res_fail))
+    )
+    if g1_pct < 95.0:
+        warn("transit coverage G1 %.1f%% < 95%%" % g1_pct)
+    if g2_pct < 90.0:
+        warn("transit coverage G2 %.1f%% < 90%%" % g2_pct)
+    if g3_pct < 80.0:
+        warn("transit coverage G3 %.1f%% < 80%%" % g3_pct)
+    if missing_facs:
+        warn("transit coverage missing fac_stop/hub: %s" % ", ".join(missing_facs))
+    if res_fail:
+        warn("transit coverage res district opening fail: %s" % ", ".join(res_fail))
+
+
 def main():
     strategy = load("strategy")
     traffic = load("traffic")
@@ -485,13 +883,14 @@ def main():
 
     check_strategy(strategy, playable)
     check_traffic(traffic, playable)
-    check_zoning(zoning, lexicon, playable)
+    check_zoning(zoning, traffic, lexicon, playable)
     check_ui_contract(strategy, traffic, zoning)
     check_names(strategy, traffic, zoning, lexicon)
     check_refs(strategy, traffic, zoning)
     check_copy(lexicon)
     check_map_meta()
     check_geometry(strategy, traffic, zoning)
+    check_transit(traffic, zoning, strategy, build_water_mask(), playable)
 
     traffic_features = traffic["features"]
     print("[INFO] strategy features: %d" % len(strategy["features"]))

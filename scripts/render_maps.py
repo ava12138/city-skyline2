@@ -2,10 +2,14 @@ import hashlib
 import json
 import math
 import os
+import sys
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 from PIL.PngImagePlugin import PngInfo
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
+from district_geometry import polygon_rings
+
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
 RENDERS_DIR = os.path.join(BASE_DIR, "renders")
 MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.json")
@@ -142,10 +146,11 @@ def draw_chrome(ov, crop_1600, scale, offset, show_wind=True):
     d.text((bx + 12, by + 34), "主导风：西南风 (↙ → ↗)", font=get_font(14, bold=True), fill=(251, 191, 36, 255))
 
     sx, sy = 20, h - 38
-    b2 = 200.0 * scale
+    distance_km = 0.5 if scale > 4.5 else 1 if scale > 2.5 else 2
+    b2 = distance_km * 1000 / 10.05 * scale
     d.rounded_rectangle([sx - 8, sy - 12, sx + b2 + 70, sy + 24], radius=7, fill=(15, 23, 42, 210))
     d.line([(sx, sy + 10), (sx + b2, sy + 10)], fill=(255, 255, 255, 255), width=3)
-    d.text((sx + b2 + 8, sy - 2), "2 km", font=get_font(15, bold=True), fill=(255, 255, 255, 255))
+    d.text((sx + b2 + 8, sy - 2), f"{distance_km} km", font=get_font(15, bold=True), fill=(255, 255, 255, 255))
 
 
 def make_header(width, title, subtitle):
@@ -317,13 +322,28 @@ def main():
     badges1 = Image.new("RGBA", ov1.size)
     badge_draw1 = ImageDraw.Draw(badges1)
     placed1 = []
-    order1 = {"eco": 0, "circles": 1, "wind": 2, "arrows": 3, "gateways": 4}
+    order1 = {"circles": 0, "eco": 1, "wind": 2, "arrows": 3, "gateways": 4}
     for f in sorted(strategy["features"], key=lambda x: order1.get(x["layer"], 9)):
         pts = tx_pts(f["coords"], sc1, of1)
         if f["type"] == "polygon":
-            d1.polygon(pts, fill=hex_to_rgba(f["color"], 65))
-            d1.line(pts + [pts[0]], fill=hex_to_rgba(f["color"], 220), width=4)
-            cx, cy = poly_centroid(pts)
+            if f["layer"] == "circles":
+                fill_mask = Image.new("L", ov1.size)
+                mask_draw = ImageDraw.Draw(fill_mask)
+                outlines = []
+                for outer, *holes in polygon_rings(f):
+                    exterior = tx_pts(outer, sc1, of1)
+                    interiors = [tx_pts(hole, sc1, of1) for hole in holes]
+                    mask_draw.polygon(exterior, fill=255)
+                    for interior in interiors:
+                        mask_draw.polygon(interior, fill=0)
+                    outlines.extend([exterior, *interiors])
+                ov1.paste(hex_to_rgba(f["color"], 74), mask=fill_mask)
+                for ring in outlines:
+                    d1.line(ring + [ring[0]], fill=hex_to_rgba(f["color"], 190), width=2)
+            else:
+                d1.polygon(pts, fill=hex_to_rgba(f["color"], 65))
+                d1.line(pts + [pts[0]], fill=hex_to_rgba(f["color"], 220), width=4)
+            cx, cy = tx_pts([f["labelAt"]], sc1, of1)[0] if "labelAt" in f else poly_centroid(pts)
             draw_badge(badge_draw1, cx, cy, f["name"], hex_to_rgba(f["color"], 215), font=get_font(15, bold=True), placed=placed1)
         elif f["type"] == "polyline":
             for i in range(len(pts) - 1):
@@ -348,7 +368,7 @@ def main():
         "宣彤市九大行政区与八大门户",
         [
             ("#f59e0b", "S1 彤湾区 (P1起步老城)", "双山坊/老港湾；拆默认高速顺宣湾建弧形老城，云屏山脊插风机。"),
-            ("#3b82f6", "S2/S3 宣中区 & 东湾区 (P2)", "宣中建主CBD与北涧过渡工业；东湾区顺岸展开补齐东翼空白。"),
+            ("#3b82f6", "S2/S3 宣中区 & 东湾区 (P2)", "宣中建主CBD。北涧过渡工业在P4前退出；东湾区顺岸展开。"),
             ("#06b6d4", "S4/S5 镜湾区 & 晴澜区 (P3)", "镜湾建宣彤大学城与南洋深水港；白沙洲东侧建晴澜阳光海岸。"),
             ("#10b981", "S6/S7 东峡区 & 山阳区 (P4)", "跨东峡建河口新都与东屿岛；山阳区建北环会展城、月牙游艇湾与苍岭半山。"),
             ("#8b5cf6", "S8 西原区 (P5上风空港极)", "宣彤云翼国际机场 + 映心湖农庄，起降完全避开市区高楼。"),
@@ -397,7 +417,8 @@ def main():
             d3_gw.ellipse([px - 11, py - 11, px + 11, py + 11], fill=(15, 23, 42, 235), outline=hex_to_rgba(gf["color"], 255), width=3)
             draw_badge(d3_gw, max(65, min(ov3.width - 65, px - 28)), py - 20, gf["id"], (15, 23, 42, 235), text_rgba=hex_to_rgba(gf["color"], 255), font=get_font(14, bold=True))
     draw_shorelines_layer(ov3, traffic.get("shorelines", []), sc3, of3, max_phase=5)
-    draw_traffic_layer(ov3, traffic["features"], sub_map, sc3, of3, max_phase=5, label_major=True)
+    feats_03 = [f for f in traffic["features"] if f.get("subType") not in ("transit_bus", "transit_microbus")]
+    draw_traffic_layer(ov3, feats_03, sub_map, sc3, of3, max_phase=5, label_major=True)
     draw_chrome(ov3, (0, 0, 1600, 1600), sc3, of3, show_wind=True)
     save_out(
         c3, ov3,
@@ -415,27 +436,35 @@ def main():
         "03_交通专精_P1至P5全图综合交通图.png"
     )
 
-    # Helper for Zoning Renders (P1 and P2)
+    # Zoning selection is driven by the same phase and color table as the workbench.
     zt_map = {z["id"]: z for z in zoning["zoneTypes"]}
-    def render_zoning_png(phase, crop_box, fname, title, subtitle, heading, items):
+    zoning_version = zoning["meta"]["version"]
+    zoning_views = {view["id"]: view["bbox"] for view in zoning["meta"]["ui"]["views"]}
+    def render_zoning_png(phase, crop_box, fname, title, subtitle, heading, items, overview=False):
         cz, scz, ofz = prepare_crop(im_4k, crop_box, out_w=1560, brightness=0.72)
         ovz = Image.new("RGBA", cz.size, (0, 0, 0, 0))
         dz = ImageDraw.Draw(ovz, "RGBA")
         placed = []
 
-        # 1. Blocks
-        for b in zoning["blocks"]:
-            if b.get("retirePhase") and phase >= b["retirePhase"]:
-                continue
-            if b["phase"] > phase:
-                continue
+        if phase >= 3:
+            for feature in strategy["features"]:
+                if feature.get("layer") == "eco":
+                    boundary = tx_pts(feature["coords"], scz, ofz)
+                    dz.polygon(boundary, fill=(5, 150, 105, 32))
+                    dz.line(boundary + [boundary[0]], fill=(52, 211, 153, 238), width=3)
+
+        blocks = [b for b in zoning["blocks"] if b["phase"] <= phase < b.get("retirePhase", 6)]
+        for b in blocks:
             pts = tx_pts(b["coords"], scz, ofz)
             col = zt_map[b["zoneType"]]["color"]
-            dz.polygon(pts, fill=hex_to_rgba(col, 125))
-            dz.line(pts + [pts[0]], fill=hex_to_rgba(col, 240), width=3)
+            dz.polygon(pts, fill=hex_to_rgba(col, 158))
+            dz.line(pts + [pts[0]], fill=hex_to_rgba(col, 240), width=1 if overview else 2)
 
         # 2. Road underlay + P1->P2 IC_P1_TRUMPET interchange reserve ring
         draw_traffic_layer(ovz, [r for r in traffic["features"] if r["category"] == "road"], sub_map, scz, ofz, max_phase=phase, label_major=False, dim_lines=True)
+        if phase == 5:
+            airfield = [f for f in traffic["features"] if f["id"] == "AIR_RWY"]
+            draw_traffic_layer(ovz, airfield, sub_map, scz, ofz, max_phase=phase, label_major=False)
         ic_p1 = next((f for f in traffic["features"] if f.get("id") == "IC_P1_TRUMPET"), None)
         ic_pt = ic_p1["coords"][0] if ic_p1 and ic_p1.get("coords") else [680, 852]
         ic_x, ic_y = tx_pts([ic_pt], scz, ofz)[0]
@@ -443,65 +472,251 @@ def main():
         if 0 <= ic_x <= ovz.width and 0 <= ic_y <= ovz.height:
             dz.ellipse([ic_x - ic_r, ic_y - ic_r, ic_x + ic_r, ic_y + ic_r], fill=(249, 115, 22, 32), outline=(251, 146, 60, 220), width=3)
 
-        # 3. Block labels + Facilities (using crisp shortName, zero truncation)
-        lbl_font_blk = get_font(13 if phase == 2 else 14, bold=True)
-        lbl_font_fac = get_font(12 if phase == 2 else 13, bold=True)
-        for b in zoning["blocks"]:
-            if b.get("retirePhase") and phase >= b["retirePhase"]:
-                continue
-            if b["phase"] > phase:
-                continue
-            pts = tx_pts(b["coords"], scz, ofz)
-            cx, cy = poly_centroid(pts)
-            if 30 <= cx <= ovz.width - 30 and 30 <= cy <= ovz.height - 30:
-                col = zt_map[b["zoneType"]]["color"]
-                lbl_txt = b.get("shortName") or b["name"].split("[")[0][:6]
-                draw_badge(dz, cx, cy, lbl_txt, hex_to_rgba(col, 215), font=lbl_font_blk, pad_x=5, pad_y=2, placed=placed)
-
-        for fac in zoning["facilities"]:
-            if fac["phase"] > phase:
-                continue
-            px, py = tx_pts(fac["coords"], scz, ofz)[0]
-            if 15 <= px <= ovz.width - 15 and 15 <= py <= ovz.height - 15:
-                dz.ellipse([px - 9, py - 9, px + 9, py + 9], fill=hex_to_rgba(fac["color"], 255), outline=(255, 255, 255, 245), width=2)
-                ftxt = fac.get("shortName") or fac["name"].split("(")[0].strip()[:6]
-                draw_badge(dz, px, py - 17, ftxt, (15, 23, 42, 235), font=lbl_font_fac, pad_x=4, pad_y=2, placed=placed)
+        if overview:
+            for f in strategy["features"]:
+                if f.get("layer") != "circles" or f["phase"] > phase:
+                    continue
+                x, y = tx_pts([f["labelAt"]], scz, ofz)[0] if "labelAt" in f else poly_centroid(tx_pts(f["coords"], scz, ofz))
+                name = f["name"].split()[1]
+                draw_badge(dz, x, y, name, (15, 23, 42, 238), font=get_font(20), placed=placed)
+        else:
+            lbl_font_blk = get_font(13 if phase == 2 else 14, bold=True)
+            lbl_font_fac = get_font(12 if phase == 2 else 13, bold=True)
+            for fac in zoning["facilities"]:
+                if not fac["phase"] <= phase < fac.get("retirePhase", 6):
+                    continue
+                px, py = tx_pts(fac["coords"], scz, ofz)[0]
+                if 15 <= px <= ovz.width - 15 and 15 <= py <= ovz.height - 15:
+                    dz.ellipse([px - 7, py - 7, px + 7, py + 7], fill=hex_to_rgba(fac["color"], 255), outline=(255, 255, 255, 245), width=2)
+                    ftxt = fac.get("shortName") or fac["name"].split("(")[0].strip()[:6]
+                    draw_badge(dz, px, py - 15, ftxt, (15, 23, 42, 235), font=lbl_font_fac, pad_x=4, pad_y=2, placed=placed)
+            for b in blocks:
+                if b.get("district"):
+                    continue
+                cx, cy = poly_centroid(tx_pts(b["coords"], scz, ofz))
+                if 30 <= cx <= ovz.width - 30 and 30 <= cy <= ovz.height - 30:
+                    col = zt_map[b["zoneType"]]["color"]
+                    lbl_txt = b.get("shortName") or b["name"].split("[")[0][:6]
+                    draw_badge(dz, cx, cy, lbl_txt, hex_to_rgba(col, 215), font=lbl_font_blk, pad_x=5, pad_y=2, placed=placed)
 
         draw_chrome(ovz, crop_box, scz, ofz, show_wind=True)
         save_out(cz, ovz, title, subtitle, heading, items, fname)
 
-    # 04: Zoning P1 (v3.0 Organic Curved Old Town)
+    # 04: Zoning P1
     render_zoning_png(
-        1, (505, 628, 815, 935),
+        1, zoning_views.get("p1", (505, 628, 815, 935)),
         "04_区域专精_P1起步期街区涂色与公共设施摆位图.png",
-        "04｜区域专精 v3.0 (P1起步期)：双山湾有机弧形老城涂色与设施摆位",
-        "对应交互网页：zoning.html | 0-5,000人开局对照图（严格贴合弧形海湾街道 + 双山留白 + 立交预留圈）",
+        f"04｜区域专精 v{zoning_version} · P1 彤湾起步",
+        "0–5,000 人开局对照 · 弧形街坊、双山公园与立交预留",
         "P1 有机弧形涂色与摆位要点",
         [
             ("#10b981", "弧形滨海公园 + 双山公园", "临海第一排严守公园绿带抬地价；西宣山/东彤山 100% 保留严禁推平。"),
             ("#38bdf8", "低密滨海水街 & 弧形商住坊", "顺着主干道 AR_S1_ARC 铺商住混合（两侧空1格种树留电车位），海湾放低密小店。"),
             ("#22c55e", "弧湾中密排屋 & 南麓别墅带", "扇形中密排屋快速冲人口稳税收；最安静的山脚缓坡放低密别墅（避开 IC_P1_TRUMPET）。"),
             ("#eab308", "东北下风角临时工业 [P2洗白]", "顺东北海岸弧线暂放小工业，西南风把烟吹向海面；P2 西拓后立刻拆掉改办公！"),
-            ("#38bdf8", "小学/中学/诊所/消防/公墓", "小学藏在西南安静支道，公墓放东南林边；前期只盖小诊所，山脊插风机卖电。")
+            ("#38bdf8", "小学、中学、诊所与消防", "小学沿安静支道布置，校门与接送车分开，先开社区诊所及消防出动口。"),
+            ("#2dd4bf", "101路与东彤山接驳预留", "先用小公交串双山坊、望霞里和西宣山南麓。选好站台及过街点，再向东接东彤山东麓。")
         ]
     )
 
-    # 05: Zoning P2 (v3.0 Organic Curved Full P1-P2 including Main CBD + West + S3 East Bay Peninsula!)
+    # 05: Zoning P2
     render_zoning_png(
         2, (75, 408, 1055, 1145),
         "05_区域专精_P2西拓与主CBD街区涂色及设施全图.png",
-        "05｜区域专精 v3.0 (P2双翼展开)：主CBD · 西门户 · 西北重工 · 东湾半岛 S3",
-        "对应交互网页：zoning.html | 5k-25k人全图（100% 贴合弧形路网 · 老城工业洗白 · 补齐东湾山海半岛）",
-        "P2 双翼有机涂色与 26 座设施要点",
+        f"05｜区域专精 v{zoning_version} · P2 宣中与东湾",
+        "5,000–25,000 人对照 · 中环金融城、西津门户与东湾半岛",
+        "P2 街坊与设施要点",
         [
             ("#7e22ce", "高/低密办公 (摩天墙 + 隔音带)", "CBD 后排摩天写字楼挡高速噪音；西缘低密办公带隔离货车环路；老城旧厂洗白办公。"),
             ("#1d4ed8", "高密商业 (中央站前 + 百货核)", "紧贴中央火车站与 T1 电车弧形大道，背后由弧形小巷走送货车绝不堵大门。"),
             ("#15803d", "TOD 滨海高层公寓 (步行通勤)", "紧挨中央站与西宣山公园，白领步行坐火车/电车上班不买私家车。"),
-            ("#14b8a6", "东湾山海半岛 S3 (v3.0 新增)", "顺海岸弧线与南坡等高线 S 弯展开：滨海礁石绿带 + 北欧水街 + 梯田排屋 + 半山别墅。"),
-            ("#eab308", "西北避风重工 & 300m 货车环", "重工业/电厂/焚烧厂放西北走廊（黑烟过北山出界）；西门户 300m 单向环路放轻工仓储。"),
+            ("#14b8a6", "东湾山海半岛", "顺海岸弧线与南坡等高线安排滨海礁石绿带、水街、梯田排屋和半山别墅。"),
+            ("#eab308", "北涧过渡工业与西津货车环", "P2–P3 为过渡期。P4 山阳启建前退出西北工业和高排放设施，先联调西津门户接替容量。"),
             ("#d97706", "西南洁净良田 & 山麓林场", "严格避开 ECO_S 生态红线与心形湖，自产粮食木材零污染省进口费。"),
-            ("#a855f7", "26 座全覆盖公共设施", "宣彤市政厅坐镇政务广场；宣彤市中心医院贴高速匝道；双山山顶插电信塔；S3 配套独立校医消。")
+            ("#a855f7", "校、医与消防同步布局", "宣彤市政厅与中心医院服务宣中和彤湾，东湾半岛布置本区小学、诊所和消防站。"),
+            ("#60a5fa", "宣彤站与两翼换乘", "宣彤站接城际、T1 及 BRT 1路，西门户设置客货独立通路，东湾用电车和小公交连接半山。")
         ]
+    )
+
+    district_maps = [
+        (3, "s4", "镜湾区", [
+            ("#60a5fa", "宣彤南站与东镜换乘", "先接宣铁 S2 线镜湾段、2号线和 T2，T1 从东湾延入东镜换乘。"),
+            ("#a78bfa", "学府谷与杏林园", "沿博学街、杏林坊路设置大学、学校、基层医疗和教学医院。"),
+            ("#34d399", "环湖绿道和滨水公园", "社区游园与环湖公园接通；镜湾内湾禁排污、禁布工业货运港。"),
+            ("#f59e0b", "南洋港铁联运", "在南洋外海核对靠泊点，先摆货站与陆侧堆场，卡车走南洋疏港大道。"),
+        ]),
+        (3, "s5", "晴澜区", [
+            ("#60a5fa", "晴澜湾换乘中心", "先由晴澜门户公交和 T5 开区，P4 换乘 4号线；跨湿地快铁待定线。"),
+            ("#a78bfa", "白沙坊、听涛街生活配套", "住宅两端配小学和基层医疗，初中、消防与社区配套按入住启用。"),
+            ("#34d399", "海滨公园与白沙洲东缘", "海滨绿道串联听涛社区公园，湿地红线外布置观鸟入口与游客设施。"),
+        ]),
+        (4, "s6", "东峡区", [
+            ("#60a5fa", "宣彤东站与东屿桥头", "东站接宣铁 S1 线、1号线、4号线、T4 和宣渡 F2，P5 再接 3号线。"),
+            ("#a78bfa", "河口新都公共设施", "站前留步行广场，面向北麓和东门住区布学校、医院与社区服务。"),
+            ("#34d399", "澄江两岸与东门社区公园", "滨水用耐淹绿地和高位步道，内陆住区配步行可达的小公园。"),
+        ]),
+        (4, "s7", "山阳区", [
+            ("#60a5fa", "北环会展城与月牙湾", "1号线、2号线及 T3 线连接会展与月牙湾，轮渡由陆侧步行换乘。"),
+            ("#2dd4bf", "苍岭半山接驳", "山脚停车换乘，半山用小巴接电车，配套沿等高线分段建设。"),
+            ("#34d399", "月牙湾滨水公园", "保护自然岸坡，游艇、轮渡和滨水绿道各有连续通行空间。"),
+        ]),
+        (5, "s8", "西原区", [
+            ("#60a5fa", "宣彤机场站与航站楼", "先摆跑道、滑行道和航站楼，再定宣铁 S2 线、3号线及公交落客。"),
+            ("#f59e0b", "行李客流与航空货运", "预留物流专用入口，急救和消防随机场试摆定位。"),
+            ("#65a30d", "映心湖农林与净空", "湖岸现状保留，农林范围及低层建筑按净空、噪声和鸟击复核。"),
+        ]),
+        (5, "s9", "东溟区", [
+            ("#f59e0b", "重载货铁与待车区", "编组站先接东溟货运门户，重卡从园内排队与查验。"),
+            ("#f97316", "工业消防与工业污水", "先开特勤消防、事故水收集和预处理，再分期开工投产。"),
+            ("#60a5fa", "东溟能源港陆侧预留", "先核航线、水深与专用疏港路，港口启用前由铁路与高速承担货运。"),
+            ("#65a30d", "双镜湖岸防护", "保留植被及事故水隔离，工艺排水与场地雨水分开。"),
+        ]),
+    ]
+    for number, (phase, view, district, items) in enumerate(district_maps, start=6):
+        render_zoning_png(
+            phase, zoning_views[view], f"{number:02d}_区域专精_P{phase}{district}设施选址图.png",
+            f"{number:02d}｜区域专精 v{zoning_version} · P{phase} {district}",
+            "对应交互网页 zoning.html · 圆点为设施或入口位置，色块为用地范围",
+            f"{district}开工顺序与接入", items,
+        )
+    colors = [(item["color"], item["name"], "") for item in zoning["zoneTypes"]]
+    render_zoning_png(
+        5, zoning_views["full"], "12_区域专精_P1至P5全城用地分区总图.png",
+        f"12｜区域专精 v{zoning_version} · P1–P5 全城用地分区",
+        "九区用地随现有路网铺展 · 水体、山体、保护区与路权保留",
+        "用地分区色卡", colors, overview=True,
+    )
+    if "s2north" in zoning_views:
+        render_zoning_png(
+            4, zoning_views["s2north"], "13_区域专精_P4北涧退工与岸线修复图.png",
+            f"13｜区域专精 v{zoning_version} · P4 北涧退工与岸线修复",
+            "P4 前完成西北污染源退出 · 先落实公用设施接替，再开放修复岸线",
+            "北涧北岸分期",
+            [
+                ("#65a30d", "退工修复缓冲地", "退出工业、燃气与焚烧，关闭旧污水排放和轻货港作业，按实际场地开展修复。"),
+                ("#10b981", "北涧北岸公共岸线", "沿北涧北岸路和普通街道分段开放，先完成场地安全、维护与步行接入验收。"),
+                ("#60a5fa", "西津门户市政接替", "P3 联调外部电力、污水外输和封闭环卫转运。通过接替验收后启动山阳开发。"),
+            ],
+        )
+        render_zoning_png(
+            4, (584, 1210, 923, 1513), "14_区域专精_P4镜南半岛与杏林南岸设施图.png",
+            f"14｜区域专精 v{zoning_version} · P4 镜南半岛与杏林南岸",
+            "杏林南岸先接 P3 支路 · 镜南半岛随 P4 跨海大道和应急通道启用",
+            "镜湾南部半岛建设",
+            [
+                ("#22c55e", "杏林南岸 P3 街坊", "杏林南岸路和杏林南街组织中密住区，公交接杏林园与教学医院。"),
+                ("#86efac", "镜南半岛 P4 街坊", "跨海大道、应急出路和排水验收后，按路侧台地建设低密住区。"),
+                ("#a78bfa", "卫生及社区服务", "卫生服务、托育与邻里活动随首批住宅同步，桥梁条件复核后启用。"),
+                ("#65a30d", "外围海岸保留", "临水低地留绿地和自然排水，外围远期范围待实测坡度后复核。"),
+            ],
+        )
+
+    # 15 & 16: Dedicated Transit Network Maps
+    def render_transit_png(max_phase, crop_box, fname, title, subtitle, heading, items):
+        ct, sct, oft = prepare_crop(im_4k, crop_box, out_w=1560, brightness=0.52)
+        ovt = Image.new("RGBA", ct.size, (0, 0, 0, 0))
+        dt = ImageDraw.Draw(ovt, "RGBA")
+        draw_shorelines_layer(ovt, traffic.get("shorelines", []), sct, oft, max_phase=max_phase)
+        roads_only = [f for f in traffic["features"] if f.get("category") == "road" and f.get("type") == "polyline"]
+        draw_traffic_layer(ovt, roads_only, sub_map, sct, oft, max_phase=max_phase, label_major=False, dim_lines=True)
+
+        layer_order = [
+            ("transit_microbus", 2),
+            ("transit_bus", 3),
+            ("transit_brt", 5),
+            ("transit_tram", 4),
+            ("rail_freight", 4),
+            ("rail_intercity", 5),
+            ("transit_metro", 5),
+            ("water_ferry", 3),
+        ]
+        placed_t = []
+        f_lbl = get_font(12, bold=True)
+        for sub_id, width in layer_order:
+            for f in traffic["features"]:
+                if f.get("subType") != sub_id or f.get("type") != "polyline" or f.get("phase", 9) > max_phase:
+                    continue
+                pts = tx_pts(f["coords"], sct, oft)
+                col = hex_to_rgba(f.get("color", sub_map[sub_id]["color"]), 235 if sub_id != "transit_microbus" else 195)
+                if sub_id in ("transit_metro", "water_ferry"):
+                    for i in range(len(pts) - 1):
+                        draw_dashed(dt, pts[i], pts[i + 1], col, width=width, dash=12, gap=7)
+                elif sub_id in ("rail_intercity", "rail_freight"):
+                    dt.line(pts, fill=col, width=width, joint="curve")
+                    for i in range(len(pts) - 1):
+                        draw_dashed(dt, pts[i], pts[i + 1], (255, 255, 255, 210), width=max(1, width // 2), dash=7, gap=9)
+                else:
+                    if sub_id == "transit_brt":
+                        dt.line(pts, fill=(15, 23, 42, 220), width=width + 3, joint="curve")
+                    dt.line(pts, fill=col, width=width, joint="curve")
+                # Draw stops / stations
+                for st in (f.get("stops") or f.get("stations") or []):
+                    sx, sy = tx_pts([st["at"]], sct, oft)[0]
+                    if 0 <= sx < ovt.width and 0 <= sy < ovt.height:
+                        r_st = 3 if sub_id in ("transit_brt", "transit_metro", "transit_tram", "rail_intercity") else 2
+                        dt.ellipse([sx - r_st, sy - r_st, sx + r_st, sy + r_st], fill=(255, 255, 255, 240), outline=col, width=1)
+                if sub_id in ("transit_brt", "transit_metro", "transit_tram", "rail_intercity", "rail_freight") and not f.get("isLead") and pts:
+                    mx, my = pts[len(pts) // 2]
+                    if 24 <= mx <= ovt.width - 24 and 24 <= my <= ovt.height - 24:
+                        lbl = f.get("routeCode") or f.get("shortName") or f["name"].split("（")[0]
+                        draw_badge(dt, mx, my, lbl, hex_to_rgba(f.get("color", sub_map[sub_id]["color"]), 225), font=f_lbl, placed=placed_t)
+
+        # Depots & Yards (color-coded squares)
+        for f in traffic["features"]:
+            if f.get("depot") is True and f.get("phase", 9) <= max_phase:
+                px, py = tx_pts(f["coords"], sct, oft)[0]
+                if 0 <= px < ovt.width and 0 <= py < ovt.height:
+                    dcol = hex_to_rgba(f.get("color", "#fb923c"), 250)
+                    dt.rectangle([px - 6, py - 6, px + 6, py + 6], fill=dcol, outline=(255, 255, 255, 255), width=2)
+                    draw_badge(dt, px, py - 14, f.get("shortName") or f["id"], (15, 23, 42, 225), text_rgba=(248, 250, 252, 255), font=f_lbl, placed=placed_t)
+
+        # Passenger hubs from zoning
+        for fac in zoning["facilities"]:
+            if fac.get("layer") == "fac_hub" and fac.get("phase", 9) <= max_phase:
+                px, py = tx_pts(fac["coords"], sct, oft)[0]
+                if 0 <= px < ovt.width and 0 <= py < ovt.height:
+                    dt.ellipse([px - 6, py - 6, px + 6, py + 6], fill=(16, 185, 129, 245), outline=(255, 255, 255, 255), width=2)
+
+        draw_chrome(ovt, crop_box, sct, oft, show_wind=(max_phase == 5))
+        save_out(ct, ovt, title, subtitle, heading, items, fname)
+
+    tf = traffic["features"]
+    n_brt = sum(1 for f in tf if f.get("subType") == "transit_brt" and f.get("type") == "polyline")
+    n_bus = sum(1 for f in tf if f.get("subType") == "transit_bus" and f.get("type") == "polyline")
+    n_mic = sum(1 for f in tf if f.get("subType") == "transit_microbus" and f.get("type") == "polyline")
+    n_trm = sum(1 for f in tf if f.get("subType") == "transit_tram" and f.get("type") == "polyline")
+    n_met = sum(1 for f in tf if f.get("subType") == "transit_metro" and f.get("type") == "polyline")
+    n_fer = sum(1 for f in tf if f.get("subType") == "water_ferry" and f.get("type") == "polyline")
+    n_dep = sum(1 for f in tf if f.get("depot") is True)
+    n_stp = sum(len(f.get("stops") or []) for f in tf if f.get("subType") in ("transit_brt", "transit_bus", "transit_microbus", "transit_tram"))
+
+    render_transit_png(
+        5, (0, 0, 1600, 1600), "15_公交专精_P1至P5公共交通线网总图.png",
+        f"15｜宣彤市公交专精 v{tver} · P1–P5 全域公共交通线网",
+        f"全网 {n_brt} BRT + {n_bus} 常规公交 + {n_mic} 微循环 + {n_trm} 电车段 + {n_met} 地铁段 + {n_fer} 水巴 · {n_dep} 停保场 · {n_stp} 站点",
+        f"公共交通四级体系 (v{tver})",
+        [
+            ("#ef4444", f"BRT 快速公交（{n_brt} 条）", "大道公交专用道大站快线（站距 ~800m，高峰 4 分钟），快速路段不停站；BRT 6/8 随跨水快速路启用。"),
+            ("#fb923c", f"常规公交 101–322路（{n_bus} 条）", "覆盖全城九区主干与次干道（站距 ~500m，高峰 6–8 分钟），与地铁/电车/BRT 无缝换乘。"),
+            ("#a3e635", f"社区微循环 微1–微20路（{n_mic} 条）", "深入普通道路与半山社区（站距 ~350m，高峰 12 分钟），全线严格沿路成环 ≤ 6km。"),
+            ("#eab308", f"有轨电车 T1–T5（{n_trm} 段）", "纯地面大道/支道中轴铺设（站距 ~450m），不入隧道，服务宣彤、学府谷、山阳、澄江与晴澜。"),
+            ("#06b6d4", f"纯数字地铁 1–4号线（{n_met} 段）", "2号线拆分为 P3 镜湾—宣彤站与 P4 宣湾北延段；全线站点按地标与枢纽落位、零入水。"),
+            ("#2563eb", "国铁 S1/S2/S3 & 货铁双网", "客铁五向拉通边界（含山阳会展与空铁过站）；货铁北西南三口联通 + 东溟港铁闭环，零进主城。"),
+            ("#10b981", f"覆盖率与全方式车库（{n_dep} 座）", "9 公交 + 3 电车 + 2 地铁 + 4 铁路段全落位；建成区 500m 95.5% · 核心 300m 93.0% · 枢纽 100%。"),
+        ],
+    )
+    render_transit_png(
+        2, (75, 415, 1075, 1100), "16_公交专精_P1至P2南岸公交细部图.png",
+        f"16｜宣彤市公交专精 v{tver} · P1–P2 南岸起步公交线网细部",
+        "P1 彤湾 101/102 + 微1/微2 起步 · P2 宣中/东湾扩容 BRT 1 + T1 + 103–110 + 微3–微6",
+        "P1–P2 南岸公交落地要点",
+        [
+            ("#ef4444", "BRT 1路（宣彤大道快线）", "串联宣彤西站—宣中西缘—宣彤站—中环金融城—双山坊—东湾咀—东湾南，大道中轴专用道运行。"),
+            ("#eab308", "电车 T1 线（P2 首段）", "与宣彤大道、东湾大道同步预留中轴电车路权，P3 无缝向南延伸至东镜换乘站。"),
+            ("#fb923c", "常规公交 101–110路", "101/102 P1 覆盖老城双山坊与望霞里；P2 新增 103 滨海环线、104–110 织密宣中、北涧与东湾。"),
+            ("#a3e635", "社区微循环 微1–微6路", "深入双山坊、望霞里、中环、宣中西与松涛半山小街，末端直驳地铁/BRT/电车站。"),
+            ("#10b981", "三座先期停保场", "P1 彤湾首末站、P2 宣中西公交电车停保场与东湾停保场全部落位对应阶段合规用地。"),
+        ],
     )
 
 

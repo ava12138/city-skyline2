@@ -1,16 +1,16 @@
 {
   "file": "01_宏观策略_五阶段扩张与风向总图.png",
-  "sha256": "29e8abba6145127016363b42075c6e51c79dd093b38f5df1e10f3390f3171003",
+  "sha256": "bba17bd07571aa6aa72a76c726cf10958fef068d6488fa586cc726b25e745edf",
   "title": "01｜宣彤市宏观发展策略 v3.1：九大行政区与八大门户总图",
   "subtitle": "对应交互网页：index.html | 宣湾、东峡水道、镜湾、西津水道 | 西原区空港与东溟区重工",
   "sideHeading": "宣彤市九大行政区与八大门户",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
-    "strategy": "3.1",
-    "traffic": "3.6",
-    "zoning": "3.0"
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
   },
-  "contentHash": "a11f15897ab3fd47614cc0bc64ab7207571f99c75e1c1322f3c00882fd17e8d4",
-  "buildId": "a11f15897ab3"
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
 }

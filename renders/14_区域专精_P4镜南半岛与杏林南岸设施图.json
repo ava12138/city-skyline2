@@ -1,0 +1,16 @@
+{
+  "file": "14_区域专精_P4镜南半岛与杏林南岸设施图.png",
+  "sha256": "dddf4956dc0ddb325320d5c56a97383913bb2499b800525dadf2f9835e1195f3",
+  "title": "14｜区域专精 v3.3 · P4 镜南半岛与杏林南岸",
+  "subtitle": "杏林南岸先接 P3 支路 · 镜南半岛随 P4 跨海大道和应急通道启用",
+  "sideHeading": "镜湾南部半岛建设",
+  "renderer": "scripts/render_maps.py",
+  "schemaVersion": 1,
+  "contentVersions": {
+    "strategy": "3.2",
+    "traffic": "3.9",
+    "zoning": "3.3"
+  },
+  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
+  "buildId": "7f094b70a9aa"
+}

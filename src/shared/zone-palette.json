@@ -1,0 +1,29 @@
+{
+  "zones": {
+    "res_low": "#bef264",
+    "res_med": "#84cc16",
+    "res_mix": "#f97316",
+    "res_high": "#15803d",
+    "com_low": "#22d3ee",
+    "com_high": "#2563eb",
+    "off_low": "#e879f9",
+    "off_high": "#7e22ce",
+    "ind_mfg": "#eab308",
+    "ind_spec": "#b45309",
+    "park_civic": "#10b981",
+    "civic_site": "#e11d48",
+    "transport_site": "#94a3b8",
+    "protection_green": "#0f766e"
+  },
+  "facilities": {
+    "fac_gov": "#dc2626",
+    "fac_edu": "#2563eb",
+    "fac_health": "#ec4899",
+    "fac_safety": "#ea580c",
+    "fac_utility": "#eab308",
+    "fac_stop": "#0d9488",
+    "fac_hub": "#0284c7",
+    "fac_freight": "#b45309",
+    "fac_green": "#16a34a"
+  }
+}

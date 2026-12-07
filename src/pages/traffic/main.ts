@@ -4,6 +4,7 @@ import "../../styles/shell.css";
 import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
 import { downloadJSON, downloadText, escapeHtml, svgEl } from "../../shared/dom";
+import { strategyPolygonPath } from "../../shared/strategyGeometry";
 import { Camera } from "../../shared/camera";
 import { clearDraft, loadDraft, saveDraft } from "../../shared/storage";
 import { applyDraftLoadStatus, markDraftExported, markDraftReset, markDraftSaved, markDraftSaveFailed, markImportApplied, markImportFailed } from "../../shared/draftUi";
@@ -15,13 +16,14 @@ import { appendPriorityLabels, appendSelectionTag, type LabelCandidate } from ".
 import { populatePhaseSelect, renderGuide, renderPhaseButtons, renderViewButtons, findView } from "../../shared/ui";
 import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
 import { readSharedPhase, writeSharedPhase } from "../../shared/phase";
-import { exportCurrentViewPdf, exportCurrentViewPng, exportFullMapPng, type ViewSheetOptions } from "../../shared/export";
+import trafficPalette from "../../shared/traffic-palette.json";
+import type { ViewSheetOptions } from "../../shared/export";
 import type { TrafficData } from "../../shared/types";
 
 initShell();
 initLayout();
 
-const workbench = await loadWorkbenchState().catch((error) => {
+const workbench = await loadWorkbenchState(["strategy", "traffic"]).catch((error) => {
   showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
   throw error;
 });
@@ -50,12 +52,57 @@ setBuildBadge(BUILD_ID);
   const state = {
     phase: initialPhase, phaseOnly:false, highlightReserve:false, highlightShore:false, highlightIcType:null,
     readMode:"skeleton", corridorCode:null,
-    showStratRef:true, showLabels:true,
+    showStratRef:true, showLabels:true, showStops:false,
     tool:"select", selectedId:null, selectedShoreId:null, op:0.95, visSub:{},
     drawing:null, undoStack:[]
   };
   data.subTypes.forEach(s => state.visSub[s.id] = s.defaultVisible !== false);
   const subMap = Object.fromEntries(data.subTypes.map(s => [s.id, s]));
+  const TRAFFIC_COLORS = trafficPalette.subtypes as Record<string, string>;
+  const TRAFFIC_CAT_COLORS = trafficPalette.categories as Record<string, string>;
+  const METRO_LINE_COLORS = trafficPalette.metroLines as Record<string, string>;
+  const METRO_LINE_ORDER = ["M1", "M2", "M3", "M4"];
+  const trafficColor = (id: string, fallback?: string) => TRAFFIC_COLORS[id] || fallback || "#94a3b8";
+  function metroLineKey(f: any): string {
+    if (!f || f.subType !== "transit_metro") return "";
+    if (f.isLead || f.depot) return "INFRA";
+    if (f.type === "point") return "";
+    const byId = /^TR_M(\d+)/.exec(String(f.id || ""));
+    if (byId) return `M${byId[1]}`;
+    const byName = /(?:^|\D)(\d+)\s*号线/.exec(String(f.name || ""));
+    return byName ? `M${byName[1]}` : "";
+  }
+  function featureColor(f: any, fallback?: string): string {
+    if (f && f.subType === "transit_metro") {
+      const key = metroLineKey(f);
+      if (key && METRO_LINE_COLORS[key]) return METRO_LINE_COLORS[key];
+    }
+    return trafficColor(f?.subType, fallback || f?.color);
+  }
+  function readableOn(hex: string): string {
+    const raw = String(hex || "").replace("#", "");
+    const full = raw.length === 3 ? raw.split("").map(c => c + c).join("") : raw.padEnd(6, "0").slice(0, 6);
+    const n = parseInt(full, 16);
+    if (Number.isNaN(n)) return "#ffffff";
+    const channel = (v: number) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    const lum = 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+    return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#0b1220" : "#ffffff";
+  }
+  const featureCountBySub = new Map<string, number>();
+  data.features.forEach(f => featureCountBySub.set(f.subType, (featureCountBySub.get(f.subType) || 0) + 1));
+  function trafficDash(f: any, meta: any): string {
+    if (f.style === "tunnel") return "9 6";
+    if (meta.category === "water") return "2 4";
+    if (meta.category === "transit") return "7 5";
+    if (meta.category === "rail") return "10 4";
+    if (f.subType === "air_corridor") return "10 6";
+    if (f.style === "dashed") return "7 5";
+    if (f.style === "greenway") return "7 4 2 4";
+    return "";
+  }
   const initialQuery = new URLSearchParams(location.search);
   const initialSel = initialQuery.get("sel");
   const initialShore = initialQuery.get("shore");
@@ -100,7 +147,7 @@ setBuildBadge(BUILD_ID);
     } catch { /* ignore */ }
   }
   function isReservedFeature(f) {
-    return f.subType === "road_arterial" || f.subType === "road_interchange" || f.subType === "transit_metro" || f.subType === "transit_tram" || f.subType === "transit_bus" || f.id.startsWith("TN_") || f.style === "tunnel";
+    return f.subType === "road_arterial" || f.subType === "road_interchange" || f.subType === "transit_metro" || f.subType === "transit_tram" || f.subType === "transit_brt" || f.subType === "transit_bus" || f.subType === "transit_microbus" || f.id.startsWith("TN_") || f.style === "tunnel";
   }
 
   function labelPriority(f) {
@@ -108,7 +155,7 @@ setBuildBadge(BUILD_ID);
   }
 
   function isContextFeature(f) {
-    return ["road_local", "road_alley", "road_collector", "road_greenway", "transit_bus"].includes(f.subType);
+    return ["road_local", "road_alley", "road_collector", "road_greenway", "transit_bus", "transit_microbus"].includes(f.subType);
   }
 
   function displayLabel(f) {
@@ -126,7 +173,7 @@ setBuildBadge(BUILD_ID);
     return metro ? `${metro[1]}号线` : "";
   }
 
-  function drawRouteShields(feats) {
+  function drawRouteShields(container, feats) {
     const bounds = camera.visibleBounds(0);
     const groups = new Map();
     feats.forEach(f => {
@@ -151,7 +198,7 @@ setBuildBadge(BUILD_ID);
       const height = 17;
       const x = Math.max(bounds.x0 + 4, Math.min(bounds.x1 - width - 4, anchor[0] - width / 2));
       const y = Math.max(bounds.y0 + 4, Math.min(bounds.y1 - height - 4, anchor[1] - 46));
-      const color = f.subType === "road_highway" ? "#f97316" : "#fb7185";
+      const color = featureColor(f);
       const g = svgEl("g", { class: "route-shield", "pointer-events": "none" });
       g.appendChild(svgEl("rect", {
         x, y, width, height, rx: 3,
@@ -164,7 +211,50 @@ setBuildBadge(BUILD_ID);
       });
       text.textContent = code;
       g.appendChild(text);
-      svg.appendChild(g);
+      container.appendChild(g);
+    });
+  }
+
+  // One compact wayfinding badge per metro line, so colours stay decodable at
+  // overview zoom even when the line name label loses the collision battle.
+  function drawMetroShields(container, feats) {
+    const bounds = camera.visibleBounds(0);
+    const groups = new Map<string, { f: any; pts: number[][] }>();
+    feats.forEach(f => {
+      if (f.type !== "polyline" || f.subType !== "transit_metro" || f.isLead || f.depot) return;
+      const key = metroLineKey(f);
+      if (!key) return;
+      const pts = f.coords.filter(p => p[0] >= bounds.x0 && p[0] <= bounds.x1 && p[1] >= bounds.y0 && p[1] <= bounds.y1);
+      if (!pts.length) return;
+      const prev = groups.get(key);
+      if (!prev || pts.length > prev.pts.length) groups.set(key, { f, pts });
+    });
+    const selected = data.features.find(f => f.id === state.selectedId);
+    const selectedKey = selected ? metroLineKey(selected) : "";
+    groups.forEach(({ f, pts }, key) => {
+      const anchor = pts[Math.floor(pts.length / 2)];
+      const label = `${key.slice(1)}号线`;
+      const width = 42, height = 17;
+      const x = Math.max(bounds.x0 + 4, Math.min(bounds.x1 - width - 4, anchor[0] - width / 2));
+      const y = Math.max(bounds.y0 + 4, Math.min(bounds.y1 - height - 4, anchor[1] - 27));
+      const color = METRO_LINE_COLORS[key] || featureColor(f);
+      const g = svgEl("g", {
+        class: "route-shield metro-shield",
+        "pointer-events": "none",
+        opacity: selected && selectedKey !== key ? 0.32 : 1
+      });
+      g.appendChild(svgEl("rect", {
+        x, y, width, height, rx: 3,
+        fill: color, stroke: "#f8fafc", "stroke-width": 1.4, opacity: 0.97
+      }));
+      const text = svgEl("text", {
+        x: x + width / 2, y: y + height / 2 + 0.5,
+        class: "metro-shield-text",
+        fill: readableOn(color)
+      });
+      text.textContent = label;
+      g.appendChild(text);
+      container.appendChild(g);
     });
   }
 
@@ -209,7 +299,7 @@ setBuildBadge(BUILD_ID);
         const code = routeCode(f);
         if (code) counts[code] = (counts[code] || 0) + 1;
       });
-    box.innerHTML = `<span class="route-legend-title">路线牌</span>` +
+    box.innerHTML = `<span class="route-legend-title">干线路牌</span>` +
       routes.map(code => `<span class="route-legend-item" title="${code} · ${counts[code] || 0} 段可见"><i>${code}</i><small>${counts[code] || 0}</small></span>`).join("");
   }
 
@@ -346,17 +436,18 @@ setBuildBadge(BUILD_ID);
       `<div class="shore-legend-note">${escapeHtml(UI.copy?.shoreLegendNote || "朝水侧短齿为挡土墙 / 码头泊位 · 点击岸线或滨水道路联动")}</div>`;
     body.querySelectorAll("[data-select-shore]").forEach(btn => {
       btn.onclick = () => {
+        const hadCorridor = !!state.corridorCode;
         state.selectedShoreId = btn.dataset.selectShore;
         state.selectedId = null;
         state.corridorCode = null;
         tooltip.style.display = "none";
         syncSelectionUrl();
-        render();
+        if (hadCorridor) render(); else applyTrafficSelectionVisuals();
       };
     });
   }
 
-  function drawReserveBadges(marks) {
+  function drawReserveBadges(container, marks) {
     marks.forEach(({ x, y }) => {
       const g = svgEl("g", { class: "reserve-badge", "pointer-events": "none" });
       g.appendChild(svgEl("rect", {
@@ -366,11 +457,11 @@ setBuildBadge(BUILD_ID);
       const t = svgEl("text", { x, y: y + 1, class: "reserve-badge-text" });
       t.textContent = "预留";
       g.appendChild(t);
-      svg.appendChild(g);
+      container.appendChild(g);
     });
   }
 
-  function renderShoreLayer(visible, linkedShoreId) {    const layer = svgEl("g", { class: "shore-layer" });
+  function renderShoreLayer(container, visible, linkedShoreId) {    const layer = svgEl("g", { class: "shore-layer" });
     visible.forEach(s => {
       const meta = shoreMeta(s);
       const isSelected = state.selectedShoreId === s.id;
@@ -411,6 +502,7 @@ setBuildBadge(BUILD_ID);
       const selectShore = e => {
         e.stopPropagation();
         tooltip.style.display = "none";
+        const hadCorridor = !!state.corridorCode;
         if (state.selectedShoreId === s.id) {
           state.selectedShoreId = null;
         } else {
@@ -419,7 +511,7 @@ setBuildBadge(BUILD_ID);
           state.corridorCode = null;
         }
         syncSelectionUrl();
-        render();
+        if (hadCorridor) render(); else applyTrafficSelectionVisuals();
       };
       const hoverShore = e => {
         tooltip.style.display = "block";
@@ -451,7 +543,7 @@ setBuildBadge(BUILD_ID);
       }
       layer.appendChild(grp);
     });
-    svg.appendChild(layer);
+    container.appendChild(layer);
   }
 
 
@@ -524,20 +616,121 @@ setBuildBadge(BUILD_ID);
     if (sel && sel.icType) openIcModal(sel.icType);
   };
 
+  let trafficShapes: Array<{ el: SVGElement; f: any; kind: "line" | "point" | "glyph"; stroke: string; width: number; r?: number }> = [];
+
+  function visibleShorelinesNow() {
+    return (data.shorelines || []).filter(s => s.phase <= state.phase);
+  }
+
+  function applyTrafficSelectionVisuals() {
+    const selectedFeature = data.features.find(f => f.id === state.selectedId);
+    const selectedShoreId = state.selectedShoreId;
+    const hasSelection = !!state.selectedId;
+    svg.classList.toggle("has-selection", hasSelection);
+    svg.classList.toggle("has-shore-selection", !!selectedShoreId);
+    svg.classList.toggle("has-corridor", !!state.corridorCode);
+    svg.classList.toggle("skeleton", state.readMode === "skeleton");
+    svg.classList.toggle("highlight-reserve", state.highlightReserve);
+    svg.classList.toggle("highlight-shore", state.highlightShore);
+    svg.querySelector(".selection-extra")?.remove();
+
+    const linkedShoreId = selectedFeature?.linkedShoreId;
+    svg.querySelectorAll(".shore-group").forEach(grp => {
+      const id = grp.getAttribute("data-shore-id");
+      grp.classList.toggle("is-selected", id === selectedShoreId);
+      grp.classList.toggle("is-linked", !!linkedShoreId && id === linkedShoreId);
+    });
+
+    const extra = svgEl("g", { class: "selection-extra", "pointer-events": "none" });
+    for (const rec of trafficShapes) {
+      const sel = rec.f.id === state.selectedId;
+      const linked = !!selectedShoreId && rec.f.linkedShoreId === selectedShoreId;
+      rec.el.classList.toggle("is-selected", sel);
+      rec.el.classList.toggle("is-linked", linked);
+      rec.el.classList.toggle("sel-glow", sel);
+      if (rec.kind === "line") {
+        // Keep the line's own colour when selected so metro lines stay identifiable;
+        // selection is carried by the glow and the thicker stroke instead.
+        rec.el.setAttribute("stroke", linked ? "#ffd166" : rec.stroke);
+        rec.el.setAttribute("stroke-width", String(sel ? rec.width + 2.4 : linked ? rec.width + 2 : rec.width));
+      } else if (rec.kind === "point") {
+        rec.el.setAttribute("r", String(sel ? 10.5 : rec.r));
+        rec.el.setAttribute("stroke", sel ? "#fde047" : linked ? "#ffd166" : rec.stroke);
+      }
+    }
+
+    if (selectedFeature) {
+      if (selectedFeature.type !== "polyline") {
+        const [px, py] = selectedFeature.coords[0];
+        extra.appendChild(svgEl("circle", {
+          cx: px, cy: py, r: selectedFeature.subType === "road_interchange" ? 21 : 13,
+          fill: "none", stroke: "#ff8a5c", "stroke-width": 2.5
+        }));
+      }
+      const selStops = selectedFeature.stops || selectedFeature.stations;
+      if (Array.isArray(selStops) && selStops.length) {
+        const stopStroke = featureColor(selectedFeature);
+        const stopLabels: LabelCandidate[] = [];
+        selStops.forEach((st: any) => {
+          const [sx, sy] = st.at;
+          extra.appendChild(svgEl("circle", {
+            cx: sx, cy: sy, r: 3.6, fill: "#ffffff", stroke: stopStroke, "stroke-width": 2
+          }));
+          if (st.name) {
+            stopLabels.push({ x: sx, y: sy - 7, text: st.name, cls: "stop-label", priority: 55, force: false });
+          }
+        });
+        if (stopLabels.length) {
+          appendPriorityLabels(extra, stopLabels, { charWidth: 7.5, height: 13, bounds: camera.visibleBounds(12) });
+        }
+      }
+      const anchor = selectedFeature.type === "polyline"
+        ? selectedFeature.coords[Math.floor(selectedFeature.coords.length / 2)]
+        : selectedFeature.coords[0];
+      appendSelectionTag(
+        extra,
+        `${String(selectedFeature.name).split("（")[0].split(" (")[0]} · P${selectedFeature.phase}`,
+        anchor[0], anchor[1],
+        { bounds: camera.visibleBounds(14), zoom: camera.zoom }
+      );
+    } else if (selectedShoreId) {
+      const shore = (data.shorelines || []).find(s => s.id === selectedShoreId);
+      if (shore) {
+        const meta = shoreMeta(shore);
+        const anchor = shore.coords[Math.floor(shore.coords.length / 2)];
+        extra.appendChild(svgEl("circle", {
+          cx: anchor[0], cy: anchor[1], r: 6, fill: meta.color,
+          stroke: "#0f172a", "stroke-width": 1.5
+        }));
+        appendSelectionTag(
+          extra,
+          `${shore.name} · ${meta.short || meta.name}`,
+          anchor[0], anchor[1],
+          { bounds: camera.visibleBounds(14), zoom: camera.zoom }
+        );
+      }
+    }
+    if (extra.childNodes.length) svg.appendChild(extra);
+    if (state.highlightShore || selectedShoreId) renderShoreLegend(visibleShorelinesNow());
+    syncMetroLineChips();
+    renderInsp();
+  }
+
   function render() {
-    svg.innerHTML = ""; svg.style.opacity = state.op;
+    const frag = document.createDocumentFragment();
+    trafficShapes = [];
+    svg.style.opacity = state.op;
     const pObj = data.phases.find(p=>p.id===state.phase);
     const pShort = shortPhaseName(pObj.name, 14);
     document.getElementById("phase-hud").textContent = `查看：${pObj.code} ${pShort}`;
     setCampaign(pObj.code, pShort);
-    const visibleShorelines = (data.shorelines || []).filter(s => s.phase <= state.phase);
+    const visibleShorelines = visibleShorelinesNow();
     if (state.selectedShoreId && !visibleShorelines.some(s => s.id === state.selectedShoreId)) {
       state.selectedShoreId = null;
     }
     document.getElementById("hud-shore-legend").style.display = state.highlightShore ? "block" : "none";
     renderShoreLegend(visibleShorelines);
     const selectedFeature = data.features.find(f => f.id === state.selectedId);
-    const selectedShore = state.selectedShoreId ? visibleShorelines.find(s => s.id === state.selectedShoreId) : null;
 
     // Optional v3.1 strategy reference outlines + 5 custom gateways
     if (state.showStratRef && strat) {
@@ -545,8 +738,8 @@ setBuildBadge(BUILD_ID);
       const [px0,py0,px1,py1] = data.meta.canvas.playableRect;
       sg.appendChild(svgEl("rect",{x:px0,y:py0,width:px1-px0,height:py1-py0,fill:"none",stroke:"rgba(250,204,21,0.38)","stroke-width":2,"stroke-dasharray":"12 10"}));
       strat.features.filter(x => x.layer==="circles" || x.layer==="eco").forEach(z => {
-        sg.appendChild(svgEl("polygon",{
-          points:z.coords.map(p=>p.join(",")).join(" "),
+        sg.appendChild(svgEl("path",{
+          d:strategyPolygonPath(z), "fill-rule":"evenodd",
           fill:z.layer==="eco"?"#059669":z.color, "fill-opacity":z.layer==="eco"?0.10:0.06,
           stroke:z.layer==="eco"?"rgba(16,185,129,0.35)":"rgba(148,163,184,0.35)", "stroke-width":1.5, "stroke-dasharray":"6 6"
         }));
@@ -557,13 +750,18 @@ setBuildBadge(BUILD_ID);
         const t = svgEl("text",{x:Math.max(48,Math.min(1552,gx)), y:gy-14, class:"gw-label"});
         t.textContent = gw.id; sg.appendChild(t);
       });
-      svg.appendChild(sg);
+      frag.appendChild(sg);
     }
 
-    renderShoreLayer(visibleShorelines, selectedFeature?.linkedShoreId);
+    renderShoreLayer(frag, visibleShorelines, selectedFeature?.linkedShoreId);
 
     const feats = data.features.filter(f => state.visSub[f.subType] && (state.phaseOnly ? f.phase===state.phase : f.phase<=state.phase));
     document.getElementById("count-readout").textContent = `当前可见 ${feats.length} / ${data.features.length} 条交通要素 · ${visibleShorelines.length} 段真实岸线`;
+    const visibleCounts = new Map<string, number>();
+    feats.forEach(f => visibleCounts.set(f.subType, (visibleCounts.get(f.subType) || 0) + 1));
+    document.querySelectorAll<HTMLElement>("#cat-controls .sub-count[data-subtype]").forEach(el => {
+      el.textContent = String(visibleCounts.get(el.dataset.subtype || "") || 0);
+    });
     const phaseNew = data.features.filter(f => f.phase === state.phase).length;
     const phaseSummary = document.getElementById("phase-summary");
     if (phaseSummary) {
@@ -571,17 +769,17 @@ setBuildBadge(BUILD_ID);
     }
     renderInterchangeLegend();
     renderRouteLegend();
+    syncRouteCatChips();
     const readNote = document.getElementById("read-mode-note");
     if (readNote) {
       readNote.textContent = state.readMode === "skeleton"
-        ? "骨架：突出高速、快速、主干、立交与轨道，支路压成城市底纹。"
+        ? "骨架：突出高速、快速、主干、立交、铁路与骨干公交，支路压成城市底纹。"
         : `全量：${feats.length} / ${data.features.length} 条要素，适合工程核对。`;
     }
 
     const orderOf = (f) => f.type==="point"
       ? (f.subType==="road_interchange" ? 105 : 99)
       : (subMap[f.subType]?.order ?? 10);
-    const hasSelection = !!state.selectedId;
     const selectedShoreId = state.selectedShoreId;
     const labels: LabelCandidate[] = [];
     const reserveMarks = [];
@@ -591,40 +789,36 @@ setBuildBadge(BUILD_ID);
       const glowReserve = state.highlightReserve && isReservedFeature(f);
       const isShoreLinked = !!(f.linkedShoreId || f.shoreType);
       const dim = (state.highlightReserve && !glowReserve) || (state.highlightShore && !isShoreLinked);
-      const dimBySelection = hasSelection && !sel;
       const linkedToSelectedShore = !!selectedShoreId && f.linkedShoreId === selectedShoreId;
-      const dimByShore = !!selectedShoreId && !linkedToSelectedShore;
       const modeDim = state.readMode === "skeleton" && isContextFeature(f) && !sel && !linkedToSelectedShore;
       const corridorMatch = !!state.corridorCode && routeCode(f) === state.corridorCode;
-      const dimByCorridor = !!state.corridorCode && !corridorMatch && !linkedToSelectedShore;
-      const baseOp = dim ? 0.18 : (dimByCorridor || modeDim) ? 0.16 : dimByShore ? 0.24 : dimBySelection ? 0.32 : 1.0;
       const deferred = f.deferred === true;
+      const staticClass = "feat-shape" +
+        (glowReserve ? " reserve-glow" : "") +
+        (deferred ? " is-deferred" : "") +
+        (corridorMatch ? " corridor-focus" : "") +
+        (isShoreLinked ? " shore-linked" : "") +
+        (isContextFeature(f) ? " is-context" : "") +
+        (isReservedFeature(f) ? " is-reserve" : "");
 
       if (f.type === "polyline") {
         const pts = f.coords.map(p=>p.join(",")).join(" ");
-        let strokeColor = sel ? "#ffffff" : (linkedToSelectedShore ? "#ffd166" : (f.style === "tunnel" && f.subType === "road_express" ? "#38bdf8" : (f.color || meta.color)));
-        let strokeW = sel ? meta.width + 2.4 : (linkedToSelectedShore ? meta.width + 2 : (glowReserve ? meta.width + 1.4 : meta.width));
-        let extraClass = glowReserve ? " reserve-glow" : "";
-        if (sel) extraClass += " sel-glow";
-        if (linkedToSelectedShore) extraClass += " is-linked";
-        if (deferred) extraClass += " is-deferred";
-        if (corridorMatch && !sel) extraClass += " corridor-focus";
-        let dash = f.style==="tunnel"?"9 6":(f.style==="dashed"?"7 5":(f.style==="rail"?"10 4":(f.style==="greenway"?"7 4 2 4":"")));
+        const strokeColor = featureColor(f, meta.color);
+        const strokeW = glowReserve ? meta.width + 1.4 : meta.width;
+        const dash = trafficDash(f, meta);
 
         if (f.style==="bridge" || meta.id==="road_highway" || meta.id==="air_runway") {
-          svg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#0f172a","stroke-width":strokeW+2.8,"stroke-linecap":"round","stroke-linejoin":"round",opacity:baseOp}));
-        }
-        if (sel) {
-          svg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#ff8a5c","stroke-width":strokeW+6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.82,"pointer-events":"none"}));
+          frag.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#0f172a","stroke-width":strokeW+2.8,"stroke-linecap":"round","stroke-linejoin":"round"}));
         }
         const ln = svgEl("polyline",{
           points:pts, fill:"none", stroke:strokeColor, "stroke-width":strokeW,
           "stroke-dasharray":dash, "stroke-linecap":"round", "stroke-linejoin":"round",
-          opacity:baseOp, class:"feat-shape" + extraClass
+          class:staticClass
         });
-        bindFeat(ln, f); svg.appendChild(ln);
+        bindFeat(ln, f); frag.appendChild(ln);
+        trafficShapes.push({ el: ln, f, kind: "line", stroke: strokeColor, width: strokeW });
 
-        if (state.showLabels && !modeDim && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && !dim && (!state.corridorCode || corridorMatch || sel)) {
+        if (state.showLabels && !modeDim && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && f.subType!=="transit_metro" && !dim && (!state.corridorCode || corridorMatch || sel)) {
           const m = f.coords[Math.floor(f.coords.length/2)];
           labels.push({ x:m[0], y:m[1]-8, text:displayLabel(f), cls:"feat-label", priority:labelPriority(f), force:sel });
         }
@@ -635,24 +829,25 @@ setBuildBadge(BUILD_ID);
       } else if (f.type === "point" && f.subType === "road_interchange") {
         const [px,py] = f.coords[0];
         const sz = sel ? 14 : 11.5;
-        const g = svgEl("g", {opacity:baseOp, class:"feat-shape ic-glyph" + (sel || glowReserve ? " ic-pulse" : "") + (sel ? " sel-glow" : "") + (linkedToSelectedShore ? " is-linked" : "") + (deferred ? " is-deferred" : "")});
+        const g = svgEl("g", {class:staticClass + " ic-glyph" + (glowReserve ? " ic-pulse" : "")});
         drawInterchangeGlyph(g, f, px, py, sz, sel);
         bindFeat(g, f);
-        svg.appendChild(g);
+        frag.appendChild(g);
+        trafficShapes.push({ el: g, f, kind: "glyph", stroke: "", width: 0 });
         if (state.showLabels && !modeDim && !dim) {
           labels.push({ x:px, y:py-sz-8, text:displayLabel(f), cls:"feat-label", priority:100, force:sel });
         }
         if (deferred && state.showLabels && !modeDim && !dim) reserveMarks.push({ x:px, y:py+sz+10 });
       } else if (f.type === "point") {
         const [px,py] = f.coords[0];
+        const baseR = glowReserve ? 9.5 : 8;
+        const stroke = glowReserve ? "#fde047" : "#fff";
         const c = svgEl("circle",{
-          cx:px,cy:py,r:sel?10.5:(glowReserve?9.5:8), fill:f.color||meta.color, stroke:sel||glowReserve?"#fde047":"#fff",
-          "stroke-width":2.5, opacity:baseOp, class:"feat-shape" + (glowReserve?" reserve-glow":"") + (sel?" sel-glow":"") + (linkedToSelectedShore?" is-linked":"") + (deferred?" is-deferred":"")
+          cx:px,cy:py,r:baseR, fill:featureColor(f, meta.color), stroke,
+          "stroke-width":2.5, class:staticClass
         });
-        bindFeat(c, f); svg.appendChild(c);
-        if (sel) {
-          svg.appendChild(svgEl("circle",{cx:px,cy:py,r:8+5,fill:"none",stroke:"#ff8a5c","stroke-width":2.5,"pointer-events":"none"}));
-        }
+        bindFeat(c, f); frag.appendChild(c);
+        trafficShapes.push({ el: c, f, kind: "point", stroke, width: 2.5, r: baseR });
         if (state.showLabels && !modeDim && !dim) {
           labels.push({ x:px, y:py-14, text:displayLabel(f), cls:"feat-label", priority:labelPriority(f), force:sel });
         }
@@ -660,42 +855,35 @@ setBuildBadge(BUILD_ID);
       }
     });
 
+    if (state.showStops) {
+      const stopGroup = svgEl("g", { class: "all-stops-layer", "pointer-events": "none" });
+      feats.forEach(f => {
+        const list = f.stops || f.stations;
+        if (!Array.isArray(list) || !list.length) return;
+        const col = featureColor(f);
+        list.forEach((st: any) => {
+          stopGroup.appendChild(svgEl("circle", {
+            cx: st.at[0], cy: st.at[1], r: 2.3, fill: "#ffffff", stroke: col, "stroke-width": 1.3
+          }));
+        });
+      });
+      frag.appendChild(stopGroup);
+    }
+
     if (state.showLabels && labels.length) {
       const compact = window.matchMedia("(max-width: 1180px)").matches;
       const viewBounds = camera.visibleBounds(14);
-      appendPriorityLabels(svg, labels, {
+      appendPriorityLabels(frag, labels, {
         charWidth: compact ? 10 : 8,
         height: compact ? 20 : 15,
         bounds: viewBounds
       });
     }
-    if (state.showLabels) drawRouteShields(feats);
-    if (reserveMarks.length) drawReserveBadges(reserveMarks);
-    if (selectedShore) {
-      const anchor = selectedShore.coords[Math.floor(selectedShore.coords.length / 2)];
-      const meta = shoreMeta(selectedShore);
-      appendSelectionTag(
-        svg,
-        `${selectedShore.name} · ${meta.short || meta.name}`,
-        anchor[0],
-        anchor[1],
-        { bounds: camera.visibleBounds(14), zoom: camera.zoom }
-      );
-    } else if (state.selectedId) {
-      const selected = data.features.find(x => x.id === state.selectedId);
-      if (selected) {
-        const anchor = selected.type === "polyline"
-          ? selected.coords[Math.floor(selected.coords.length / 2)]
-          : selected.coords[0];
-        appendSelectionTag(
-          svg,
-          `${String(selected.name).split("（")[0].split(" (")[0]} · P${selected.phase}`,
-          anchor[0],
-          anchor[1],
-          { bounds: camera.visibleBounds(14), zoom: camera.zoom }
-        );
-      }
+    if (state.showLabels) {
+      drawRouteShields(frag, feats);
+      drawMetroShields(frag, feats);
     }
+    if (reserveMarks.length) drawReserveBadges(frag, reserveMarks);
 
     // Vertex editing handles
     if (state.tool==="edit" && state.selectedId) {
@@ -706,7 +894,7 @@ setBuildBadge(BUILD_ID);
             const a=f.coords[i], b=f.coords[i+1], mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
             const mh = svgEl("circle",{cx:mx,cy:my,r:4.5,class:"mid-handle"});
             mh.onmousedown = e => { e.stopPropagation(); pushUndo(); f.coords.splice(i+1,0,[Math.round(mx),Math.round(my)]); save(); render(); };
-            svg.appendChild(mh);
+            frag.appendChild(mh);
           }
         }
         f.coords.forEach((pt, idx) => {
@@ -723,24 +911,28 @@ setBuildBadge(BUILD_ID);
             window.addEventListener("mousemove",mv); window.addEventListener("mouseup",up);
           };
           h.oncontextmenu = e => e.preventDefault();
-          svg.appendChild(h);
+          frag.appendChild(h);
         });
       }
     }
     if (state.drawing && state.drawing.length) {
-      svg.appendChild(svgEl("polyline",{points:state.drawing.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#38bdf8","stroke-width":3,"stroke-dasharray":"6 4"}));
-      state.drawing.forEach(p => svg.appendChild(svgEl("circle",{cx:p[0],cy:p[1],r:4.5,fill:"#facc15"})));
+      frag.appendChild(svgEl("polyline",{points:state.drawing.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#38bdf8","stroke-width":3,"stroke-dasharray":"6 4"}));
+      state.drawing.forEach(p => frag.appendChild(svgEl("circle",{cx:p[0],cy:p[1],r:4.5,fill:"#facc15"})));
     }
-    renderInsp();
+    svg.replaceChildren(frag);
+    applyTrafficSelectionVisuals();
   }
 
   function bindFeat(el, f) {
     el.dataset.featureId = f.id;
+    el.dataset.subType = f.subType;
+    if (f.subType === "transit_metro") el.dataset.metroLine = metroLineKey(f) || "INFRA";
     if (f.linkedShoreId) el.dataset.linkedShoreId = f.linkedShoreId;
     el.onmousedown = e => {
       if (state.tool.startsWith("draw_")) return;
       e.stopPropagation();
       tooltip.style.display = "none";
+      const hadCorridor = !!state.corridorCode;
       if (state.selectedId === f.id && !state.selectedShoreId) {
         state.selectedId = null;
       } else {
@@ -749,7 +941,7 @@ setBuildBadge(BUILD_ID);
         state.corridorCode = null;
       }
       syncSelectionUrl();
-      render();
+      if (hadCorridor) render(); else applyTrafficSelectionVisuals();
     };
     el.ondblclick = e => {
       if (f.icType) { e.stopPropagation(); openIcModal(f.icType); }
@@ -810,7 +1002,7 @@ setBuildBadge(BUILD_ID);
           state.corridorCode = null;
           syncSelectionUrl();
           focusSearchFeature(road);
-          render();
+          applyTrafficSelectionVisuals();
         };
       }
       return;
@@ -862,7 +1054,7 @@ setBuildBadge(BUILD_ID);
           state.corridorCode = null;
           syncSelectionUrl();
           focusCoords(linkedShore.coords);
-          render();
+          applyTrafficSelectionVisuals();
         };
       }
     } else if (f.shoreType && f.shoreNote) {
@@ -874,6 +1066,56 @@ setBuildBadge(BUILD_ID);
       shoreCard.style.display = "none";
     }
 
+    const transitCard = document.getElementById("transit-info-card");
+    if (transitCard) {
+      const stopList = f.stops || f.stations;
+      const isTransitDetail = (Array.isArray(stopList) && stopList.length > 0) || f.depot === true;
+      if (isTransitDetail) {
+        const classLabel: Record<string, string> = {
+          brt: "BRT 快速公交",
+          bus: "常规公交",
+          micro: "社区微循环",
+          tram: "有轨电车",
+        };
+        const kind = f.depot
+          ? "公交停保场"
+          : (classLabel[f.routeClass] || (f.subType === "transit_metro" ? "地铁" : (f.subType === "water_ferry" ? "水上巴士" : "公共交通")));
+        const badge = f.routeCode || f.shortName || f.id;
+        const depotObj = f.depotRef ? data.features.find((x: any) => x.id === f.depotRef) : null;
+        const viaHtml = Array.isArray(f.viaRoads) && f.viaRoads.length
+          ? `<div class="transit-via"><b>经由道路</b><span>${escapeHtml(
+              Array.from(new Set(f.viaRoads.map((rid: string) => {
+                const rd = data.features.find((x: any) => x.id === rid);
+                return rd ? String(rd.name).split("（")[0].split("(")[0].trim() : rid;
+              }))).join(" → ")
+            )}</span></div>`
+          : "";
+        const metricsParts: string[] = [];
+        if (f.headwayMin) metricsParts.push(`<span><b>高峰间隔</b>${f.headwayMin} 分钟</span>`);
+        if (f.lengthKm) metricsParts.push(`<span><b>线长</b>${f.lengthKm} km</span>`);
+        if (f.fleet) metricsParts.push(`<span><b>配车</b>${f.fleet} 辆</span>`);
+        if (depotObj) metricsParts.push(`<span><b>停保场</b>${escapeHtml(String(depotObj.name).split("（")[0])}</span>`);
+        if (f.blockRef) metricsParts.push(`<span><b>落位街区</b>${escapeHtml(f.blockRef)}</span>`);
+        const deferredTag = f.deferred ? `<span class="transit-deferred">随对应快速路/高速通车启用</span>` : "";
+        const stopsHtml = Array.isArray(stopList) && stopList.length
+          ? `<div class="transit-stops-head">有序站点（${stopList.length} 站 · 点击定位）</div><div class="transit-stops-list">${stopList.map((st: any, idx: number) =>
+              `<button type="button" class="transit-stop-btn" data-sx="${st.at[0]}" data-sy="${st.at[1]}"><i>${idx + 1}</i><span>${escapeHtml(st.name)}</span></button>`
+            ).join("")}</div>`
+          : "";
+        transitCard.style.display = "block";
+        const badgeColor = featureColor(f);
+        transitCard.innerHTML = `<div class="transit-head"><span class="transit-badge" style="background:${escapeHtml(badgeColor)};color:${readableOn(badgeColor)}">${escapeHtml(badge)}</span><b>${escapeHtml(kind)} · P${f.phase}</b>${deferredTag}</div>${metricsParts.length ? `<div class="transit-metrics">${metricsParts.join("")}</div>` : ""}${viaHtml}${stopsHtml}`;
+        transitCard.querySelectorAll<HTMLButtonElement>(".transit-stop-btn").forEach(btn => {
+          btn.onclick = () => {
+            const sx = Number(btn.dataset.sx), sy = Number(btn.dataset.sy);
+            focusBox(sx - 130, sy - 100, sx + 130, sy + 100);
+          };
+        });
+      } else {
+        transitCard.style.display = "none";
+      }
+    }
+
     document.getElementById("f-name").value = f.name;
     document.getElementById("f-sub").value = f.subType;
     document.getElementById("f-phase").value = f.phase;
@@ -882,29 +1124,150 @@ setBuildBadge(BUILD_ID);
   }
 
   const cc = document.getElementById("cat-controls"), fSub = document.getElementById("f-sub");
+  const routeChipsBox = document.getElementById("route-cat-chips");
+  const routeChips = new Map<string, { button: HTMLButtonElement; subs: any[] }>();
+  const ROUTE_CAT_STYLE: Record<string, { label: string; color: string }> = {
+    road: { label: "路网", color: TRAFFIC_CAT_COLORS.road || "#f97316" },
+    rail: { label: "铁路", color: TRAFFIC_CAT_COLORS.rail || "#1d4ed8" },
+    transit: { label: "公交", color: TRAFFIC_CAT_COLORS.transit || "#db2777" },
+    air: { label: "机场", color: TRAFFIC_CAT_COLORS.air || "#a855f7" },
+    water: { label: "水运", color: TRAFFIC_CAT_COLORS.water || "#0d9488" },
+  };
+  function syncRouteCatChips(): void {
+    routeChips.forEach(({ button, subs }) => {
+      const active = subs.filter(s => state.visSub[s.id] !== false).length;
+      const total = subs.length;
+      const chipState = active === 0 ? "none" : active === total ? "all" : "partial";
+      button.dataset.state = chipState;
+      button.setAttribute("aria-pressed", chipState === "all" ? "true" : chipState === "none" ? "false" : "mixed");
+      const count = button.querySelector(".route-cat-count");
+      if (count) count.textContent = `${active}/${total}`;
+      const featureCount = subs.reduce((sum, s) => sum + (featureCountBySub.get(s.id) || 0), 0);
+      button.title = `${button.dataset.fullName || ""} · ${active}/${total} 类 · ${featureCount} 条 · 点击整组显隐`;
+    });
+    const summary = document.getElementById("route-cat-summary");
+    if (summary) summary.textContent = `${data.categories.length} 类 · ${data.subTypes.length} 项`;
+    const detailCount = document.getElementById("route-detail-count");
+    if (detailCount) detailCount.textContent = String(data.subTypes.length);
+  }
+  function subtypePattern(s: any): string {
+    if (s.id === "road_interchange") return "node";
+    if (s.id === "road_greenway") return "dashdot";
+    if (s.category === "rail") return "rail";
+    if (s.category === "transit") return "dashed";
+    if (s.category === "water") return "dotted";
+    if (s.id === "air_corridor") return "dashed";
+    return "solid";
+  }
   data.categories.forEach(cat => {
+    const subs = data.subTypes.filter(s=>s.category===cat.id);
+    const catStyle = ROUTE_CAT_STYLE[cat.id] || { label: cat.shortName || cat.id, color: subs[0]?.color || "#94a3b8" };
+    if (routeChipsBox) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "route-cat-chip";
+      chip.dataset.cat = cat.id;
+      chip.dataset.fullName = cat.name;
+      chip.style.setProperty("--c", catStyle.color);
+      chip.title = `${cat.name} · 点击整组显隐`;
+      chip.innerHTML = `<span class="route-cat-dot"></span><span class="route-cat-name">${escapeHtml(catStyle.label)}</span><span class="route-cat-count"></span>`;
+      chip.onclick = () => {
+        const allOn = subs.every(s=>state.visSub[s.id] !== false);
+        subs.forEach(s => {
+          state.visSub[s.id] = !allOn;
+          const input = document.getElementById("chk_"+s.id) as HTMLInputElement | null;
+          if (input) input.checked = !allOn;
+        });
+        render();
+      };
+      routeChipsBox.appendChild(chip);
+      routeChips.set(cat.id, { button: chip, subs });
+    }
     const hdr = document.createElement("div"); hdr.className="cat-header";
     const title = cat.shortName || String(cat.name).replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "");
     hdr.innerHTML = `<span>${escapeHtml(title)}</span><button style="padding:1px 6px;font-size:11px;">全/关</button>`;
     hdr.title = cat.name;
-    const subs = data.subTypes.filter(s=>s.category===cat.id);
     hdr.querySelector("button").onclick = () => {
-      const allOn = subs.every(s=>state.visSub[s.id]);
+      const allOn = subs.every(s=>state.visSub[s.id] !== false);
       subs.forEach(s => { state.visSub[s.id]=!allOn; document.getElementById("chk_"+s.id).checked=!allOn; });
       render();
     };
     cc.appendChild(hdr);
     subs.forEach(s => {
       const lbl = document.createElement("label"); lbl.className="sub-row";
-      lbl.innerHTML = `<input type="checkbox" id="chk_${escapeHtml(s.id)}" ${state.visSub[s.id] !== false ? "checked" : ""}/><span class="line-swatch" style="background:${escapeHtml(s.color)}"></span><span title="${escapeHtml(s.name)}">${escapeHtml(s.shortName || s.name)}</span>`;
+      const count = featureCountBySub.get(s.id) || 0;
+      const color = trafficColor(s.id, s.color);
+      lbl.title = `${s.name} · ${count} 条`;
+      lbl.innerHTML = `<input type="checkbox" id="chk_${escapeHtml(s.id)}" ${state.visSub[s.id] !== false ? "checked" : ""}/><span class="line-swatch" data-pattern="${subtypePattern(s)}" style="--c:${escapeHtml(color)}"></span><span class="sub-name" title="${escapeHtml(s.name)}">${escapeHtml(s.shortName || s.name)}</span><b class="sub-count" data-subtype="${escapeHtml(s.id)}">${count}</b>`;
       lbl.querySelector("input").onchange = e => { state.visSub[s.id]=e.target.checked; render(); };
       cc.appendChild(lbl);
       const opt = document.createElement("option"); opt.value=s.id; opt.textContent=s.name; fSub.appendChild(opt);
     });
   });
 
+  const metroLineChips: Array<{ key: string; phase: number; primary: any; button: HTMLButtonElement }> = [];
+  function buildMetroLineKey() {
+    const box = document.getElementById("metro-line-chips");
+    const wrap = document.getElementById("metro-line-key");
+    if (!box || !wrap) return;
+    box.innerHTML = "";
+    metroLineChips.length = 0;
+    METRO_LINE_ORDER.forEach(key => {
+      const routes = data.features.filter(f => f.type === "polyline" && f.subType === "transit_metro" && metroLineKey(f) === key);
+      if (!routes.length) return;
+      const primary = routes.slice().sort((a, b) => b.coords.length - a.coords.length)[0];
+      const phase = Math.min(...routes.map(f => f.phase));
+      const label = `${key.slice(1)}号线`;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "metro-line-chip";
+      chip.dataset.line = key;
+      chip.style.setProperty("--c", METRO_LINE_COLORS[key] || featureColor(primary));
+      chip.innerHTML = `<i aria-hidden="true"></i><span>${escapeHtml(label)}</span>`;
+      chip.onclick = () => {
+        if (state.visSub["transit_metro"] === false) {
+          state.visSub["transit_metro"] = true;
+          const input = document.getElementById("chk_transit_metro") as HTMLInputElement | null;
+          if (input) input.checked = true;
+        }
+        if (state.phase < phase) setPhase(phase);
+        state.selectedId = primary.id;
+        state.selectedShoreId = null;
+        state.corridorCode = null;
+        focusCoords(primary.coords);
+        syncSelectionUrl();
+        render();
+      };
+      box.appendChild(chip);
+      metroLineChips.push({ key, phase, primary, button: chip });
+    });
+    wrap.hidden = metroLineChips.length === 0;
+  }
+  function syncMetroLineChips() {
+    const selected = data.features.find(f => f.id === state.selectedId);
+    const selectedKey = selected ? metroLineKey(selected) : "";
+    const layerOn = state.visSub["transit_metro"] !== false;
+    metroLineChips.forEach(item => {
+      const built = state.phase >= item.phase;
+      item.button.dataset.built = built ? "true" : "false";
+      item.button.dataset.hidden = layerOn ? "false" : "true";
+      item.button.classList.toggle("is-active", selectedKey === item.key);
+      item.button.setAttribute("aria-pressed", selectedKey === item.key ? "true" : "false");
+      const name = `${item.key.slice(1)}号线`;
+      item.button.title = !layerOn
+        ? `${name} · 地铁图层已关闭 · 点击开启并定位`
+        : built
+          ? `${name} · P${item.phase} 通车 · 点击定位并选中`
+          : `${name} · P${item.phase} 通车 · 点击切换到 P${item.phase} 并定位`;
+    });
+  }
+  buildMetroLineKey();
+  syncRouteCatChips();
+
   document.getElementById("chk-strategy-ref").onchange = e => { state.showStratRef=e.target.checked; render(); };
   document.getElementById("chk-labels").onchange = e => { state.showLabels=e.target.checked; render(); };
+  const chkStops = document.getElementById("chk-stops") as HTMLInputElement | null;
+  if (chkStops) chkStops.onchange = e => { state.showStops = (e.target as HTMLInputElement).checked; render(); };
 
   ["f-name","f-sub","f-phase","f-style","f-notes"].forEach(id => document.getElementById(id).onchange = () => {
     const f = data.features.find(x=>x.id===state.selectedId); if(!f) return;
@@ -912,7 +1275,7 @@ setBuildBadge(BUILD_ID);
     f.name = document.getElementById("f-name").value;
     f.subType = document.getElementById("f-sub").value;
     f.category = subMap[f.subType].category;
-    f.color = subMap[f.subType].color;
+    f.color = trafficColor(f.subType, subMap[f.subType].color);
     f.phase = parseInt(document.getElementById("f-phase").value,10);
     f.style = document.getElementById("f-style").value;
     f.notes = document.getElementById("f-notes").value;
@@ -1046,16 +1409,17 @@ setBuildBadge(BUILD_ID);
     state.drawing=null; state.selectedId=id; state.selectedShoreId=null; setTool("edit"); save(); render();
   }
   document.getElementById("btn-finish").onclick = commitDraw;
-  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); state.selectedId=null; state.selectedShoreId=null; state.corridorCode=null; syncSelectionUrl(); save(); render(); };
+  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); buildMetroLineKey(); state.selectedId=null; state.selectedShoreId=null; state.corridorCode=null; syncSelectionUrl(); save(); render(); };
 
   function clearSelection() {
     if (!state.selectedId && !state.selectedShoreId) return;
+    const hadCorridor = !!state.corridorCode;
     state.selectedId = null;
     state.selectedShoreId = null;
     state.corridorCode = null;
     tooltip.style.display = "none";
     syncSelectionUrl();
-    render();
+    if (hadCorridor) render(); else applyTrafficSelectionVisuals();
   }
 
   function resetToFullView() {
@@ -1152,6 +1516,7 @@ setBuildBadge(BUILD_ID);
       }
       pushUndo();
       data = parsed as TrafficData;
+      buildMetroLineKey();
       staleDraft = null;
       if (staleExportButton) staleExportButton.hidden = true;
       if (proposalButton) proposalButton.disabled = false;
@@ -1186,7 +1551,10 @@ setBuildBadge(BUILD_ID);
         { label: "主干", color: "#facc15" },
         { label: "支道", color: "#38bdf8" },
         { label: "立交", color: "#f97316" },
-        { label: "轨道", color: "#06b6d4" }
+        { label: "1号线", color: METRO_LINE_COLORS.M1 },
+        { label: "2号线", color: METRO_LINE_COLORS.M2 },
+        { label: "3号线", color: METRO_LINE_COLORS.M3 },
+        { label: "4号线", color: METRO_LINE_COLORS.M4 }
       ],
       footerRight: `${data.features.length} 条要素 · ${(data.shorelines || []).length} 段岸线`,
       baseName: "xuantong-traffic-view",
@@ -1194,15 +1562,24 @@ setBuildBadge(BUILD_ID);
       statusEl: document.getElementById("save-status")
     };
   };
-  document.getElementById("btn-export-png").onclick = () => exportFullMapPng({
-    svg,
-    baseImage: document.getElementById("img-master") as HTMLImageElement,
-    fileName: "xuantong-traffic-map.png",
-    opacity: state.op,
-    statusEl: document.getElementById("save-status")
-  });
-  document.getElementById("btn-export-view").onclick = () => exportCurrentViewPng(viewSheet());
-  document.getElementById("btn-export-pdf").onclick = () => exportCurrentViewPdf(viewSheet());
+  document.getElementById("btn-export-png").onclick = async () => {
+    const { exportFullMapPng } = await import("../../shared/export");
+    exportFullMapPng({
+      svg,
+      baseImage: document.getElementById("img-master") as HTMLImageElement,
+      fileName: "xuantong-traffic-map.png",
+      opacity: state.op,
+      statusEl: document.getElementById("save-status")
+    });
+  };
+  document.getElementById("btn-export-view").onclick = async () => {
+    const { exportCurrentViewPng } = await import("../../shared/export");
+    exportCurrentViewPng(viewSheet());
+  };
+  document.getElementById("btn-export-pdf").onclick = async () => {
+    const { exportCurrentViewPdf } = await import("../../shared/export");
+    exportCurrentViewPdf(viewSheet());
+  };
 
 
   if (staleExportButton) {
@@ -1236,6 +1613,7 @@ setBuildBadge(BUILD_ID);
     if(!confirm("重置回默认宣彤市 v3.3 五级逐级降级路网数据？")) return;
     if (clearDraft("traffic")) markDraftReset(saveStatus);
     data=clone(workbench.traffic);
+    buildMetroLineKey();
     staleDraft = null;
     if (staleExportButton) staleExportButton.hidden = true;
     if (proposalButton) proposalButton.disabled = false;

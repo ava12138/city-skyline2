@@ -8,6 +8,8 @@ export interface LabelCandidate {
   cls: string;
   priority: number;
   force?: boolean;
+  /** Optional map-unit font size. Use 12 / camera.zoom for constant screen size. */
+  fontSize?: number;
 }
 
 export interface MapBounds {
@@ -54,7 +56,10 @@ export function appendPriorityLabels(
 
   for (const c of ordered) {
     if (!c.text) continue;
-    const width = Math.max(20, c.text.length * charWidth + 6);
+    const fs = c.fontSize && c.fontSize > 0 ? c.fontSize : 0;
+    const cw = fs ? Math.max(5, fs * 1.02) : charWidth;
+    const ch = fs ? Math.max(9, fs * 1.55) : height;
+    const width = Math.max(20, c.text.length * cw + (fs ? 8 : 6));
     let x = c.x;
     let y = c.y;
 
@@ -70,13 +75,14 @@ export function appendPriorityLabels(
       y = Math.min(bounds.y1, Math.max(bounds.y0, y));
     }
 
-    const box: Box = { x0: x - width / 2, y0: y - height / 2, x1: x + width / 2, y1: y + height / 2 };
+    const box: Box = { x0: x - width / 2, y0: y - ch / 2, x1: x + width / 2, y1: y + ch / 2 };
     const hit = boxes.some(
       (b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1)
     );
     if (hit && !c.force) continue;
 
     const text = svgEl("text", { x: Math.round(x), y: Math.round(y), class: c.cls });
+    if (fs) text.style.fontSize = `${fs}px`;
     text.textContent = c.text;
     svg.appendChild(text);
     boxes.push(box);
@@ -100,28 +106,33 @@ export function appendSelectionTag(
 ): void {
   const bounds = opts.bounds ?? { x0: 8, y0: 8, x1: 1592, y1: 1592 };
   const zoom = opts.zoom ?? 1;
-  const fs = zoom < 0.7 ? 21 : 17;
+  // Keep the callout at a constant screen size: 14px type, 380px max width.
+  // Without the 1/zoom conversion the tag becomes enormous when zoomed in.
+  const unit = 1 / Math.max(0.2, zoom);
+  const fs = 14 * unit;
   const charWidth = fs * 0.95;
-  const short = text.length > 24 ? text.slice(0, 24) + "…" : text;
-  const width = Math.min(340, Math.max(90, short.length * charWidth + 18));
-  const height = fs + 12;
+  const short = text.length > 26 ? text.slice(0, 26) + "…" : text;
+  const width = Math.min(380 * unit, Math.max(90 * unit, short.length * charWidth + 18 * unit));
+  const height = fs + 12 * unit;
+  const gap = 26 * unit;
 
-  let tx = x + 26;
-  let ty = y - height - 26;
-  if (tx + width > bounds.x1) tx = x - width - 26;
+  let tx = x + gap;
+  let ty = y - height - gap;
+  if (tx + width > bounds.x1) tx = x - width - gap;
   tx = Math.min(bounds.x1 - width, Math.max(bounds.x0, tx));
   ty = Math.min(bounds.y1 - height, Math.max(bounds.y0, ty));
 
-  svg.appendChild(
+  const group = svgEl("g", { class: "sel-tag", "pointer-events": "none" });
+  group.appendChild(
     svgEl("line", {
-      x1: tx + Math.min(width / 2, 28),
+      x1: tx + Math.min(width / 2, 28 * unit),
       y1: ty + height,
       x2: x,
       y2: y,
       class: "sel-tag-line",
     })
   );
-  svg.appendChild(
+  group.appendChild(
     svgEl("rect", {
       x: tx,
       y: ty,
@@ -131,11 +142,12 @@ export function appendSelectionTag(
     })
   );
   const t = svgEl("text", {
-    x: tx + 9,
+    x: tx + 9 * unit,
     y: ty + height / 2,
     class: "sel-tag-text",
     "font-size": fs,
   });
   t.textContent = short;
-  svg.appendChild(t);
+  group.appendChild(t);
+  svg.appendChild(group);
 }

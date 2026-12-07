@@ -1,0 +1,1360 @@
+{
+  "version": "3.9",
+  "rail_depots": [
+    {
+      "id": "TN_RAIL_DEP_W",
+      "name": "西津国铁客运车辆段",
+      "shortName": "西津客运段",
+      "subType": "rail_intercity",
+      "category": "rail",
+      "phase": 2,
+      "target": [237, 771],
+      "color": "#2563eb",
+      "notes": "游戏【铁路车辆段】。落位西门户工业/交通用地，紧邻宣彤西站与宣铁 S1/S2 联络咽喉，为东西、南北国铁客运列车提供发车与检修基地。"
+    },
+    {
+      "id": "TN_RAIL_DEP_E",
+      "name": "东峡国铁客运整备段",
+      "shortName": "东峡客运段",
+      "subType": "rail_intercity",
+      "category": "rail",
+      "phase": 4,
+      "target": [1374, 848],
+      "color": "#2563eb",
+      "notes": "游戏【铁路车辆段】。落位东峡大道东侧用地，紧邻宣铁 S1 东段与 S3 晴澜支线，分担东半城城际列车始发与折返整备。"
+    },
+    {
+      "id": "TN_FRT_DEP_W",
+      "name": "西津货运机务段",
+      "shortName": "西津货运段",
+      "subType": "rail_freight",
+      "category": "rail",
+      "phase": 2,
+      "target": [154, 690],
+      "color": "#e11d48",
+      "notes": "游戏【铁路车辆段】（独立接货铁网）。落位北涧西侧工业用地，紧邻宣彤西货运总站与西津立体飞线，负责西津—南洋港—空港城内货运专列发车，与客铁物理隔离防死锁。"
+    },
+    {
+      "id": "TN_FRT_DEP_NE",
+      "name": "东溟重载机务段",
+      "shortName": "东溟重载段",
+      "subType": "rail_freight",
+      "category": "rail",
+      "phase": 5,
+      "target": [1377, 310],
+      "color": "#e11d48",
+      "notes": "游戏【铁路车辆段】（独立接东溟货铁网）。落位东溟重载编组站南侧铁路用地，负责双镜湖重工园、东溟能源港与东峡微仓重载货列发车。"
+    }
+  ],
+  "metro_depots": [
+    {
+      "id": "TN_MET_DEP",
+      "name": "西津地铁总车辆段",
+      "shortName": "西津地铁段",
+      "phase": 3,
+      "target": [200, 690],
+      "color": "#06b6d4",
+      "notes": "游戏【地铁车辆段】。落位北涧联络路旁平地，通过西津地下出入段线（TR_M_LEAD_W）直连 1/2/3号线，承担西半城与南北科创线发车。"
+    },
+    {
+      "id": "TN_MET_DEP_E",
+      "name": "东峡地铁车辆段",
+      "shortName": "东峡地铁段",
+      "phase": 4,
+      "target": [1209, 852],
+      "color": "#06b6d4",
+      "notes": "游戏【地铁车辆段】。落位宣彤东站东侧公服/交通用地，通过东峡出入段线（TR_M_LEAD_E）直连宣彤东站 1/3/4号线，双车辆段分流避免全城地铁挤在单口出库。"
+    }
+  ],
+  "tram_depots": [
+    {
+      "id": "TN_TRAM_DEP_W",
+      "name": "宣中西有轨电车车库",
+      "shortName": "宣中电车库",
+      "phase": 2,
+      "target": [307, 825],
+      "facilityRef": "FAC_S2_WEST_DEPOT",
+      "color": "#eab308",
+      "notes": "游戏【有轨电车车库】。紧邻宣中西公交电车停车场，直连电车 T1 线，并经 P3 东镜南延段与 T2 线连通，服务整个南岸+镜湾电车子网。"
+    },
+    {
+      "id": "TN_TRAM_DEP_S5",
+      "name": "晴澜湾有轨电车车库",
+      "shortName": "晴澜电车库",
+      "phase": 3,
+      "target": [1286, 1394],
+      "color": "#eab308",
+      "notes": "游戏【有轨电车车库】。落位晴澜湾换乘预留地，独立服务晴澜区电车 T5 线（晴澜电车轨道不跨海，必须设独立车库发车）。"
+    },
+    {
+      "id": "TN_TRAM_DEP_N",
+      "name": "山阳有轨电车车库",
+      "shortName": "山阳电车库",
+      "phase": 4,
+      "target": [497, 391],
+      "color": "#eab308",
+      "notes": "游戏【有轨电车车库】。落位北环会展城旁用地，直连电车 T3 线并经东屿大桥连通 T4 线，服务山阳+东峡北岸电车子网。"
+    }
+  ],
+  "rail_lines": [
+    {
+      "id": "RL_S1",
+      "name": "宣铁 S1 线（东西横贯城际高铁：西津门户—宣彤西—宣彤站—宣彤东—东峡门户）",
+      "shortName": "宣铁 S1",
+      "subType": "rail_intercity",
+      "phase": 2,
+      "color": "#2563eb",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_RAIL_DEP_W",
+      "boundaryConnected": true,
+      "notes": "游戏【双轨铁路】。东西双边界贯通高铁主轴（R≥800m 平曲线）：P2 开通西津门户 [82,768]—宣彤西站—宣彤站，P4 跨东峡经宣彤东站直出东峡门户 [1508,825]，由西津/东峡两座客运车辆段共同发车。",
+      "coords": [
+        [82.0, 768.0], [160.0, 780.0], [243.0, 786.0], [350.0, 786.0], [455.0, 782.0],
+        [560.0, 772.0], [640.0, 775.0], [715.0, 798.0], [826.0, 858.0], [915.0, 874.0],
+        [1020.0, 854.0], [1127.0, 828.0], [1255.0, 818.0], [1380.0, 818.0], [1508.0, 825.0]
+      ],
+      "stations": [
+        {"name": "宣彤西站", "at": [243.0, 786.0], "ref": "FAC_S2_WEST_RAIL"},
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"},
+        {"name": "宣彤东站", "at": [1127.0, 828.0], "ref": "FAC_S6_HUB"}
+      ]
+    },
+    {
+      "id": "RL_S2",
+      "name": "宣铁 S2 线（南北跨湾空铁干线：北界—山阳会展—宣彤站—宣彤南—云翼机场—南界）",
+      "shortName": "宣铁 S2",
+      "subType": "rail_intercity",
+      "phase": 3,
+      "color": "#3b82f6",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_RAIL_DEP_W",
+      "boundaryConnected": true,
+      "notes": "游戏【双轨铁路】。重构为南北双边界贯通城际+空铁大动脉！P3 先通宣彤站—云屏山隧道—宣彤南站；P4 北延下穿宣湾海底隧道经北环会展城（山阳）直出北界 [152,87]；P5 西南延接过站式宣彤机场站并直出南界 [272,1513]，彻底绕避白沙洲湿地与望澜峰林。",
+      "coords": [
+        [152.0, 87.0], [162.0, 220.0], [178.0, 340.0], [285.0, 355.0], [395.0, 368.0],
+        [472.0, 379.0], [462.0, 480.0], [456.0, 620.0], [455.0, 782.0], [458.0, 880.0],
+        [492.0, 1020.0], [519.0, 1104.0], [435.0, 1145.0], [330.0, 1185.0], [231.0, 1221.0],
+        [248.0, 1340.0], [262.0, 1430.0], [272.0, 1513.0]
+      ],
+      "stations": [
+        {"name": "北环会展城", "at": [472.0, 379.0], "ref": "FAC_S7_EXPO_HUB"},
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"},
+        {"name": "宣彤南站", "at": [519.0, 1104.0], "ref": "FAC_S4_SOUTH"},
+        {"name": "宣彤机场站", "at": [231.0, 1221.0], "ref": "FAC_S8_RAIL"}
+      ]
+    },
+    {
+      "id": "RL_S3",
+      "name": "宣铁 S3 线（东峡—晴澜海滨城际线：宣彤东站—晴澜湾—晴澜门户）",
+      "shortName": "宣铁 S3",
+      "subType": "rail_intercity",
+      "phase": 4,
+      "color": "#60a5fa",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_RAIL_DEP_E",
+      "boundaryConnected": true,
+      "notes": "游戏【双轨铁路】。沿晴峡东岸谷道（x≈1145–1165，0 侵入白沙洲湿地与翠微峰双红线）连接宣彤东站、晴澜湾换乘中心与东南边界晴澜门户 [1508,1365]，东南游客列车直达晴澜湾并贯通宣彤东站换乘 S1/地铁。",
+      "coords": [
+        [1127.0, 828.0], [1135.0, 940.0], [1142.0, 1060.0], [1152.0, 1180.0],
+        [1175.0, 1295.0], [1225.0, 1358.0], [1278.0, 1385.0], [1395.0, 1376.0], [1508.0, 1365.0]
+      ],
+      "stations": [
+        {"name": "宣彤东站", "at": [1127.0, 828.0], "ref": "FAC_S6_HUB"},
+        {"name": "晴澜湾", "at": [1278.0, 1385.0], "ref": "FAC_S5_HUB"}
+      ]
+    },
+    {
+      "id": "RL_FRT_W",
+      "name": "西津—南洋港南北重载货运干线（北界—西津总站—南洋港—南界 · 零进主城）",
+      "shortName": "西津南洋货铁",
+      "subType": "rail_freight",
+      "phase": 2,
+      "color": "#e11d48",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_FRT_DEP_W",
+      "boundaryConnected": true,
+      "notes": "游戏【货运双轨铁路】。彻底消除断头！北出北界 [140,87]、南出南界 [304,1513]，中段经西津立体飞线 TN_FLY_W（咽喉留 ≥300m 缓冲）接西界 GW_W，实现北/西/南三边界互联，专供西津总站与南洋港铁联运站海铁联运，货列零进主城。",
+      "coords": [
+        [140.0, 87.0], [148.0, 260.0], [155.0, 480.0], [166.0, 660.0], [175.0, 785.0],
+        [190.0, 910.0], [228.0, 1025.0], [285.0, 1140.0], [340.0, 1225.0], [377.0, 1274.0],
+        [350.0, 1380.0], [322.0, 1455.0], [304.0, 1513.0]
+      ],
+      "stations": [
+        {"name": "宣彤西货运总站", "at": [175.0, 785.0], "ref": "FAC_S2_WEST_FREIGHT"},
+        {"name": "南洋港铁联运站", "at": [377.0, 1274.0], "ref": "FAC_S4_PORT_RAIL"}
+      ]
+    },
+    {
+      "id": "RL_FRT_W_IN",
+      "name": "西津门户货铁接入与宣中微仓支线（接 GW_W）",
+      "shortName": "西津微仓货铁",
+      "subType": "rail_freight",
+      "phase": 2,
+      "color": "#e11d48",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_FRT_DEP_W",
+      "boundaryConnected": true,
+      "notes": "西津门户 [82,792] 外部货铁接入后，在 TN_FLY_W 与客铁 S1 架桥立体分离并并入南北货运干线，向东延至宣中微仓 [358,808]（转小货车给 CBD 补货）。",
+      "coords": [
+        [82.0, 792.0], [175.0, 785.0], [208.0, 798.0], [275.0, 804.0], [358.0, 808.0]
+      ]
+    },
+    {
+      "id": "RL_FRT_AIR",
+      "name": "云翼空港货运铁路支线（接西津南洋货铁）",
+      "shortName": "空港货铁支线",
+      "subType": "rail_freight",
+      "phase": 5,
+      "color": "#f43f5e",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_FRT_DEP_W",
+      "boundaryConnected": true,
+      "notes": "从西津—南洋货运干线出岔接入云翼空港货运场站 [215,1172]，实现空铁货运联运，不与客运 S2 抢道。",
+      "coords": [
+        [285.0, 1140.0], [248.0, 1158.0], [215.0, 1172.0]
+      ],
+      "stations": [
+        {"name": "云翼空港货运站", "at": [215.0, 1172.0], "ref": "FAC_S8_CARGO"}
+      ]
+    },
+    {
+      "id": "RL_FRT_NE",
+      "name": "东溟重载货运干线（接东溟货运门户 GW_NE）",
+      "shortName": "东溟重载货铁",
+      "subType": "rail_freight",
+      "phase": 5,
+      "color": "#e11d48",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_FRT_DEP_NE",
+      "boundaryConnected": true,
+      "notes": "游戏【双轨货运铁路】。从东溟货运门户 [1508,235] 东进东出，经东溟重载编组站 [1388,285] 与东溟重载机务段，向南穿东屿山货运隧道直达东峡微仓 [1272,785]。",
+      "coords": [
+        [1508.0, 235.0], [1445.0, 260.0], [1388.0, 285.0], [1325.0, 318.0],
+        [1285.0, 365.0], [1272.0, 465.0], [1268.0, 635.0], [1272.0, 785.0]
+      ],
+      "stations": [
+        {"name": "东溟重载编组站", "at": [1388.0, 285.0], "ref": "FAC_S9_FREIGHT"}
+      ]
+    },
+    {
+      "id": "RL_FRT_NE_PORT",
+      "name": "东溟能源港重载海铁支线（接东溟重载编组站）",
+      "shortName": "东溟港货铁",
+      "subType": "rail_freight",
+      "phase": 5,
+      "color": "#f43f5e",
+      "style": "rail",
+      "deferred": false,
+      "depotRef": "TN_FRT_DEP_NE",
+      "boundaryConnected": true,
+      "notes": "从东溟重载编组站 [1388,285] 向东南直连宣彤港·东溟能源港区 [1470,449]，完成东溟重工—铁路—能源港闭环。",
+      "coords": [
+        [1388.0, 285.0], [1422.0, 335.0], [1452.0, 395.0], [1470.0, 449.0]
+      ],
+      "stations": [
+        {"name": "东溟能源港站", "at": [1470.0, 449.0], "ref": "FAC_S9_PORT"}
+      ]
+    }
+  ],
+  "metro_lines": [
+    {
+      "id": "TR_M1",
+      "name": "1号线（宣湾环线 · P4闭环）",
+      "shortName": "1号线",
+      "phase": 4,
+      "color": "#22c55e",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP",
+      "headwayMin": 3,
+      "loop": true,
+      "notes": "地下独立路权地铁环线！串联宣彤站—双山坊—东湾咀—宣彤东站—东屿岛—向阳街—月牙湾—北环会展城，由西津/东峡双地铁车辆段共同发车，打造宣湾 15 分钟核心环！",
+      "coords": [
+        [455.0, 782.0], [540.0, 756.0], [625.0, 748.0], [722.0, 781.0], [825.0, 833.0],
+        [940.0, 862.0], [1045.0, 856.0], [1127.0, 828.0], [1144.0, 725.0], [1132.0, 615.0],
+        [1103.0, 510.0], [985.0, 492.0], [815.0, 433.0], [638.0, 405.0], [555.0, 385.0],
+        [472.0, 379.0], [446.0, 455.0], [444.0, 615.0], [455.0, 782.0]
+      ],
+      "stations": [
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"},
+        {"name": "双山坊", "at": [625.0, 748.0]},
+        {"name": "东彤山", "at": [722.0, 781.0], "ref": "FAC_S1_EAST_BUS"},
+        {"name": "东湾咀", "at": [825.0, 833.0], "ref": "FAC_S2_EAST_TRAM"},
+        {"name": "宣彤东站", "at": [1127.0, 828.0], "ref": "FAC_S6_HUB"},
+        {"name": "河口新都", "at": [1144.0, 725.0]},
+        {"name": "东屿岛", "at": [1103.0, 510.0], "ref": "FAC_S6_ISLAND_HUB"},
+        {"name": "向阳街", "at": [815.0, 433.0], "ref": "FAC_S7_EAST_TRAM"},
+        {"name": "月牙湾", "at": [638.0, 405.0]},
+        {"name": "北环会展城", "at": [472.0, 379.0], "ref": "FAC_S7_EXPO_HUB"}
+      ]
+    },
+    {
+      "id": "TR_M2",
+      "name": "2号线（南北科创线 · P3 镜湾—宣彤站）",
+      "shortName": "2号线",
+      "phase": 3,
+      "color": "#06b6d4",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP",
+      "headwayMin": 4,
+      "loop": false,
+      "notes": "P3 先通镜湾东镜—学府谷—宣彤南站—穿云屏山—宣彤站，与宣铁 S2、电车 T1/T2 无缝换乘，由西津地铁总车辆段发车。",
+      "coords": [
+        [825.0, 1062.0], [725.0, 1072.0], [620.0, 1067.0], [519.0, 1104.0],
+        [478.0, 1040.0], [456.0, 915.0], [455.0, 782.0]
+      ],
+      "stations": [
+        {"name": "东镜", "at": [825.0, 1062.0], "ref": "FAC_S4_EAST_HUB"},
+        {"name": "学府谷", "at": [620.0, 1067.0], "ref": "FAC_S4_CAMPUS_T2"},
+        {"name": "宣彤南站", "at": [519.0, 1104.0], "ref": "FAC_S4_SOUTH"},
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"}
+      ]
+    },
+    {
+      "id": "TR_M2_N",
+      "name": "2号线（南北科创线 · P4 宣湾北延段）",
+      "shortName": "2号线北延",
+      "phase": 4,
+      "color": "#06b6d4",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP",
+      "headwayMin": 4,
+      "loop": false,
+      "notes": "2号线 P4 从宣彤站向北潜过宣湾海底，直达月牙湾游艇总站与苍岭半山换乘停车场，在月牙湾与 1号线、宣渡 F1 同点换乘。",
+      "coords": [
+        [455.0, 782.0], [510.0, 650.0], [575.0, 520.0], [638.0, 405.0], [674.0, 332.0]
+      ],
+      "stations": [
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"},
+        {"name": "月牙湾", "at": [638.0, 405.0]},
+        {"name": "苍岭半山", "at": [674.0, 332.0], "ref": "FAC_S7_HILL_PR"}
+      ]
+    },
+    {
+      "id": "TR_M3",
+      "name": "3号线（东西空港快线 · P5）",
+      "shortName": "3号线",
+      "phase": 5,
+      "color": "#a855f7",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP",
+      "headwayMin": 4,
+      "loop": false,
+      "notes": "东西大站快车地下动脉！贯通宣彤机场站—宣彤西站—宣中西—宣彤站—双山坊—东湾咀—宣彤东站—东门枢轴，西津/东峡双车辆段双向发车。",
+      "coords": [
+        [231.0, 1221.0], [214.0, 1080.0], [212.0, 920.0], [243.0, 786.0], [358.0, 808.0],
+        [455.0, 782.0], [625.0, 748.0], [825.0, 833.0], [980.0, 868.0], [1127.0, 828.0],
+        [1245.0, 804.0], [1368.0, 780.0]
+      ],
+      "stations": [
+        {"name": "宣彤机场站", "at": [231.0, 1221.0], "ref": "FAC_S8_RAIL"},
+        {"name": "宣彤西站", "at": [243.0, 786.0], "ref": "FAC_S2_WEST_RAIL"},
+        {"name": "宣中西", "at": [358.0, 808.0], "ref": "FAC_S2_WEST_PR"},
+        {"name": "宣彤站", "at": [455.0, 782.0], "ref": "FAC_S2_CENTRAL"},
+        {"name": "双山坊", "at": [625.0, 748.0]},
+        {"name": "东湾咀", "at": [825.0, 833.0], "ref": "FAC_S2_EAST_TRAM"},
+        {"name": "宣彤东站", "at": [1127.0, 828.0], "ref": "FAC_S6_HUB"},
+        {"name": "东门枢轴", "at": [1368.0, 780.0], "ref": "FAC_S6_EAST_STOP"}
+      ]
+    },
+    {
+      "id": "TR_M4",
+      "name": "4号线（东峡晴澜线 · P4）",
+      "shortName": "4号线",
+      "phase": 4,
+      "color": "#f472b6",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP_E",
+      "headwayMin": 4,
+      "loop": false,
+      "notes": "南北贯通东半城！串联东屿岛—河口新都—宣彤东站—澄江南岸—白沙洲东—晴澜湾—晴澜东谷，在宣彤东站与 1/3号线及宣铁 S1/S3 换乘，由东峡地铁车辆段发车。",
+      "coords": [
+        [1103.0, 510.0], [1116.0, 665.0], [1127.0, 828.0], [1138.0, 955.0],
+        [1156.0, 1150.0], [1195.0, 1295.0], [1278.0, 1385.0], [1403.0, 1390.0]
+      ],
+      "stations": [
+        {"name": "东屿岛", "at": [1103.0, 510.0], "ref": "FAC_S6_ISLAND_HUB"},
+        {"name": "河口新都", "at": [1116.0, 665.0]},
+        {"name": "宣彤东站", "at": [1127.0, 828.0], "ref": "FAC_S6_HUB"},
+        {"name": "澄江南岸", "at": [1138.0, 955.0]},
+        {"name": "晴澜湾", "at": [1278.0, 1385.0], "ref": "FAC_S5_HUB"},
+        {"name": "晴澜东谷", "at": [1403.0, 1390.0], "ref": "FAC_S5_EAST_BUS"}
+      ]
+    },
+    {
+      "id": "TR_M_LEAD_W",
+      "name": "西津地铁车辆段出入段线（接 1/2/3号线）",
+      "shortName": "西津出入段线",
+      "phase": 3,
+      "color": "#06b6d4",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP",
+      "isLead": true,
+      "notes": "西津地铁总车辆段地下出入段线，以八字线接入宣彤西站与宣彤站区间正线，保障 1/2/3号线列车顺畅出库回库。",
+      "coords": [
+        [200.0, 690.0], [222.0, 742.0], [243.0, 786.0], [358.0, 808.0], [455.0, 782.0]
+      ]
+    },
+    {
+      "id": "TR_M_LEAD_E",
+      "name": "东峡地铁车辆段出入段线（接 1/3/4号线）",
+      "shortName": "东峡出入段线",
+      "phase": 4,
+      "color": "#06b6d4",
+      "style": "tunnel",
+      "depotRef": "TN_MET_DEP_E",
+      "isLead": true,
+      "notes": "东峡地铁车辆段出入段线，直连宣彤东站东咽喉，保障 1/3/4号线列车就近发车不跨海空跑。",
+      "coords": [
+        [1209.0, 852.0], [1168.0, 840.0], [1127.0, 828.0]
+      ]
+    }
+  ],
+  "depots": [
+    {
+      "id": "TN_DEP_S1",
+      "name": "彤湾公交首末站暨停保场",
+      "phase": 1,
+      "target": [738, 763],
+      "notes": "彤湾 P1 首末站与停保场，就近服务 101/102 路及微1–微2 路。"
+    },
+    {
+      "id": "TN_DEP_S2W",
+      "name": "宣中西公交电车停保场",
+      "phase": 2,
+      "target": [322, 799],
+      "facilityRef": "FAC_S2_WEST_DEPOT",
+      "notes": "宣中西缘主力停保场，同时承担电车 T1 与 BRT 1/7 路、103/104/108 路及微3–微4 路调度维保。"
+    },
+    {
+      "id": "TN_DEP_S3",
+      "name": "东湾公交停保场",
+      "phase": 2,
+      "target": [791, 845],
+      "notes": "东湾半岛停保场，服务 BRT 4/5 路、106/107 路及微5–微6 路。"
+    },
+    {
+      "id": "TN_DEP_S4",
+      "name": "镜湾公交停保场",
+      "phase": 3,
+      "target": [538, 1114],
+      "notes": "镜湾宣彤南站旁停保场，服务 BRT 3/4/8 路、201–205 路及微7–微10 路。"
+    },
+    {
+      "id": "TN_DEP_S5",
+      "name": "晴澜公交停保场",
+      "phase": 3,
+      "target": [1286, 1394],
+      "notes": "晴澜湾停保场，服务 211/212 路、微18 路及后续 BRT 6/8 路。"
+    },
+    {
+      "id": "TN_DEP_S6",
+      "name": "东峡公交停保场",
+      "phase": 4,
+      "target": [1320, 800],
+      "notes": "东峡盆地停保场，服务 BRT 5/6 路、311–314/321 路及微15–微17 路。"
+    },
+    {
+      "id": "TN_DEP_S7",
+      "name": "山阳公交停保场",
+      "phase": 4,
+      "target": [677, 438],
+      "notes": "山阳北岸停保场，紧邻苍岭半山脚换乘中心，服务 BRT 2 路、301–304 路及微11–微14 路。"
+    },
+    {
+      "id": "TN_DEP_S8",
+      "name": "云翼空港公交场站",
+      "phase": 5,
+      "target": [199, 1194],
+      "notes": "云翼空港城公交场站，服务 BRT 7 路、221 路及微20 路。"
+    },
+    {
+      "id": "TN_DEP_S9",
+      "name": "东溟职工通勤车场",
+      "phase": 5,
+      "target": [1379, 244],
+      "notes": "东溟重工区职工通勤车场，服务 321/322 路通勤班车。"
+    }
+  ],
+  "brt": [
+    {
+      "id": "TR_BRT1",
+      "code": "BRT 1",
+      "name": "BRT 1路（宣彤大道快线：宣彤西站—宣彤站—双山坊—东湾咀—东湾南）",
+      "phase": 2,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_WEST_RAIL",
+        "F:FAC_S2_WEST_PR",
+        "F:FAC_S2_CENTRAL",
+        "F:FAC_S2_BRT_CBD",
+        [625, 748],
+        "F:FAC_S1_EAST_BUS",
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_EAST_TRAM"
+      ]
+    },
+    {
+      "id": "TR_BRT2",
+      "code": "BRT 2",
+      "name": "BRT 2路（西津跨水快线：宣彤站—西津大道—西津大桥—北环会展城—月牙湾）",
+      "phase": 4,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_CENTRAL",
+        "R:AR_S2_NW@m",
+        "R:EX_NW_BRG@b",
+        "F:FAC_S7_EXPO_HUB",
+        "F:FAC_S7_FERRY"
+      ]
+    },
+    {
+      "id": "TR_BRT3",
+      "code": "BRT 3",
+      "name": "BRT 3路（云屏南洋快线：宣彤站—云屏隧道—宣彤南站—南洋港）",
+      "phase": 3,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_CENTRAL",
+        "R:AR_S2_STA@b",
+        "R:EX_PASS@b",
+        "F:FAC_S4_SOUTH",
+        "R:AR_S4_FJORD@a",
+        "R:AR_S4_PORT@b",
+        "R:CO_S4_PORT_E@b"
+      ]
+    },
+    {
+      "id": "TR_BRT4",
+      "code": "BRT 4",
+      "name": "BRT 4路（东湾学府快线：东湾咀—东镜—学府谷—宣彤南站）",
+      "phase": 3,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_EAST_TRAM",
+        "R:AR_S3_ARC@b",
+        "F:FAC_S4_EAST_HUB",
+        "F:FAC_S4_CAMPUS_T2",
+        "F:FAC_S4_SOUTH"
+      ]
+    },
+    {
+      "id": "TR_BRT5",
+      "code": "BRT 5",
+      "name": "BRT 5路（澄江跨江快线：东湾咀—澄江生活桥—宣彤东站—东门枢轴）",
+      "phase": 4,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_EAST_TRAM",
+        "R:CO_S6_BRIDGES@a",
+        "R:CO_S6_BRIDGES@b",
+        "F:FAC_S6_HUB",
+        "R:AR_S6_VALLEY@m",
+        "F:FAC_S6_EAST_STOP"
+      ]
+    },
+    {
+      "id": "TR_BRT6",
+      "code": "BRT 6",
+      "name": "BRT 6路（晴峡快线：晴澜湾—晴峡快速路—宣彤东站 · 随晴峡快速路通车）",
+      "phase": 4,
+      "allowDeferred": true,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S5_HUB",
+        "R:AR_S5_SUN@a",
+        "R:EX_E_SOUTH@a",
+        "F:FAC_S6_HUB"
+      ]
+    },
+    {
+      "id": "TR_BRT7",
+      "code": "BRT 7",
+      "name": "BRT 7路（云翼机场快线：云翼航站楼—映心湖大道—宣彤西站—宣彤站）",
+      "phase": 5,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S8_BUS",
+        "F:FAC_S8_RAIL",
+        "R:AR_S8_AIR@a",
+        "R:CO_S8_LINK@b",
+        "F:FAC_S2_WEST_RAIL",
+        "F:FAC_S2_CENTRAL"
+      ]
+    },
+    {
+      "id": "TR_BRT8",
+      "code": "BRT 8",
+      "name": "BRT 8路（白沙洲跨海快线：东镜—白沙洲—晴澜湾 · 随白沙洲跨海快速路通车）",
+      "phase": 4,
+      "allowDeferred": true,
+      "headwayMin": 4,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S4_EAST_HUB",
+        "R:EX_SE_BRG@a",
+        "R:EX_SE_BRG@b",
+        "R:AR_S5_SUN@a",
+        "F:FAC_S5_WEST_STOP",
+        "F:FAC_S5_HUB"
+      ]
+    }
+  ],
+  "bus": [
+    {
+      "id": "TR_BUS_P1",
+      "code": "101路",
+      "name": "101路（彤湾老城环线）",
+      "phase": 1,
+      "headwayMin": 6,
+      "loop": true,
+      "waypoints": [
+        [625, 748],
+        "R:AR_S1_RAD@a",
+        "R:CO_S1_SHORE@m",
+        "R:CO_S1_SHORE@b",
+        "F:FAC_S1_EAST_BUS",
+        [625, 748]
+      ]
+    },
+    {
+      "id": "TR_B102",
+      "code": "102路",
+      "name": "102路（双山坊—双山公园—望霞里—双山东）",
+      "phase": 1,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S1_BUS_N",
+        "F:FAC_S1_BUS_C",
+        "F:FAC_S1_BUS_S",
+        "R:AR_S1_RAD@b"
+      ]
+    },
+    {
+      "id": "TR_B103",
+      "code": "103路",
+      "name": "103路（宣湾南岸滨海环线）",
+      "phase": 2,
+      "headwayMin": 6,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S2_WEST_PR",
+        "R:CO_S2_SHORE@m",
+        "R:CO_S2_SHORE@b",
+        "R:CO_S1_SHORE@m",
+        "F:FAC_S1_EAST_BUS",
+        "F:FAC_S2_BRT_CBD",
+        "F:FAC_S2_WEST_PR"
+      ]
+    },
+    {
+      "id": "TR_B104",
+      "code": "104路",
+      "name": "104路（北涧走廊—宣彤西站—宣彤站—老港湾）",
+      "phase": 2,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "R:CO_S2_NW_LINK@a",
+        "R:CO_S2_NW_LINK@b",
+        "F:FAC_S2_WEST_RAIL",
+        "F:FAC_S2_CENTRAL",
+        "R:CO_S2_LINK@a",
+        "R:CO_S1_SHORE@a"
+      ]
+    },
+    {
+      "id": "TR_B106",
+      "code": "106路",
+      "name": "106路（东湾咀—松涛半山—镜湾东）",
+      "phase": 2,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_SLOPE_BUS",
+        "R:CO_S3_SLOPE@b"
+      ]
+    },
+    {
+      "id": "TR_B107",
+      "code": "107路",
+      "name": "107路（双山东—东湾咀—东湾南—东镜）",
+      "phase": 2,
+      "headwayMin": 6,
+      "loop": false,
+      "waypoints": [
+        "R:AR_S1_RAD@b",
+        "R:CO_S3_SPUI_LINK@a",
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_EAST_TRAM",
+        "R:AR_S3_ARC@b"
+      ]
+    },
+    {
+      "id": "TR_B108",
+      "code": "108路",
+      "name": "108路（宣彤站—西津大道—北涧北）",
+      "phase": 2,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_CENTRAL",
+        "R:AR_S2_ARC@a",
+        "R:AR_S2_NW@m",
+        "R:AR_S2_NW@b"
+      ]
+    },
+    {
+      "id": "TR_B201",
+      "code": "201路",
+      "name": "201路（宣彤南站—知行路—镜湾环湖西—南洋港东岸）",
+      "phase": 3,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S4_SOUTH",
+        "R:CO_S4_LINK_W@b",
+        "R:CO_S4_CAMPUS@a",
+        "R:CO_S4_PORT_E@a",
+        "R:CO_S4_PORT_E@b"
+      ]
+    },
+    {
+      "id": "TR_B202",
+      "code": "202路",
+      "name": "202路（镜湾环湖线）",
+      "phase": 3,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "R:CO_S4_CAMPUS@a",
+        "R:CO_S4_CAMPUS@m",
+        "R:CO_S4_CAMPUS@b",
+        "F:FAC_S4_EAST_HUB"
+      ]
+    },
+    {
+      "id": "TR_B203",
+      "code": "203路",
+      "name": "203路（东镜—杏林园—杏林南岸）",
+      "phase": 3,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S4_EAST_HUB",
+        "F:FAC_S4_XINGLIN_BUS",
+        "R:CO_S4_XINGLIN_S@b",
+        "F:FAC_S4_XINGLIN_S_BUS",
+        "R:CO_S4_XINGLIN_S@a"
+      ]
+    },
+    {
+      "id": "TR_B205",
+      "code": "205路",
+      "name": "205路（杏林南岸—镜南跨海大道—镜南半岛环线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S4_XINGLIN_S_BUS",
+        "R:AR_S4_SOUTH@a",
+        "R:AR_S4_SOUTH@b",
+        [629, 1490],
+        "R:CO_S4_ISLAND@m"
+      ]
+    },
+    {
+      "id": "TR_B211",
+      "code": "211路",
+      "name": "211路（晴澜湾—白沙洲环线）",
+      "phase": 3,
+      "headwayMin": 6,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S5_HUB",
+        "R:AR_S5_SUN@m",
+        "F:FAC_S5_WEST_STOP",
+        "R:CO_S5_LAGOON@m",
+        "F:FAC_S5_HUB"
+      ]
+    },
+    {
+      "id": "TR_B212",
+      "code": "212路",
+      "name": "212路（晴澜湾—晴澜门户—晴澜东谷）",
+      "phase": 3,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S5_HUB",
+        "F:FAC_S5_EAST_STOP",
+        "R:S5_VLY_L12@m",
+        "R:S5_VLY_C14@m",
+        "R:S5_VLY_C14@b",
+        "F:FAC_S5_EAST_BUS",
+        "R:CO_S5_EAST@m",
+        "R:CO_S5_EAST@b"
+      ]
+    },
+    {
+      "id": "TR_B221",
+      "code": "221路",
+      "name": "221路（云翼空港城—西原南湖环线）",
+      "phase": 5,
+      "headwayMin": 8,
+      "loop": true,
+      "waypoints": [
+        "R:CO_S8_SOUTH@a",
+        "F:FAC_S8_RAIL",
+        "R:CO_S8_SOUTH@m",
+        "R:CO_S8_SOUTH@a"
+      ]
+    },
+    {
+      "id": "TR_B301",
+      "code": "301路",
+      "name": "301路（北环会展城—月牙岬—月牙湾—苍岭半山换乘停车场）",
+      "phase": 4,
+      "headwayMin": 6,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S7_EXPO_HUB",
+        "R:CO_S7_CAPE@m",
+        "R:CO_S7_CAPE@b",
+        "R:CO_S7_MARINA@m",
+        "F:FAC_S7_FERRY",
+        "F:FAC_S7_MARINA_STOP",
+        "F:FAC_S7_HILL_PR"
+      ]
+    },
+    {
+      "id": "TR_B302",
+      "code": "302路",
+      "name": "302路（苍岭山道线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "R:S7_ORG_L8@m",
+        "R:S7_ORG_R15@m",
+        "R:CO_S7_HILL@a",
+        "F:FAC_S7_HILL_PR",
+        "F:FAC_S7_HILL_BUS",
+        "F:FAC_S7_EAST_TRAM"
+      ]
+    },
+    {
+      "id": "TR_B303",
+      "code": "303路",
+      "name": "303路（北环会展城—西津半岛）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S7_EXPO_HUB",
+        "R:CO_S7_WEST@m",
+        "R:CO_S7_WEST@b",
+        "R:CO_S7_LINK_W@b"
+      ]
+    },
+    {
+      "id": "TR_B304",
+      "code": "304路",
+      "name": "304路（月牙湾东—向阳街—东峡北角—东屿大桥—东屿岛）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S7_MARINA_STOP",
+        "F:FAC_S7_EAST_TRAM",
+        "R:CO_S7_EAST_CAPE@a",
+        "F:FAC_S7_EAST_BUS",
+        "R:AR_S6_NORTH_BRG@a",
+        "F:FAC_S6_ISLAND_HUB"
+      ]
+    },
+    {
+      "id": "TR_B311",
+      "code": "311路",
+      "name": "311路（宣彤东站—东峡大道—东门枢轴—东峡东岸）",
+      "phase": 4,
+      "headwayMin": 6,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_HUB",
+        "R:AR_S6_VALLEY@m",
+        "F:FAC_S6_EAST_STOP",
+        "R:CO_S6_LINK@b",
+        "R:CO_S6_NE_COAST@b"
+      ]
+    },
+    {
+      "id": "TR_B312",
+      "code": "312路",
+      "name": "312路（东峡盆地环线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S6_HUB",
+        "R:CO_S6_BASIN@a",
+        "R:CO_S6_BASIN@b",
+        "R:CO_S6_LAKE@m",
+        "R:CO_S6_LAKE@b",
+        "R:AR_S6_VALLEY@m",
+        "F:FAC_S6_HUB"
+      ]
+    },
+    {
+      "id": "TR_B313",
+      "code": "313路",
+      "name": "313路（东屿岛—北屿滨海路）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_ISLAND_HUB",
+        "R:CO_S6_NORTH@m",
+        "F:FAC_S6_BEIYU_STOP",
+        "R:S6_NB_L2@m",
+        "R:CO_S6_NORTH@b"
+      ]
+    },
+    {
+      "id": "TR_B314",
+      "code": "314路",
+      "name": "314路（宣彤东站—澄江口）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_HUB",
+        "R:AR_S6_RIVER@a",
+        "R:CO_S6_SW_CAPE@b"
+      ]
+    },
+    {
+      "id": "TR_B321",
+      "code": "321路",
+      "name": "321路（东溟职工通勤快线：东门枢轴—东溟货运高速—双镜湖 · 随东溟货运高速通车）",
+      "phase": 5,
+      "express": true,
+      "allowDeferred": true,
+      "headwayMin": 6,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_EAST_STOP",
+        "R:HW_NE_S@b",
+        "R:HW_NE_HVY@a",
+        "R:AR_S9_RING@m",
+        "F:FAC_S9_SHUTTLE"
+      ]
+    },
+    {
+      "id": "TR_B322",
+      "code": "322路",
+      "name": "322路（双镜湖园区—东溟北岸）",
+      "phase": 5,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S9_SHUTTLE",
+        "R:AR_S9_RING@m",
+        "R:AR_S9_PORT@b",
+        "R:CO_S9_NORTH@m"
+      ]
+    },
+    {
+      "id": "TR_B105",
+      "code": "105路",
+      "name": "105路（东湾咀—东湾南麓社区接驳线）",
+      "phase": 2,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S3_EAST_TRAM",
+        "R:S3_ORG_L4@m",
+        "R:S3_ORG_L3@a",
+        "R:S3_ORG_L3@b"
+      ]
+    },
+    {
+      "id": "TR_B109",
+      "code": "109路",
+      "name": "109路（宣中西缘—西津集疏环路—北涧西线）",
+      "phase": 2,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_WEST_PR",
+        "F:FAC_S2_WEST_RAIL",
+        "R:CO_W_TRUCK@m",
+        "R:CO_S2_NW_LINK@m"
+      ]
+    },
+    {
+      "id": "TR_B110",
+      "code": "110路",
+      "name": "110路（宣中南环线：宣彤站—汇金街—双山公园—望霞里）",
+      "phase": 2,
+      "headwayMin": 6,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S2_CENTRAL",
+        [421, 830],
+        "R:S2_ORG_R8@m",
+        "F:FAC_S1_BUS_C",
+        "F:FAC_S2_CENTRAL"
+      ]
+    },
+    {
+      "id": "TR_B213",
+      "code": "213路",
+      "name": "213路（晴澜湾—白沙洲北谷环线）",
+      "phase": 3,
+      "headwayMin": 8,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S5_HUB",
+        "R:S5_ORG_L3@m",
+        "R:S5_VLY_L3@m",
+        "R:S5_VLY_C13@m",
+        "R:S5_VLY_L11@m",
+        "F:FAC_S5_EAST_STOP",
+        "F:FAC_S5_HUB"
+      ]
+    },
+    {
+      "id": "TR_B305",
+      "code": "305路",
+      "name": "305路（苍岭东麓—向阳街—月牙湾环线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S7_HILL_PR",
+        "R:S7_ORG_L13@m",
+        "R:S7_ORG_L11@m",
+        "R:S7_ORG_L9@a",
+        "R:S7_ORG_R1@a",
+        "F:FAC_S7_EAST_TRAM",
+        [711, 445],
+        "R:S7_ORG_R7@m"
+      ]
+    },
+    {
+      "id": "TR_B315",
+      "code": "315路",
+      "name": "315路（宣彤东站—东峡北谷—东峡东岸线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_HUB",
+        "R:S6_VLY_L4@a",
+        "R:S6_VLY_L4@m",
+        "R:S6_VLY_L4@b",
+        "R:S6_VLY_L10@m",
+        "F:FAC_S6_EAST_STOP",
+        "R:CO_S6_NE_COAST@m"
+      ]
+    },
+    {
+      "id": "TR_B316",
+      "code": "316路",
+      "name": "316路（宣彤东站—东峡南湖—澄江南岸环线）",
+      "phase": 4,
+      "headwayMin": 8,
+      "loop": true,
+      "waypoints": [
+        "F:FAC_S6_HUB",
+        "R:S6_VLY_C14@m",
+        "R:S6_VLY_L7@m",
+        "R:S6_SL_R1@m",
+        "R:CO_S6_LAKE@m",
+        "F:FAC_S6_HUB"
+      ]
+    }
+  ],
+  "microbus": [
+    {
+      "id": "TR_MB01",
+      "code": "微1路",
+      "name": "微1路（彤湾双山坊社区线）",
+      "phase": 1,
+      "hub": "F:FAC_S1_BUS_N",
+      "prefixes": ["S1_ORG"],
+      "filter": "y<760"
+    },
+    {
+      "id": "TR_MB02",
+      "code": "微2路",
+      "name": "微2路（望霞里社区线）",
+      "phase": 1,
+      "hub": "F:FAC_S1_BUS_S",
+      "prefixes": ["S1_ORG"],
+      "filter": "y>=760"
+    },
+    {
+      "id": "TR_MB03",
+      "code": "微3路",
+      "name": "微3路（中环金融城循环线）",
+      "phase": 2,
+      "hub": "F:FAC_S2_BRT_CBD",
+      "prefixes": ["S2_ORG"],
+      "filter": "x>=400"
+    },
+    {
+      "id": "TR_MB04",
+      "code": "微4路",
+      "name": "微4路（宣中西片社区线）",
+      "phase": 2,
+      "hub": "F:FAC_S2_WEST_PR",
+      "prefixes": ["S2_ORG"],
+      "filter": "x<400"
+    },
+    {
+      "id": "TR_MB05",
+      "code": "微5路",
+      "name": "微5路（东湾咀社区线）",
+      "phase": 2,
+      "hub": "F:FAC_S2_EAST_TRAM",
+      "prefixes": ["S3_ORG"],
+      "filter": "y<900"
+    },
+    {
+      "id": "TR_MB06",
+      "code": "微6路",
+      "name": "微6路（松涛半山线）",
+      "phase": 2,
+      "hub": "F:FAC_S3_SLOPE_BUS",
+      "prefixes": ["S3_ORG"],
+      "filter": "y>=900"
+    },
+    {
+      "id": "TR_MB07",
+      "code": "微7路",
+      "name": "微7路（学府谷东线）",
+      "phase": 3,
+      "hub": "F:FAC_S4_CAMPUS_T2",
+      "prefixes": ["S4_VLY"],
+      "filter": "x>=600"
+    },
+    {
+      "id": "TR_MB08",
+      "code": "微8路",
+      "name": "微8路（学府谷西线）",
+      "phase": 3,
+      "hub": "F:FAC_S4_SOUTH",
+      "prefixes": ["S4_VLY", "S4_PE"],
+      "filter": "x<600"
+    },
+    {
+      "id": "TR_MB09",
+      "code": "微9路",
+      "name": "微9路（杏林园社区线）",
+      "phase": 3,
+      "hub": "F:FAC_S4_XINGLIN_BUS",
+      "prefixes": ["S4_XL", "S4_XLS"]
+    },
+    {
+      "id": "TR_MB10",
+      "code": "微10路",
+      "name": "微10路（镜南半岛线）",
+      "phase": 4,
+      "hub": "F:FAC_S4_XINGLIN_S_BUS",
+      "prefixes": ["S4_IS"]
+    },
+    {
+      "id": "TR_MB11",
+      "code": "微11路",
+      "name": "微11路（苍岭半山西线）",
+      "phase": 4,
+      "hub": "F:FAC_S7_HILL_PR",
+      "prefixes": ["S7_ORG"],
+      "filter": "x<560"
+    },
+    {
+      "id": "TR_MB12",
+      "code": "微12路",
+      "name": "微12路（苍岭半山东线）",
+      "phase": 4,
+      "hub": "F:FAC_S7_HILL_BUS",
+      "prefixes": ["S7_ORG"],
+      "filter": "x>=560"
+    },
+    {
+      "id": "TR_MB13",
+      "code": "微13路",
+      "name": "微13路（西津半岛社区线）",
+      "phase": 4,
+      "hub": "F:FAC_S7_EXPO_HUB",
+      "prefixes": ["S7_WP", "S7_CP"]
+    },
+    {
+      "id": "TR_MB14",
+      "code": "微14路",
+      "name": "微14路（东峡北角社区线）",
+      "phase": 4,
+      "hub": "F:FAC_S7_EAST_TRAM",
+      "prefixes": ["S7_EP"]
+    },
+    {
+      "id": "TR_MB15",
+      "code": "微15路",
+      "name": "微15路（北屿社区线）",
+      "phase": 4,
+      "hub": "F:FAC_S6_ISLAND_HUB",
+      "prefixes": ["S6_NB"]
+    },
+    {
+      "id": "TR_MB16",
+      "code": "微16路",
+      "name": "微16路（东峡南湖社区线）",
+      "phase": 4,
+      "hub": "F:FAC_S6_HUB",
+      "prefixes": ["S6_SL"]
+    },
+    {
+      "id": "TR_MB17",
+      "code": "微17路",
+      "name": "微17路（东峡谷社区线）",
+      "phase": 4,
+      "hub": "F:FAC_S6_EAST_STOP",
+      "prefixes": ["S6_VLY", "S6E_VLY"]
+    },
+    {
+      "id": "TR_MB18",
+      "code": "微18路",
+      "name": "微18路（晴澜山谷社区线）",
+      "phase": 3,
+      "hub": "F:FAC_S5_HUB",
+      "prefixes": ["S5_VLY", "S5_ORG", "S5_EG"]
+    },
+    {
+      "id": "TR_MB19",
+      "code": "微19路",
+      "name": "微19路（北涧北岸修复区线）",
+      "phase": 4,
+      "hub": "R:CO_S2_NW_COAST@a",
+      "prefixes": ["S2_NWC"]
+    },
+    {
+      "id": "TR_MB20",
+      "code": "微20路",
+      "name": "微20路（映心湖农庄线）",
+      "phase": 5,
+      "hub": "F:FAC_S8_BUS",
+      "prefixes": ["S8_VLY", "S8_SL"]
+    }
+  ],
+  "tram": [
+    {
+      "id": "TR_T1",
+      "code": "T1",
+      "name": "电车 T1 线（宣中—彤湾—东湾大道主轴线 · P2）",
+      "phase": 2,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_W",
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S2_WEST_PR",
+        "F:FAC_S2_CENTRAL",
+        [625, 748],
+        "F:FAC_S2_EAST_TRAM",
+        "F:FAC_S3_EAST_TRAM"
+      ]
+    },
+    {
+      "id": "TR_T1_S",
+      "code": "T1",
+      "name": "电车 T1 线（P3 东镜南延段）",
+      "phase": 3,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_W",
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S3_EAST_TRAM",
+        "R:AR_S3_ARC@b",
+        "F:FAC_S4_EAST_HUB"
+      ]
+    },
+    {
+      "id": "TR_T2",
+      "code": "T2",
+      "name": "电车 T2 线（镜湾学府谷环线 · P3）",
+      "phase": 3,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_W",
+      "loop": true,
+      "waypoints": [
+        "R:AR_S4_FJORD@a",
+        "F:FAC_S4_CAMPUS_T2",
+        "F:FAC_S4_EAST_HUB",
+        "R:CO_S4_CAMPUS@b",
+        "R:CO_S4_LINK_W@b",
+        "R:AR_S4_FJORD@a"
+      ]
+    },
+    {
+      "id": "TR_T3",
+      "code": "T3",
+      "name": "电车 T3 线（山阳阳光海岸线 · P4）",
+      "phase": 4,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_N",
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S7_EXPO_HUB",
+        "R:AR_S7_SUN@b",
+        "R:AR_S6_NORTH_BRG@a",
+        "F:FAC_S6_ISLAND_HUB"
+      ]
+    },
+    {
+      "id": "TR_T4",
+      "code": "T4",
+      "name": "电车 T4 线（澄江滨江观光线 · P4）",
+      "phase": 4,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_N",
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S6_ISLAND_HUB",
+        "F:FAC_S6_HUB",
+        "R:AR_S6_RIVER@a"
+      ]
+    },
+    {
+      "id": "TR_T5",
+      "code": "T5",
+      "name": "电车 T5 线（晴澜湾度假观光线 · P3）",
+      "phase": 3,
+      "headwayMin": 5,
+      "depotRef": "TN_TRAM_DEP_S5",
+      "loop": false,
+      "waypoints": [
+        "F:FAC_S5_WEST_STOP",
+        "F:FAC_S5_HUB",
+        "F:FAC_S5_EAST_STOP"
+      ]
+    }
+  ]
+}

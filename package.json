@@ -15,6 +15,7 @@
     "verify": "npm run verify:content && npm run test:contract && npm run test:logic && npm run verify:web",
     "build:web": "tsc --noEmit && vite build",
     "smoke": "node tools/smoke.mjs",
+    "perf": "node tools/perf_bench.mjs",
     "test:contract": "node tools/contract_test.cjs",
     "test:logic": "node tools/ui_logic_test.cjs"
   },

@@ -4,6 +4,7 @@ import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
 import { $, downloadJSON, escapeHtml, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
+import { strategyPolygonPath } from "../../shared/strategyGeometry";
 import { clearDraft, loadDraft, loadUI, saveDraft, saveUI } from "../../shared/storage";
 import { initShell, setBuildBadge, setCampaign, showFatal } from "../../shared/shell";
 import { applyDraftLoadStatus, markDraftExported, markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
@@ -13,13 +14,13 @@ import { appendSelectionTag } from "../../shared/labels";
 import { renderPhaseButtons } from "../../shared/ui";
 import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
 import { clampPhase, readSharedPhase, writeSharedPhase } from "../../shared/phase";
-import { exportCurrentViewPdf, exportCurrentViewPng, exportFullMapPng, type ViewSheetOptions } from "../../shared/export";
+import type { ViewSheetOptions } from "../../shared/export";
 import type { StrategyData } from "../../shared/types";
 
 initShell();
 initLayout();
 
-const workbench = await loadWorkbenchState().catch((error) => {
+const workbench = await loadWorkbenchState(["strategy", "traffic", "zoning"]).catch((error) => {
   showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
   throw error;
 });
@@ -119,25 +120,30 @@ function render() {
     }
     svg.appendChild(wg);
   }
-  const order = { eco: 0, circles: 1, wind: 2, arrows: 3, gateways: 4 };
+  const order = { circles: 0, eco: 1, wind: 2, arrows: 3, gateways: 4 };
   data.features
     .filter((f) => state.vis[f.layer] && (state.phase === 0 || f.phase <= state.phase))
     .sort((a, b) => (order[a.layer] ?? 9) - (order[b.layer] ?? 9))
     .forEach((f) => {
       const selected = f.id === state.selectedId;
       if (f.type === "polygon") {
-        const el = svgEl("polygon", {
-          points: f.coords.map((p) => p.join(",")).join(" "),
+        const el = svgEl("path", {
+          d: strategyPolygonPath(f),
+          "fill-rule": "evenodd",
           fill: f.color,
           "fill-opacity": f.layer === "eco" ? 0.25 : 0.26,
           stroke: selected ? "#fff" : f.color,
-          "stroke-width": selected ? 4 : 3,
+          "stroke-width": selected ? 3 : f.layer === "circles" ? 1.5 : 3,
+          "stroke-linejoin": "round",
+          "data-feature-id": f.id,
           class: "feat-shape",
         });
         bindFeat(el, f);
         svg.appendChild(el);
-        const cx = f.coords.reduce((s, p) => s + p[0], 0) / f.coords.length;
-        const cy = f.coords.reduce((s, p) => s + p[1], 0) / f.coords.length;
+        const [cx, cy] = f.labelAt ?? [
+          f.coords.reduce((s, p) => s + p[0], 0) / f.coords.length,
+          f.coords.reduce((s, p) => s + p[1], 0) / f.coords.length,
+        ];
         const t = svgEl("text", { x: cx, y: cy, class: "feat-label" });
         t.textContent = f.name;
         svg.appendChild(t);
@@ -186,7 +192,7 @@ function render() {
     });
   if (state.tool === "edit" && state.selectedId) {
     const f = data.features.find((x) => x.id === state.selectedId);
-    if (f) {
+    if (f && f.layer !== "circles") {
       f.coords.forEach((pt) => {
         const h = svgEl("circle", { cx: pt[0], cy: pt[1], r: 7, class: "vertex-handle" });
         h.onmousedown = (e) => {
@@ -213,12 +219,12 @@ function render() {
   const selectedFeature = data.features.find((x) => x.id === state.selectedId);
   if (selectedFeature) {
     const coords = selectedFeature.coords;
-    const anchor = selectedFeature.type === "point"
+    const anchor = selectedFeature.labelAt ?? (selectedFeature.type === "point"
       ? coords[0]
       : [
           coords.reduce((sum, p) => sum + p[0], 0) / coords.length,
           coords.reduce((sum, p) => sum + p[1], 0) / coords.length,
-        ];
+        ]);
     appendSelectionTag(
       svg,
       `${String(selectedFeature.name).split(" (")[0].split("（")[0]} · P${selectedFeature.phase}`,
@@ -353,6 +359,7 @@ function renderInsp() {
   const f = data.features.find((x) => x.id === state.selectedId);
   $("insp-empty").style.display = f ? "none" : "block";
   $("insp-form").style.display = f ? "block" : "none";
+  $("district-boundary-note").hidden = f?.layer !== "circles" || state.tool !== "edit";
   if (!f) return;
   $("f-name").value = f.name;
   $("f-color").value = f.color;
@@ -469,7 +476,8 @@ viewport.onmousemove = (e) => {
 };
 
 $("btn-export-json").onclick = () => downloadJSON("strategy.json", data);
-$("btn-export-png").onclick = () =>
+$("btn-export-png").onclick = async () => {
+  const { exportFullMapPng } = await import("../../shared/export");
   exportFullMapPng({
     svg,
     baseImage: $("img-master"),
@@ -477,9 +485,16 @@ $("btn-export-png").onclick = () =>
     opacity: state.op,
     statusEl: $("save-status")
   });
+};
 
-$("btn-export-view").onclick = () => exportCurrentViewPng(strategySheet());
-$("btn-export-pdf").onclick = () => exportCurrentViewPdf(strategySheet());
+$("btn-export-view").onclick = async () => {
+  const { exportCurrentViewPng } = await import("../../shared/export");
+  exportCurrentViewPng(strategySheet());
+};
+$("btn-export-pdf").onclick = async () => {
+  const { exportCurrentViewPdf } = await import("../../shared/export");
+  exportCurrentViewPdf(strategySheet());
+};
 
 
 function strategySheet(): ViewSheetOptions {

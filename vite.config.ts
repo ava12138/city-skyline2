@@ -39,17 +39,22 @@ function planApiDev(): Plugin {
     name: "plan-api-dev",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const pathname = decodeURIComponent((req.url || "/").split("?")[0]);
+        const url = new URL(req.url || "/", "http://127.0.0.1");
+        const pathname = decodeURIComponent(url.pathname);
         if (!pathname.startsWith("/api/")) return next();
         try {
           if (pathname === "/api/state") {
-            sendJson(res, {
-              manifest: readJson(manifestPath),
-              map: readJson(join(contentDir, "map.json")),
-              strategy: readJson(join(contentDir, "strategy.json")),
-              traffic: readJson(join(contentDir, "traffic.json")),
-              zoning: readJson(join(contentDir, "zoning.json")),
-            });
+            const all = ["manifest", "map", "strategy", "traffic", "zoning"] as const;
+            const include = url.searchParams.get("include");
+            const requested = include
+              ? include.split(",").map((name) => name.trim()).filter((name) => (all as readonly string[]).includes(name))
+              : [...all];
+            if (include && !requested.includes("manifest")) requested.unshift("manifest");
+            const value: Record<string, unknown> = {};
+            for (const name of requested) {
+              value[name] = readJson(name === "manifest" ? manifestPath : join(contentDir, name + ".json"));
+            }
+            sendJson(res, value);
             return;
           }
           if (pathname === "/api/manifest") {
@@ -96,6 +101,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(process.cwd(), "index.html"),
+        city: resolve(process.cwd(), "city.html"),
         traffic: resolve(process.cwd(), "traffic.html"),
         zoning: resolve(process.cwd(), "zoning.html"),
       },
