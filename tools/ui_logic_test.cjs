@@ -48,6 +48,21 @@ check("draft: save then load fresh", () => {
   assert(loaded.data.features[0].id === "A", "draft data");
 });
 
+check("draft: compact patch restores edits", () => {
+  const facilities = Array.from({ length: 40 }, (_, i) => ({ id: `F${i}`, name: `Facility ${i}`, phase: 1 }));
+  const base = { blocks: [{ id: "B1", name: "old", phase: 1 }], facilities };
+  const next = { blocks: [{ id: "B1", name: "new", phase: 1 }, { id: "B2", name: "add", phase: 2 }], facilities };
+  const saved = storage.saveDraft("zoning", next, "hash-patch", base);
+  assert(saved.ok, saved.error);
+  const loaded = storage.loadDraft("zoning", "hash-patch");
+  assert(loaded.status === "fresh", loaded.status);
+  assert(Array.isArray(loaded.operations) && loaded.operations.length === 2, "patch operations");
+  const restored = storage.applyDraftOperations(base, loaded.operations);
+  assert(restored.blocks.length === 2, "restored blocks");
+  assert(restored.blocks[0].name === "new", "restored update");
+  assert(restored.blocks[1].id === "B2", "restored add");
+});
+
 check("draft: stale base still returns data", () => {
   const loaded = storage.loadDraft("traffic", "hash-2");
   assert(loaded.status === "stale", loaded.status);

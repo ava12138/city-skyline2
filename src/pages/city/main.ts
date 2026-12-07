@@ -19,7 +19,7 @@ import { loadWorkbenchState, clone } from "../../shared/data";
 import { downloadJSON, downloadText, escapeHtml, svgEl } from "../../shared/dom";
 import { strategyPolygonPath } from "../../shared/strategyGeometry";
 import { Camera } from "../../shared/camera";
-import { loadDraft } from "../../shared/storage";
+import { applyDraftOperations, loadDraft } from "../../shared/storage";
 import { applyDraftLoadStatus, markDraftExported, markImportApplied, markImportFailed } from "../../shared/draftUi";
 import { buildProposal, downloadProposal } from "../../shared/proposal";
 import { validateTrafficImport, validateZoningImport } from "../../shared/importValidate";
@@ -59,13 +59,30 @@ const zoningStatusEl = document.getElementById("save-status-zoning");
 
 applyDraftLoadStatus(trafficStatusEl, draftTraffic);
 applyDraftLoadStatus(zoningStatusEl, draftZoning);
-const staleTraffic = draftTraffic.status === "stale" ? draftTraffic.data : null;
-const staleZoning = draftZoning.status === "stale" ? draftZoning.data : null;
+function freshDraftValue(result, base) {
+  if (result.status !== "fresh") return base;
+  if (result.data) return result.data;
+  if (result.operations?.length) return applyDraftOperations(base, result.operations);
+  return base;
+}
+function staleDraftPayload(result) {
+  if (result.status !== "stale") return null;
+  if (result.data) return result.data;
+  return {
+    v: 2,
+    page: result === draftTraffic ? "traffic" : "zoning",
+    baseContentHash: result.baseContentHash,
+    savedAt: result.savedAt,
+    operations: result.operations || [],
+  };
+}
+const staleTraffic = staleDraftPayload(draftTraffic);
+const staleZoning = staleDraftPayload(draftZoning);
 setBuildBadge(BUILD_ID);
 
 const store = {
-  traffic: draftTraffic.status === "fresh" && draftTraffic.data ? draftTraffic.data : clone(BASE_TRAFFIC),
-  zoning: draftZoning.status === "fresh" && draftZoning.data ? draftZoning.data : clone(BASE_ZONING),
+  traffic: freshDraftValue(draftTraffic, BASE_TRAFFIC),
+  zoning: freshDraftValue(draftZoning, BASE_ZONING),
   strategy: workbench.strategy,
   baseTraffic: BASE_TRAFFIC,
   baseZoning: BASE_ZONING,
@@ -767,6 +784,7 @@ function syncModeChrome() {
 function setTool(tool) {
   state.tool = tool;
   traffic.setTool(tool);
+  if (tool !== "select" && state.mode === "zoning") zoning.ensureMutable();
   document.querySelectorAll("#tool-group button").forEach((button) => {
     button.classList.toggle("active", button.dataset.tool === tool);
   });
@@ -1167,6 +1185,7 @@ bind("op-slider", "oninput", (e) => {
   if (!el) return;
   el.onchange = () => {
     if (state.selection?.kind !== "feature") return;
+    traffic.ensureMutable();
     const f = store.traffic.features.find((x) => x.id === state.selection.id);
     if (!f) return;
     traffic.pushUndo();

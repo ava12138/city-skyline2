@@ -57,6 +57,16 @@ export function createZoningLayer(ctx) {
   let data = ctx.store.zoning;
   const saveStatus = () => ctx.zoningStatusEl;
 
+  /** Clone the shared base dataset only when an edit actually starts. */
+  function ensureMutable() {
+    if (data === ctx.store.baseZoning) {
+      data = ctx.cloneBaseZoning();
+      ctx.store.zoning = data;
+      ctx.bumpDataVersion();
+    }
+    return data;
+  }
+
   const ztMap = Object.fromEntries(data.zoneTypes.map((z) => [z.id, z]));
   const flMap = Object.fromEntries(data.facilityLayers.map((f) => [f.id, f]));
   const zoneColor = (id, fallback) => ZONE_COLORS[id] || fallback || "#94a3b8";
@@ -643,12 +653,13 @@ export function createZoningLayer(ctx) {
   // ---- mutations ----------------------------------------------------------
 
   function pushUndo() {
+    ensureMutable();
     state.undoStack.push(JSON.stringify(data));
     if (state.undoStack.length > 25) state.undoStack.shift();
   }
 
   function save() {
-    const result = saveDraft("zoning", data, ctx.contentHash);
+    const result = saveDraft("zoning", data, ctx.contentHash, ctx.store.baseZoning);
     if (result.ok) markDraftSaved(saveStatus(), result.savedAt);
     else markDraftSaveFailed(saveStatus(), result.error || "本地存储写入失败");
     ctx.bumpDataVersion();
@@ -670,6 +681,7 @@ export function createZoningLayer(ctx) {
   }
 
   function updateSelectedFromForm() {
+    ensureMutable();
     const obj = selectedObject();
     if (!obj) return;
     pushUndo();
@@ -688,6 +700,7 @@ export function createZoningLayer(ctx) {
   }
 
   function deleteSelected() {
+    ensureMutable();
     const selection = ctx.selection();
     if (!selection) return;
     if (selection.kind === "block") data.blocks = data.blocks.filter((b) => b.id !== selection.id);
@@ -701,6 +714,7 @@ export function createZoningLayer(ctx) {
   }
 
   function addFacility(pt) {
+    ensureMutable();
     pushUndo();
     const id = "FAC_NEW_" + Math.floor(Math.random() * 900 + 100);
     data.facilities.push({
@@ -811,6 +825,7 @@ export function createZoningLayer(ctx) {
       });
     },
     pushUndo,
+    ensureMutable,
     save,
     undo,
     deleteSelected,

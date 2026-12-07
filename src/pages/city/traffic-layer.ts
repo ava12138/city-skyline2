@@ -49,6 +49,19 @@ export function createTrafficLayer(ctx) {
   let data = ctx.store.traffic;
   const saveStatus = () => ctx.trafficStatusEl;
 
+  /**
+   * The API/base dataset is shared until the first edit.  Cloning on demand
+   * keeps read-only visits cheap; every mutation path calls this first.
+   */
+  function ensureMutable() {
+    if (data === ctx.store.baseTraffic) {
+      data = ctx.cloneBaseTraffic();
+      ctx.store.traffic = data;
+      ctx.bumpDataVersion();
+    }
+    return data;
+  }
+
   const UI = data.meta.ui || {};
   const VIEWS = UI.views?.length ? UI.views : [{ id: "all", label: "全图", bbox: [0, 0, 1600, 1600] }];
   const DEFAULT_VIEW = VIEWS.find((v) => v.id === UI.defaultView) || VIEWS[0];
@@ -1336,13 +1349,14 @@ export function createTrafficLayer(ctx) {
   // ---- mutations ----------------------------------------------------------
 
   function pushUndo() {
+    ensureMutable();
     state.undoStack.push(JSON.stringify(data));
     if (state.undoStack.length > 25) state.undoStack.shift();
   }
 
   function save() {
     countSubtypes();
-    const result = saveDraft("traffic", data, ctx.contentHash);
+    const result = saveDraft("traffic", data, ctx.contentHash, ctx.store.baseTraffic);
     if (result.ok) markDraftSaved(saveStatus(), result.savedAt);
     else markDraftSaveFailed(saveStatus(), result.error || "本地存储写入失败");
     ctx.bumpDataVersion();
@@ -1375,12 +1389,14 @@ export function createTrafficLayer(ctx) {
   }
 
   function setTool(tool) {
+    if (tool !== "select" && ctx.mode() !== "zoning") ensureMutable();
     state.drawing = null;
     if (tool !== "edit") state.corridorCode = null;
   }
 
   function commitDraw() {
     if (!state.drawing || state.drawing.length < 2) return;
+    ensureMutable();
     pushUndo();
     const id = "RD_NEW_" + Math.floor(Math.random() * 900 + 100);
     data.features.push({
@@ -1403,6 +1419,7 @@ export function createTrafficLayer(ctx) {
   }
 
   function addPoint(pt) {
+    ensureMutable();
     pushUndo();
     const id = "IC_NEW_" + Math.floor(Math.random() * 900 + 100);
     data.features.push({
@@ -1427,6 +1444,7 @@ export function createTrafficLayer(ctx) {
 
   function deleteSelected() {
     if (!selectedFeatureId()) return;
+    ensureMutable();
     pushUndo();
     data.features = data.features.filter((x) => x.id !== selectedFeatureId());
     ctx.setSelection(null);
@@ -1647,6 +1665,7 @@ export function createTrafficLayer(ctx) {
     focusSearchFeature,
     focusShore,
     pushUndo,
+    ensureMutable,
     save,
     undo,
     commitDraw,
