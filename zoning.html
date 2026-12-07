@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>③ 区域建设与公共设施专精 v3.0 (有机弧形街坊 · P1-P2) — 天际线2城市规划台</title>
+<style>
+  :root { --bg:#0b1120; --panel:#111827; --panel-alt:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-bg:rgba(56,189,248,0.16); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:"Microsoft YaHei","Segoe UI",sans-serif; font-size:13px; overflow:hidden; user-select:none; }
+  .app { display:grid; grid-template-rows:52px 1fr 26px; grid-template-columns:330px 1fr 295px; height:100vh; width:100vw; }
+  .topbar { grid-column:1/-1; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:7px; padding:0 12px; overflow-x:auto; white-space:nowrap; }
+  .nav-tabs { display:inline-flex; background:#090e1a; border:1px solid var(--border); border-radius:7px; padding:2px; gap:3px; }
+  .nav-tab { text-decoration:none; color:var(--muted); padding:4px 10px; border-radius:5px; font-size:12px; font-weight:600; }
+  .nav-tab:hover { color:var(--text); background:var(--panel-alt); }
+  .nav-tab.active { background:#0284c7; color:#fff; }
+  .sep { width:1px; height:24px; background:var(--border); flex-shrink:0; }
+  .btn-group { display:inline-flex; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:2px; gap:2px; }
+  button { background:transparent; color:var(--text); border:1px solid transparent; border-radius:5px; padding:4px 8px; font-size:12px; cursor:pointer; font-family:inherit; transition:0.12s; }
+  button:hover { background:var(--panel-alt); }
+  button.active { background:var(--accent-bg); color:var(--accent); border-color:rgba(56,189,248,0.45); font-weight:600; }
+  button.primary { background:#0284c7; color:#fff; }
+  button.primary:hover { background:#0369a1; }
+  button.danger { color:#fca5a5; border-color:rgba(239,68,68,0.3); }
+  .sidebar-left, .sidebar-right { background:var(--panel); display:flex; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; }
+  .sidebar-left { border-right:1px solid var(--border); }
+  .sidebar-right { border-left:1px solid var(--border); }
+  .card { background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:10px; }
+  .card-title { font-weight:700; font-size:12px; color:var(--accent); margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
+  .zone-row { display:flex; align-items:center; gap:7px; padding:3px 4px; cursor:pointer; font-size:12px; color:#cbd5e1; }
+  .zone-row:hover { background:rgba(255,255,255,0.04); border-radius:4px; }
+  .swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; border:1px solid rgba(255,255,255,0.4); }
+  .slider-row { display:flex; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:12px; }
+  .slider-row input { flex:1; accent-color:var(--accent); }
+  .tip-item { padding:5px 0; border-bottom:1px dashed rgba(148,163,184,0.16); font-size:12px; line-height:1.5; color:#cbd5e1; }
+  .tip-item:last-child { border-bottom:none; }
+  .viewport { position:relative; overflow:hidden; background:#050811; cursor:grab; }
+  .viewport.tool-draw { cursor:crosshair; }
+  .viewport.panning { cursor:grabbing; }
+  #stage { position:absolute; top:0; left:0; width:1600px; height:1600px; transform-origin:0 0; }
+  #img-master { display:block; width:1600px; height:1600px; pointer-events:none; filter:brightness(0.72); }
+  #svg-main { position:absolute; top:0; left:0; width:1600px; height:1600px; overflow:visible; }
+  .hud-compass { position:absolute; top:12px; right:12px; z-index:20; pointer-events:none; background:rgba(15,23,42,0.88); border:1px solid rgba(56,189,248,0.5); border-radius:8px; padding:7px 12px; line-height:1.5; font-size:12px; }
+  .feat-shape { cursor:pointer; transition:filter 0.1s; }
+  .feat-shape:hover { filter:brightness(1.24); }
+  .feat-label { font-size:10px; font-weight:700; fill:#fff; paint-order:stroke; stroke:rgba(15,23,42,0.94); stroke-width:3px; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
+  .fac-label { font-size:9.5px; font-weight:700; fill:#fef08a; paint-order:stroke; stroke:rgba(15,23,42,0.95); stroke-width:3px; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
+  .vertex-handle { fill:#fff; stroke:#0284c7; stroke-width:2px; cursor:move; }
+  .vertex-handle:hover { fill:#facc15; r:7; }
+  .mid-handle { fill:rgba(56,189,248,0.45); stroke:#fff; stroke-width:1px; cursor:copy; }
+  .field { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+  .field label { font-size:11px; color:var(--muted); }
+  .field input, .field select, .field textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 8px; font-size:12px; font-family:inherit; }
+  .field textarea { min-height:76px; resize:vertical; line-height:1.45; }
+  .statusbar { grid-column:1/-1; background:#090e1a; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:11px; color:var(--muted); }
+  .pill { background:var(--panel-alt); padding:1px 7px; border-radius:4px; color:var(--text); }
+  #tooltip { position:fixed; pointer-events:none; z-index:99; display:none; background:rgba(15,23,42,0.95); border:1px solid var(--accent); border-radius:6px; padding:7px 10px; max-width:300px; font-size:12px; line-height:1.45; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <nav class="nav-tabs">
+      <a class="nav-tab" href="./index.html">① 阶段策略总览</a>
+      <a class="nav-tab" href="./traffic.html">② 路网与交通专精</a>
+      <a class="nav-tab active" href="./zoning.html">③ 区域与设施专精(P1-P2)</a>
+    </nav>
+    <div class="sep"></div>
+    <div class="btn-group" id="bm-group">
+      <button data-bm="p1">P1双山湾老城</button>
+      <button data-bm="p12" class="active">P1-P2双翼全景</button>
+      <button data-bm="cbd">S2南岸主CBD</button>
+      <button data-bm="east">S3东湾半岛</button>
+      <button data-bm="west">西门户&西北重工</button>
+    </div>
+    <div class="sep"></div>
+    <div class="btn-group" id="phase-group">
+      <button data-phase="1">仅看 P1 起步期</button>
+      <button data-phase="2" class="active">P1+P2 完整展开</button>
+    </div>
+    <div class="sep"></div>
+    <div class="btn-group" id="tool-group">
+      <button data-tool="select" class="active">↖ 查看</button>
+      <button data-tool="edit">✎ 调整弧形边界</button>
+      <button data-tool="add_fac">+ 标设施</button>
+    </div>
+    <button id="btn-undo">↶ 撤销</button>
+    <div class="sep"></div>
+    <button id="btn-import">📂 导入</button>
+    <input type="file" id="file-input" accept=".json" style="display:none;" />
+    <button id="btn-export-json" class="primary">💾 导出 zoning.json</button>
+    <button id="btn-export-js">📦 data.js</button>
+    <button id="btn-export-png">🖼️ 导出PNG</button>
+    <button id="btn-reset" class="danger">↺ 重置</button>
+  </header>
+
+  <aside class="sidebar-left">
+    <div class="card">
+      <div class="card-title"><span>城市分区色卡 (天际线2标准 · 11类)</span><button id="btn-all-zones" style="padding:1px 6px;font-size:11px;">全选/关</button></div>
+      <div id="zone-controls"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>政府职能与公共设施 (26座)</span><button id="btn-all-fac" style="padding:1px 6px;font-size:11px;">全选/关</button></div>
+      <div id="fac-controls"></div>
+      <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
+        <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.0 有机弧形路网与立交预留圈</span>
+      </label>
+      <label class="zone-row">
+        <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
+      </label>
+      <label class="zone-row">
+        <input type="checkbox" id="chk-labels" checked /><span>显示街区与设施简称标签</span>
+      </label>
+      <div class="slider-row"><span>色块透明</span><input type="range" id="op-slider" min="25" max="100" value="84" /><span id="op-val">84%</span></div>
+      <div class="slider-row"><span>底图亮度</span><input type="range" id="br-slider" min="30" max="115" value="72" /><span id="br-val">72%</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">玩家必读：有机弧形街区涂色铁律</div>
+      <div id="tips-box"></div>
+    </div>
+  </aside>
+
+  <main class="viewport" id="viewport">
+    <div class="hud-compass">
+      <div style="font-weight:700;">N ↑ 上北下南 · 主导风：西南风 (↙ → ↗)</div>
+      <div style="font-weight:700;color:#fbbf24;" id="phase-hud">当前：P1+P2 完整展开（含老城工业洗白 + 东湾半岛 S3）</div>
+    </div>
+    <div id="stage">
+      <img id="img-master" src="./assets/map-master.jpg" alt="正北底图" />
+      <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
+    </div>
+  </main>
+
+  <aside class="sidebar-right">
+    <div class="card" id="insp-empty">
+      <div class="card-title">v3.0 有机街坊与设施说明</div>
+      <div style="color:var(--muted);line-height:1.6;">
+        本页已与 <b>v3.0 有机弧形路网</b> 100% 对齐：所有街坊色块严格贴合海湾弧线大道、放射支路与半山等高线 S 弯，<b>0% 入水、0% 侵占双孤山与生态红线</b>，并完整补齐 <b>P2 东湾山海半岛 (S3)</b>。<br><br>
+        <b>快捷操作：</b><br>
+        • 点击任意<b>弧形涂色街坊</b>或<b>圆形设施图标</b>，查看游戏内选哪个图标涂、为什么放这儿<br>
+        • 切到 <b>✎ 调整弧形边界</b>：拖白点微调轮廓，点边中点 <b>+</b> 插点，右键白点删点<br>
+        • 点顶部 <b>P1 起步期 / P1+P2 完整展开</b> 可直观对比东北角临时工厂洗白过程！
+      </div>
+    </div>
+    <div class="card" id="insp-form" style="display:none;">
+      <div class="card-title"><span>编辑街区 / 设施</span><button id="btn-del" class="danger" style="padding:2px 7px;">删除</button></div>
+      <div class="field"><label>完整名称</label><input id="f-name" /></div>
+      <div class="field"><label>地图简称 (4-6字)</label><input id="f-short" /></div>
+      <div class="field" id="wrap-zt"><label>用地类型</label><select id="f-zt"></select></div>
+      <div class="field" id="wrap-fl" style="display:none;"><label>设施分类</label><select id="f-fl"></select></div>
+      <div class="field"><label>阶段</label><select id="f-phase"><option value="1">P1 起步期</option><option value="2">P2 双翼展开</option></select></div>
+      <div class="field"><label>玩家实战说明</label><textarea id="f-notes"></textarea></div>
+    </div>
+  </aside>
+
+  <footer class="statusbar">
+    <div>坐标: <span class="pill" id="coord-readout">(--, --)</span> <span class="pill" id="metric-readout">-- km</span> <span id="count-readout" style="margin-left:8px;"></span></div>
+    <div>缩放: <span class="pill" id="zoom-readout">100%</span> <span id="save-status" style="margin-left:8px;">已同步 v3.0</span></div>
+  </footer>
+</div>
+<div id="tooltip"></div>
+
+<script src="./data/strategy.js"></script>
+<script src="./data/traffic.js"></script>
+<script src="./data/zoning.js"></script>
+<script>
+(function() {
+  const KEY = "cs2_zoning_v3_organic";
+  let data = null;
+  try { const s = localStorage.getItem(KEY); if (s) data = JSON.parse(s); } catch(e) {}
+  if (!data) data = JSON.parse(JSON.stringify(window.CS2_ZONING));
+  const roadData = window.CS2_TRAFFIC || null;
+  const stratData = window.CS2_STRATEGY || null;
+
+  const state = {
+    phase:2, tool:"select", selectedId:null, selectedKind:null,
+    op:0.84, br:0.72, showRoads:true, showStrat:false, showLabels:true,
+    visZones:{}, visFac:{}, zoom:1, panX:0, panY:0, undoStack:[]
+  };
+  data.zoneTypes.forEach(z => state.visZones[z.id] = true);
+  data.facilityLayers.forEach(f => state.visFac[f.id] = true);
+  const ztMap = Object.fromEntries(data.zoneTypes.map(z => [z.id, z]));
+  const flMap = Object.fromEntries(data.facilityLayers.map(f => [f.id, f]));
+
+  const viewport = document.getElementById("viewport"), stage = document.getElementById("stage"), svg = document.getElementById("svg-main"), tooltip = document.getElementById("tooltip");
+  document.getElementById("tips-box").innerHTML = data.meta.zoningPrinciples.map(t=>`<div class="tip-item">${t}</div>`).join("");
+
+  function pushUndo() { state.undoStack.push(JSON.stringify(data)); if (state.undoStack.length > 25) state.undoStack.shift(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); document.getElementById("save-status").textContent="已暂存 " + new Date().toLocaleTimeString(); } catch(e){} }
+  function applyTf() { stage.style.transform = `translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`; document.getElementById("zoom-readout").textContent = Math.round(state.zoom*100)+"%"; }
+  function focusBox(x0,y0,x1,y1) {
+    const z = Math.max(0.3, Math.min(3.8, Math.min((viewport.clientWidth-24)/(x1-x0), (viewport.clientHeight-24)/(y1-y0))));
+    state.zoom = z; state.panX = viewport.clientWidth/2 - ((x0+x1)/2)*z; state.panY = viewport.clientHeight/2 - ((y0+y1)/2)*z; applyTf();
+  }
+  const BMS = {
+    p1:[505,650,815,935],
+    p12:[75,420,1055,1145],
+    cbd:[335,690,610,895],
+    east:[720,760,1055,1100],
+    west:[80,425,375,1140]
+  };
+
+  function svgEl(tag, attrs={}) { const el=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v); return el; }
+  function polyCentroid(pts) { return [pts.reduce((s,p)=>s+p[0],0)/pts.length, pts.reduce((s,p)=>s+p[1],0)/pts.length]; }
+
+  function render() {
+    svg.innerHTML = "";
+    document.getElementById("phase-hud").textContent = state.phase===1
+      ? "当前：仅看 P1 起步期 (0-5k人 · S1 双山湾弧形老城)"
+      : "当前：P1+P2 完整展开（老城工业洗白 + 主CBD + 西门户 + 东湾半岛 S3）";
+
+    // Optional Strategy / ECO reference overlay
+    if (state.showStrat && stratData) {
+      const sg = svgEl("g", {"pointer-events":"none"});
+      stratData.features.filter(x => x.layer==="eco" || (x.layer==="circles" && x.phase<=2)).forEach(z => {
+        sg.appendChild(svgEl("polygon", {
+          points: z.coords.map(p=>p.join(",")).join(" "),
+          fill: z.layer==="eco" ? "#059669" : z.color, "fill-opacity": z.layer==="eco" ? 0.14 : 0.05,
+          stroke: z.layer==="eco" ? "#10b981" : "#94a3b8", "stroke-width": 1.6, "stroke-dasharray": "6 5"
+        }));
+      });
+      svg.appendChild(sg);
+    }
+
+    // 1. Organic Curved Zoning Blocks
+    const zg = svgEl("g", { opacity: state.op });
+    const visBlocks = data.blocks.filter(b => {
+      if (!state.visZones[b.zoneType]) return false;
+      if (b.retirePhase && state.phase >= b.retirePhase) return false;
+      return b.phase <= state.phase;
+    });
+    visBlocks.forEach(b => {
+      const sel = state.selectedKind==="block" && b.id===state.selectedId;
+      const meta = ztMap[b.zoneType] || {color:b.color};
+      const poly = svgEl("polygon", {
+        points: b.coords.map(p=>p.join(",")).join(" "),
+        fill: meta.color, "fill-opacity": 0.46,
+        stroke: sel ? "#ffffff" : meta.color, "stroke-width": sel ? 3.2 : 1.7,
+        "stroke-linejoin": "round",
+        class: "feat-shape"
+      });
+      poly.onmousedown = e => { if(state.tool==="add_fac") return; e.stopPropagation(); state.selectedKind="block"; state.selectedId=b.id; render(); };
+      poly.onmousemove = e => {
+        tooltip.style.display="block"; tooltip.style.left=(e.clientX+12)+"px"; tooltip.style.top=(e.clientY+12)+"px";
+        tooltip.innerHTML=`<b>${b.name}</b><br><span style="color:#38bdf8;">${meta.name||""} · P${b.phase}</span><br><span style="color:#cbd5e1;">${b.notes}</span>`;
+      };
+      poly.onmouseleave = () => tooltip.style.display="none";
+      zg.appendChild(poly);
+    });
+    svg.appendChild(zg);
+
+    // 2. Underlay v3.0 Organic P1-P2 Road Network + TN_P1_IC Reserve Ring
+    if (state.showRoads && roadData) {
+      const rg = svgEl("g", { opacity: 0.84, "pointer-events":"none" });
+      const rOrder = {road_alley:0, road_local:1, road_collector:2, road_arterial:3, road_express:4, road_highway:5};
+      const roads = roadData.features.filter(r => r.category==="road" && r.phase<=state.phase && r.type==="polyline");
+      roads.sort((a,b) => (rOrder[a.subType]??10) - (rOrder[b.subType]??10)).forEach(r => {
+        const pts = r.coords.map(p=>p.join(",")).join(" ");
+        const wMap = {road_highway:4.4, road_express:3.2, road_arterial:2.6, road_collector:1.9, road_local:1.05, road_alley:0.8};
+        const cMap = {road_highway:"#f97316", road_express:"#fb7185", road_arterial:"#facc15", road_collector:"#38bdf8", road_local:"#e2e8f0", road_alley:"#94a3b8"};
+        const w = wMap[r.subType] || 1.2;
+        const c = cMap[r.subType] || "#f1f5f9";
+        if (r.subType==="road_highway") {
+          rg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#0f172a","stroke-width":w+2.4,"stroke-linecap":"round","stroke-linejoin":"round"}));
+        }
+        rg.appendChild(svgEl("polyline",{
+          points:pts, fill:"none", stroke:c, "stroke-width":w,
+          "stroke-dasharray":r.subType==="road_alley"?"5 4":"",
+          "stroke-linecap":"round", "stroke-linejoin":"round"
+        }));
+      });
+      // Highlight P1 Roundabout -> P2 Trumpet Interchange reserve ring
+      rg.appendChild(svgEl("circle",{cx:715,cy:846,r:20,fill:"rgba(249,115,22,0.12)",stroke:"#fb923c","stroke-width":1.6,"stroke-dasharray":"5 4"}));
+      svg.appendChild(rg);
+    }
+
+    // 3. Block Labels (rendered cleanly above roads)
+    if (state.showLabels) {
+      const lg = svgEl("g", {"pointer-events":"none"});
+      visBlocks.forEach(b => {
+        const [cx, cy] = polyCentroid(b.coords);
+        const t = svgEl("text",{x:cx,y:cy,class:"feat-label"});
+        t.textContent = b.shortName || b.name.slice(0,6);
+        lg.appendChild(t);
+      });
+      svg.appendChild(lg);
+    }
+
+    // 4. Public Facilities (26 Facilities)
+    const visFacs = data.facilities.filter(f => state.visFac[f.layer] && f.phase<=state.phase);
+    visFacs.forEach(f => {
+      const sel = state.selectedKind==="fac" && f.id===state.selectedId;
+      const [px,py] = f.coords[0];
+      const c = svgEl("circle",{cx:px,cy:py,r:sel?9.5:7.2,fill:f.color,stroke:sel?"#facc15":"#ffffff","stroke-width":2.2,class:"feat-shape"});
+      c.onmousedown = e => { if(state.tool==="add_fac") return; e.stopPropagation(); state.selectedKind="fac"; state.selectedId=f.id; render(); };
+      c.onmousemove = e => {
+        const fl = flMap[f.layer];
+        tooltip.style.display="block"; tooltip.style.left=(e.clientX+12)+"px"; tooltip.style.top=(e.clientY+12)+"px";
+        tooltip.innerHTML=`<b>${f.name}</b><br><span style="color:#fbbf24;">${fl?fl.name:""} · P${f.phase}</span><br><span style="color:#cbd5e1;">${f.notes}</span>`;
+      };
+      c.onmouseleave = () => tooltip.style.display="none";
+      svg.appendChild(c);
+      if (state.showLabels) {
+        const t = svgEl("text",{x:px,y:py-11,class:"fac-label"});
+        t.textContent = f.shortName || f.name.split("(")[0].trim().slice(0,6);
+        svg.appendChild(t);
+      }
+    });
+
+    document.getElementById("count-readout").textContent = `有机弧形街区: ${visBlocks.length} 块 | 公共设施: ${visFacs.length} 座`;
+
+    // 5. Vertex Editing Handles (Drag + Midpoint Insert + Right-click Delete)
+    if (state.tool==="edit" && state.selectedId) {
+      const obj = state.selectedKind==="block" ? data.blocks.find(b=>b.id===state.selectedId) : data.facilities.find(f=>f.id===state.selectedId);
+      if (obj) {
+        if (state.selectedKind==="block" && obj.coords.length >= 3) {
+          for (let i=0; i<obj.coords.length; i++) {
+            const a=obj.coords[i], b=obj.coords[(i+1)%obj.coords.length], mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+            const mh = svgEl("circle",{cx:mx,cy:my,r:4.2,class:"mid-handle"});
+            mh.onmousedown = e => { e.stopPropagation(); pushUndo(); obj.coords.splice(i+1,0,[Math.round(mx),Math.round(my)]); save(); render(); };
+            svg.appendChild(mh);
+          }
+        }
+        obj.coords.forEach((pt, idx) => {
+          const h = svgEl("circle",{cx:pt[0],cy:pt[1],r:5.8,class:"vertex-handle"});
+          h.onmousedown = e => {
+            if (e.button===2) {
+              e.preventDefault(); e.stopPropagation();
+              if (state.selectedKind==="block" && obj.coords.length>3) { pushUndo(); obj.coords.splice(idx,1); save(); render(); }
+              return;
+            }
+            e.stopPropagation(); pushUndo();
+            const mv = ev => { const r=svg.getBoundingClientRect(); pt[0]=Math.round((ev.clientX-r.left)/r.width*1600); pt[1]=Math.round((ev.clientY-r.top)/r.height*1600); render(); };
+            const up = () => { window.removeEventListener("mousemove",mv); window.removeEventListener("mouseup",up); save(); };
+            window.addEventListener("mousemove",mv); window.addEventListener("mouseup",up);
+          };
+          h.oncontextmenu = e => e.preventDefault();
+          svg.appendChild(h);
+        });
+      }
+    }
+    renderInsp();
+  }
+
+  function renderInsp() {
+    const obj = state.selectedKind==="block" ? data.blocks.find(b=>b.id===state.selectedId) : data.facilities.find(f=>f.id===state.selectedId);
+    document.getElementById("insp-empty").style.display = obj ? "none" : "block";
+    document.getElementById("insp-form").style.display = obj ? "block" : "none";
+    if (!obj) return;
+    document.getElementById("f-name").value = obj.name || "";
+    document.getElementById("f-short").value = obj.shortName || "";
+    document.getElementById("f-phase").value = obj.phase;
+    document.getElementById("f-notes").value = obj.notes || "";
+    document.getElementById("wrap-zt").style.display = state.selectedKind==="block" ? "flex" : "none";
+    document.getElementById("wrap-fl").style.display = state.selectedKind==="fac" ? "flex" : "none";
+    if (state.selectedKind==="block") document.getElementById("f-zt").value = obj.zoneType;
+    else document.getElementById("f-fl").value = obj.layer;
+  }
+
+  // Left Sidebar Controls
+  const zc = document.getElementById("zone-controls"), fZt = document.getElementById("f-zt");
+  data.zoneTypes.forEach(z => {
+    const lbl = document.createElement("label"); lbl.className="zone-row";
+    lbl.innerHTML = `<input type="checkbox" id="chk_z_${z.id}" checked/><span class="swatch" style="background:${z.color}"></span><span>${z.name}</span>`;
+    lbl.querySelector("input").onchange = e => { state.visZones[z.id]=e.target.checked; render(); };
+    zc.appendChild(lbl);
+    const opt = document.createElement("option"); opt.value=z.id; opt.textContent=z.name; fZt.appendChild(opt);
+  });
+  document.getElementById("btn-all-zones").onclick = () => {
+    const allOn = data.zoneTypes.every(z => state.visZones[z.id]);
+    data.zoneTypes.forEach(z => { state.visZones[z.id]=!allOn; document.getElementById("chk_z_"+z.id).checked=!allOn; });
+    render();
+  };
+
+  const fc = document.getElementById("fac-controls"), fFl = document.getElementById("f-fl");
+  data.facilityLayers.forEach(fl => {
+    const lbl = document.createElement("label"); lbl.className="zone-row";
+    lbl.innerHTML = `<input type="checkbox" id="chk_f_${fl.id}" checked/><span>${fl.name}</span>`;
+    lbl.querySelector("input").onchange = e => { state.visFac[fl.id]=e.target.checked; render(); };
+    fc.appendChild(lbl);
+    const opt = document.createElement("option"); opt.value=fl.id; opt.textContent=fl.name; fFl.appendChild(opt);
+  });
+  document.getElementById("btn-all-fac").onclick = () => {
+    const allOn = data.facilityLayers.every(f => state.visFac[f.id]);
+    data.facilityLayers.forEach(f => { state.visFac[f.id]=!allOn; document.getElementById("chk_f_"+f.id).checked=!allOn; });
+    render();
+  };
+
+  document.getElementById("chk-roads").onchange = e => { state.showRoads=e.target.checked; render(); };
+  document.getElementById("chk-strat").onchange = e => { state.showStrat=e.target.checked; render(); };
+  document.getElementById("chk-labels").onchange = e => { state.showLabels=e.target.checked; render(); };
+
+  ["f-name","f-short","f-zt","f-fl","f-phase","f-notes"].forEach(id => document.getElementById(id).onchange = () => {
+    const obj = state.selectedKind==="block" ? data.blocks.find(b=>b.id===state.selectedId) : data.facilities.find(f=>f.id===state.selectedId);
+    if (!obj) return;
+    pushUndo();
+    obj.name = document.getElementById("f-name").value;
+    obj.shortName = document.getElementById("f-short").value;
+    obj.phase = parseInt(document.getElementById("f-phase").value,10);
+    obj.notes = document.getElementById("f-notes").value;
+    if (state.selectedKind==="block") { obj.zoneType=document.getElementById("f-zt").value; obj.color=ztMap[obj.zoneType].color; }
+    else { obj.layer=document.getElementById("f-fl").value; }
+    save(); render();
+  });
+  document.getElementById("btn-del").onclick = () => {
+    pushUndo();
+    if (state.selectedKind==="block") data.blocks = data.blocks.filter(b=>b.id!==state.selectedId);
+    else data.facilities = data.facilities.filter(f=>f.id!==state.selectedId);
+    state.selectedId=null; save(); render();
+  };
+
+  document.querySelectorAll("#bm-group button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#bm-group button").forEach(x=>x.classList.toggle("active",x===b));
+    focusBox(...BMS[b.dataset.bm]);
+  });
+  document.querySelectorAll("#phase-group button").forEach(b => b.onclick = () => {
+    state.phase = parseInt(b.dataset.phase,10);
+    document.querySelectorAll("#phase-group button").forEach(x=>x.classList.toggle("active",x===b));
+    render();
+  });
+  function setTool(t) {
+    state.tool = t;
+    document.querySelectorAll("#tool-group button").forEach(x=>x.classList.toggle("active",x.dataset.tool===t));
+    viewport.classList.toggle("tool-draw", t==="add_fac");
+    render();
+  }
+  document.querySelectorAll("#tool-group button").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); save(); render(); };
+
+  document.getElementById("op-slider").oninput = e => { state.op=e.target.value/100; document.getElementById("op-val").textContent=e.target.value+"%"; render(); };
+  document.getElementById("br-slider").oninput = e => { state.br=e.target.value/100; document.getElementById("br-val").textContent=e.target.value+"%"; document.getElementById("img-master").style.filter=`brightness(${state.br})`; };
+
+  viewport.onwheel = e => {
+    e.preventDefault(); const r=viewport.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+    const nz=Math.max(0.3,Math.min(4.8,state.zoom*(e.deltaY<0?1.12:0.89)));
+    state.panX=mx-((mx-state.panX)/state.zoom)*nz; state.panY=my-((my-state.panY)/state.zoom)*nz; state.zoom=nz; applyTf();
+  };
+  viewport.onmousedown = e => {
+    if (e.button===0 && state.tool==="add_fac") {
+      const r=svg.getBoundingClientRect(); const pt=[Math.round((e.clientX-r.left)/r.width*1600), Math.round((e.clientY-r.top)/r.height*1600)];
+      pushUndo(); const id="FAC_NEW_"+Math.floor(Math.random()*900+100);
+      data.facilities.push({id, name:"新增公共设施", shortName:"新设施", layer:"fac_edu", phase:state.phase, color:"#38bdf8", notes:"手动新增公共服务设施点位。", coords:[pt]});
+      state.selectedKind="fac"; state.selectedId=id; setTool("edit"); save(); render(); return;
+    }
+    viewport.classList.add("panning"); const sx=e.clientX-state.panX, sy=e.clientY-state.panY;
+    const mv = ev => { state.panX=ev.clientX-sx; state.panY=ev.clientY-sy; applyTf(); };
+    const up = () => { viewport.classList.remove("panning"); window.removeEventListener("mousemove",mv); window.removeEventListener("mouseup",up); };
+    window.addEventListener("mousemove",mv); window.addEventListener("mouseup",up);
+  };
+  viewport.oncontextmenu = e => e.preventDefault();
+  viewport.onmousemove = e => {
+    const r=svg.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width*1600, y=(e.clientY-r.top)/r.height*1600;
+    document.getElementById("coord-readout").textContent=`(${Math.round(x)}, ${Math.round(y)})`;
+    document.getElementById("metric-readout").textContent=`东 ${((x-82)*0.01005).toFixed(2)}km · 北 ${((1513-y)*0.01005).toFixed(2)}km`;
+  };
+
+  function dl(name, txt) { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"})); a.download=name; a.click(); }
+  document.getElementById("btn-export-json").onclick = () => dl("zoning.json", JSON.stringify(data,null,2));
+  document.getElementById("btn-export-js").onclick = () => dl("zoning.js", "window.CS2_ZONING = " + JSON.stringify(data,null,2) + ";\n");
+  document.getElementById("btn-import").onclick = () => document.getElementById("file-input").click();
+  document.getElementById("file-input").onchange = e => {
+    const file=e.target.files[0]; if(!file) return;
+    const rd=new FileReader(); rd.onload=ev=>{ try { const p=JSON.parse(ev.target.result); if(p.blocks && p.facilities){ pushUndo(); data=p; save(); render(); } } catch(err){ alert("JSON 格式错误"); } }; rd.readAsText(file);
+  };
+  document.getElementById("btn-export-png").onclick = () => {
+    const c=document.createElement("canvas"); c.width=1600; c.height=1600; const ctx=c.getContext("2d");
+    ctx.filter=`brightness(${state.br})`; ctx.drawImage(document.getElementById("img-master"),0,0,1600,1600); ctx.filter="none";
+    const img=new Image(); img.onload=()=>{ ctx.drawImage(img,0,0); const a=document.createElement("a"); a.href=c.toDataURL(); a.download=`zoning-v3-P${state.phase}.png`; a.click(); };
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  };
+  document.getElementById("btn-reset").onclick = () => { if(!confirm("重置回默认 v3.0 有机街坊规划数据？")) return; localStorage.removeItem(KEY); data=JSON.parse(JSON.stringify(window.CS2_ZONING)); state.selectedId=null; render(); };
+
+  window.onresize = () => focusBox(...BMS.p12);
+  focusBox(...BMS.p12);
+  render();
+})();
+</script>
+</body>
+</html>
