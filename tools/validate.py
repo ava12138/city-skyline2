@@ -10,6 +10,7 @@ Checks:
   - deprecated names and stale copy strings
   - water / ECO red line / twin-hill geometry guards
 """
+import hashlib
 import json
 import math
 import os
@@ -24,7 +25,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_closing, binary_opening, label
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONTENT_DIR = os.path.join(BASE_DIR, "content")
+CONTENT_DIR = os.environ.get("PLAN_CONTENT_DIR", os.path.join(BASE_DIR, "content"))
 MAP_PATH = os.path.join(BASE_DIR, "assets", "map-master.jpg")
 
 ERRORS = []
@@ -226,7 +227,9 @@ def check_copy(lexicon):
         "index.html",
         "traffic.html",
         "zoning.html",
-        "规划手册_MASTERPLAN.md",
+        "docs/XUANTONG_PLAN.md",
+        "docs/XUANTONG_MASTERPLAN.md",
+        "docs/AGENT_WORKBENCH.md",
         "scripts/render_maps.py",
         "scripts/generate_organic_traffic.py",
         "scripts/generate_organic_zoning.py",
@@ -260,6 +263,37 @@ def poly_mask(coords, width=1600, height=1600):
     img = Image.new("1", (width, height), 0)
     ImageDraw.Draw(img).polygon([tuple(p) for p in coords], fill=1)
     return np.array(img, dtype=bool)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_map_meta():
+    """Validate content/map.json when present (new agent-ingested map)."""
+    path = os.path.join(CONTENT_DIR, "map.json")
+    if not os.path.exists(path):
+        warn("content/map.json missing (legacy map); map provenance is not recorded")
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        meta = json.load(f)
+    for key in ("source", "master", "full4k", "sourceHash", "masterHash", "full4kHash"):
+        if key not in meta:
+            err("map.json: missing `%s`" % key)
+    for key, hash_key in (("master", "masterHash"), ("full4k", "full4kHash"), ("source", "sourceHash")):
+        rel = meta.get(key)
+        if not rel:
+            continue
+        abs_path = os.path.join(BASE_DIR, rel)
+        if not os.path.exists(abs_path):
+            err("map.json: `%s` not found: %s" % (key, rel))
+            continue
+        if meta.get(hash_key) and sha256_file(abs_path) != meta[hash_key]:
+            err("map.json: `%s` hash mismatch: %s" % (key, rel))
 
 
 def check_geometry(strategy, traffic, zoning):
@@ -334,6 +368,7 @@ def main():
     check_names(strategy, traffic, zoning, lexicon)
     check_refs(strategy, traffic, zoning)
     check_copy(lexicon)
+    check_map_meta()
     check_geometry(strategy, traffic, zoning)
 
     traffic_features = traffic["features"]

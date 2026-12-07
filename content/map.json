@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "assets/map-full-4k.jpg",
+  "sourceHash": "37b76584b4c60817cc7ea20a359687720b4e0a05804cc5b7e714379673147b60",
+  "master": "assets/map-master.jpg",
+  "masterHash": "c4e84a8cb7ab4ee022b3d8ea1aa45540dfb55f175d301d4d1fb96a701c7d06e5",
+  "full4k": "assets/map-full-4k.jpg",
+  "full4kHash": "37b76584b4c60817cc7ea20a359687720b4e0a05804cc5b7e714379673147b60",
+  "crop": [
+    0,
+    0,
+    3200,
+    3200
+  ],
+  "rotation": 0,
+  "fit": "native",
+  "ingestedAt": "2026-12-07T00:00:00+08:00",
+  "note": "Initial stitched map from assets/raw_tiles (7 screenshots); replace via tools/map_import.py.",
+  "mapId": "xuantong",
+  "cityName": "宣彤市",
+  "planDoc": "docs/XUANTONG_PLAN.md"
+}

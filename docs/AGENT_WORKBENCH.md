@@ -1,0 +1,176 @@
+# 宣彤市 Agent 工作台操作手册
+
+这份文档是给 agent 用的。目标不是“打开一个网页”，而是让 agent 能安全地：
+
+1. 读取当前地图与规划数据；
+2. 导入一张新的游戏地图截图；
+3. 产出阶段策略 / 路网 / 区域规划提案；
+4. 校验、预览、应用、回退；
+5. 把结果变成可 review、可提交的 Git 变更。
+
+> 规划规则见 [XUANTONG_PLAN.md](XUANTONG_PLAN.md)；前端/后端/API 见 [../README.md](../README.md)；项目上下文见 [../AGENTS.md](../AGENTS.md)。
+
+## 1. 启动工作台
+
+```text
+双击 start.bat
+→ http://127.0.0.1:5755/
+```
+
+`start.bat` 只在 `dist/` 缺失或过期时构建，然后启动一个零依赖 Node 静态/API 服务。日常使用不需要 Vite watcher。
+
+开发前端时用：
+
+```powershell
+npm run dev
+```
+
+## 2. 唯一事实源与生成物
+
+- **唯一手改源**：`content/*.json`（`strategy` / `traffic` / `zoning` / `lexicon` / `map`）。
+- **前端运行数据**：页面通过 `/api/state` 读取后端定稿数据，不直接 `import content/*.json`，也不读 `data/*.js`。
+- **生成物**：`data/*.js`、`manifest.json`、`dist/`、`renders/*`。不要手改。
+- **坐标基准**：1600×1600，可玩边界 `[82, 87, 1508, 1513]`，`1 px ≈ 10.05 m`，上北下南。
+
+## 3. Agent 读取数据
+
+```powershell
+# 当前内容 hash、build、计数、地图、git 状态、生成物是否漂移
+python tools/plan.py status --json
+
+# 按 ID 取一个要素
+python tools/plan.py get --dataset traffic --id IC_WEST_TURB --json
+
+# 按阶段/分类/类型筛选
+python tools/plan.py get --dataset traffic --sub-type road_arterial --json
+python tools/plan.py get --dataset zoning --zone-type ind_mfg --json
+python tools/plan.py get --dataset zoning --layer fac_edu --json
+python tools/plan.py get --dataset strategy --layer gateways --json
+```
+
+输出中的 `items[].collection` 表示它属于 `features` / `blocks` / `facilities`；修改时用它作为 `collection`。
+
+## 4. 导入新的地图截图
+
+先 dry-run 看预览，再 apply：
+
+```powershell
+# 默认输出到 .plan/map-previews/<timestamp>/preview.jpg，不动线上地图
+python tools/plan.py map import --image "C:\path\to\map.png"
+
+# 旋转、裁剪、方形适配后替换 assets/map-master.jpg、assets/map-full-4k.jpg、content/map.json
+python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop 120,80,1820,1780 --fit cover --apply --build
+```
+
+- `--rotate`：顺时针 0/90/180/270，先旋转再裁剪。
+- `--crop`：旋转后的像素坐标 `x0,y0,x1,y1`。
+- `--fit cover`：取中心正方形再缩放；`contain`：完整保留并补黑边。
+- `--apply` 会备份旧地图到 `assets/maps/<timestamp>/backup/`，并把源图归档到 `assets/maps/<timestamp>/source.*`。
+- **导入新地图后，旧坐标仍然基于旧地图。** 必须重新规划/校验，不要直接沿用旧坐标发布。
+- 导入的源图在 `assets/maps/<timestamp>/source.*`，和 `content/map.json` 一起提交；否则 `tools/validate.py` 会报 source missing。
+- `--build` 会依次重建 `data/*.js`、PNG + sidecar、`dist/`，不需要再手动跑渲染。
+
+## 5. 写回协议：先 propose，再 apply
+
+agent 不直接改 `content/*.json`。先写一个 proposal：
+
+```json
+{
+  "id": "20261207-01",
+  "title": "P2 西津立交增加重卡提示",
+  "reason": "玩家反馈西津门户重卡误入主城",
+  "operations": [
+    {
+      "op": "update",
+      "dataset": "traffic",
+      "id": "IC_WEST_TURB",
+      "fields": {
+        "notes": "重卡只走南北外围疏港高速，禁止在此下匝道进主城。"
+      }
+    }
+  ]
+}
+```
+
+```powershell
+python tools/plan.py propose --file proposal.json
+python tools/plan.py apply --proposal 20261207-01
+```
+
+`propose` 会：
+
+1. 在 `.plan/proposals/<id>/content/` 里生成候选数据；
+2. 跑 `tools/validate.py`（结构、命名、引用、水体/ECO/双山）；
+3. 生成 `.plan/proposals/<id>/diff.md`；
+4. 只有校验通过才提示可以 apply。
+
+`apply` 会：
+
+1. 再校验一次候选数据；
+2. 备份当前 `content/` 和 `manifest.json` 到 `.plan/backups/`；
+3. 原子写入 `content/`；
+4. 重建 `data/*.js`、`manifest.json`、PNG + sidecar；
+5. 重建 Vite `dist/`；
+6. 可选 `npm run smoke`。
+
+失败会自动恢复备份并重建，不会留下半套数据。
+
+## 6. 支持的操作
+
+```json
+{"op":"update","dataset":"traffic","id":"AR_S1_ARC","fields":{"notes":"..."}}
+{"op":"add","dataset":"zoning","collection":"blocks","item":{ "...": "完整 block 对象" }}
+{"op":"remove","dataset":"zoning","collection":"facilities","id":"FAC_EDU1"}
+{"op":"replace","dataset":"strategy","value":{ "...": "完整 dataset 对象" }}
+```
+
+- `dataset`：`strategy` / `traffic` / `zoning`。
+- `zoning` 的 `add` 必须给 `collection`（`blocks` 或 `facilities`）。
+- `update` 不允许改 `id`；要换 ID 请 `add` 新项 + `remove` 旧项。
+- `replace` 会整体替换 dataset，风险最高；优先用细粒度 `update`/`add`/`remove`。
+
+## 7. 三个阶段规划怎么落
+
+规划规则不在这里重复；区名、路名后缀、坐标基准、分区/生态铁律见 [XUANTONG_PLAN.md](XUANTONG_PLAN.md)。
+
+- **阶段策略**：`plan get --dataset strategy --layer circles`，按 ID 改多边形/箭头/门户；propose 会跑几何校验。
+- **路网**：新增道路用 `add`，`subType`、名称后缀、立交 `icType` 必须符合 plan doc；支道两端必须接现有道路。
+- **区域**：`blocks`/`facilities`；设施名 canonical 在 `content/lexicon.json`；街区不得入水/压 ECO/双山。
+- 不确定时先 `plan get --json`，不要凭记忆写坐标。
+
+## 8. 回退
+
+```powershell
+# 列出备份
+python tools/plan.py status --json
+
+# 回退到指定备份
+python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
+```
+
+回退会恢复 `content/`，重建数据、PNG、前端 `dist/`，不需要手动清理。
+
+## 9. 发布前检查
+
+```powershell
+npm run verify
+npm run smoke
+git diff -- content/
+git status
+```
+
+- `npm run verify`：内容校验 + 生成物漂移 + TypeScript。
+- `npm run smoke`：启动临时服务，用无头 Edge/Chrome 检查三页渲染和关键交互。
+- 提交时只提交 `content/`、`src/`、`tools/`、`scripts/`、`docs/`、配置与生成物；不要提交 `node_modules/`、`dist/`、`.plan/`、`generated/`。
+- 发布打 tag，tag message 记录 `contentHash` / `buildId`。
+
+## 10. Agent 检查清单
+
+- [ ] `plan.py status --json` 的 `buildCheck` 是 `ok`
+- [ ] 新地图已 `--apply --build`，并理解旧坐标需要重规划
+- [ ] proposal 的 `operations` 只包含必要改动
+- [ ] `plan.py propose` 0 error，并看过 `diff.md`
+- [ ] `plan.py apply` 成功，备份路径已记录
+- [ ] `npm run smoke` 通过
+- [ ] `git diff -- content/` 与预期一致
+- [ ] 提交 / tag / push

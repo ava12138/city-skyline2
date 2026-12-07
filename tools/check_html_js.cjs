@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-/* Validate inline <script> blocks and generated data payloads. */
+/* Check the Vite page entries and the generated legacy data payloads. */
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const root = path.resolve(__dirname, "..");
-const pages = ["index.html", "traffic.html", "zoning.html"];
+const pages = [
+  { file: "index.html", entry: "/src/pages/index/main.ts" },
+  { file: "traffic.html", entry: "/src/pages/traffic/main.ts" },
+  { file: "zoning.html", entry: "/src/pages/zoning/main.ts" },
+];
 const dataFiles = [
   ["data/strategy.js", "CS2_STRATEGY"],
   ["data/traffic.js", "CS2_TRAFFIC"],
@@ -14,30 +18,25 @@ const dataFiles = [
 let failed = false;
 
 for (const page of pages) {
-  const file = path.join(root, page);
+  const file = path.join(root, page.file);
   if (!fs.existsSync(file)) {
-    console.error(`[FAIL] missing page: ${page}`);
+    console.error(`[FAIL] missing page: ${page.file}`);
     failed = true;
     continue;
   }
   const html = fs.readFileSync(file, "utf8");
-  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-  let m;
-  let n = 0;
-  while ((m = re.exec(html))) {
-    n += 1;
-    try {
-      new Function(m[1]);
-    } catch (e) {
-      failed = true;
-      console.error(`[FAIL] ${page} inline block ${n}: ${e.message}`);
-    }
+  const expected = `<script type="module" src="${page.entry}"></script>`;
+  if (!html.includes(expected)) {
+    console.error(`[FAIL] ${page.file}: missing module entry ${page.entry}`);
+    failed = true;
+    continue;
   }
-  if (n === 0) {
-    console.error(`[FAIL] ${page}: no inline script found`);
+  const modules = (html.match(/<script\b[^>]*type="module"/gi) || []).length;
+  if (modules !== 1) {
+    console.error(`[FAIL] ${page.file}: expected 1 module script, found ${modules}`);
     failed = true;
   } else {
-    console.log(`[OK] ${page}: ${n} inline script block(s)`);
+    console.log(`[OK] ${page.file}: ${page.entry}`);
   }
 }
 
@@ -66,13 +65,13 @@ for (const [rel, varName] of dataFiles) {
         console.error(`[FAIL] ${rel}: missing blocks/facilities`);
         failed = true;
       } else {
-        console.log(`[OK] ${rel}: window.${varName} (${data.blocks.length} blocks, ${data.facilities.length} facilities)`);
+        console.log(`[OK] ${rel}: ${data.blocks.length} blocks, ${data.facilities.length} facilities`);
       }
     } else if (!Array.isArray(data.features)) {
       console.error(`[FAIL] ${rel}: missing features`);
       failed = true;
     } else {
-      console.log(`[OK] ${rel}: window.${varName} (${data.features.length} features)`);
+      console.log(`[OK] ${rel}: ${data.features.length} features`);
     }
   } catch (e) {
     console.error(`[FAIL] ${rel}: runtime parse error: ${e.message}`);
@@ -81,4 +80,4 @@ for (const [rel, varName] of dataFiles) {
 }
 
 if (failed) process.exit(1);
-console.log("[OK] HTML inline scripts and generated payloads are valid");
+console.log("[OK] page entries and generated payloads are valid");

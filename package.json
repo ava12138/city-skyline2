@@ -1,0 +1,27 @@
+{
+  "name": "xuantong-plan-workbench",
+  "private": true,
+  "version": "3.3.0",
+  "type": "module",
+  "description": "宣彤市地图工作台 — 三页本地规划工具",
+  "scripts": {
+    "dev": "vite",
+    "build": "python tools/validate.py && python tools/build.py && npm run build:web",
+    "typecheck": "tsc --noEmit",
+    "preview": "node tools/serve.mjs --open",
+    "start": "node tools/serve.mjs --open",
+    "verify:content": "python tools/validate.py && python tools/build.py --check",
+    "verify:web": "tsc --noEmit",
+    "verify": "npm run verify:content && npm run verify:web",
+    "build:web": "tsc --noEmit && vite build",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

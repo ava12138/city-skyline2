@@ -1,122 +1,206 @@
-# 宣彤市 · 《都市：天际线2》城市规划工作台
+# 宣彤市 · 地图工作台（工程说明）
 
-纯离线、单源数据驱动的三页规划工具：
+> 本文件只讲**工程实现**：前后端边界、API、构建、启动、CI。
+> 城市规划内容见 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md)；项目上下文与 agent 工作流见 [AGENTS.md](AGENTS.md)；agent 操作细节见 [docs/AGENT_WORKBENCH.md](docs/AGENT_WORKBENCH.md)；玩家速查见 [docs/XUANTONG_MASTERPLAN.md](docs/XUANTONG_MASTERPLAN.md)。
 
-- `index.html`：宏观发展策略（P1–P5、九大行政区、六大边界门户、生态红线、风向）
-- `traffic.html`：五级逐级降级路网、20 处立交、铁路/地铁/电车/公交、机场与航运
-- `zoning.html`：P1–P2 有机弧形街坊涂色与 26 座公共设施
-
-直接双击任一 HTML 即可使用，不需要启动服务器。
-
-## 唯一事实源
-
-**`content/*.json` 是唯一需要手改的内容源。**
+## 1. 架构：前后端分离
 
 ```text
-content/
-├─ strategy.json
-├─ traffic.json
-├─ zoning.json
-└─ lexicon.json      # 标准名 / 禁用旧称 / 道路后缀规则 / 设施标准名
+src/ (Vite + TypeScript) ── HTTP /api ──▶ tools/serve.mjs (只读 API + 静态服务)
+                                                │
+                                                ▼
+                                        content/*.json + manifest.json
+                                                ▲
+                                                │ 定稿 / 校验 / 备份
+                                        tools/plan.py (agent 写回)
+                                                │
+                                                ▼
+                                        data/*.js + renders/*
 ```
 
-以下文件全部是构建产物，**不要手改**：
+- **前端**：`src/`，Vite 多页（`index` / `traffic` / `zoning`），只通过 `/api` 取数，不直接 `import content/`。前端可以单独替换、美化，不影响规划数据。
+- **后端内容**：`content/*.json` 是唯一事实源；`tools/validate.py` 校验，`tools/build.py` 生成 `manifest.json` 与 `data/*.js`，`tools/plan.py` 负责 agent 写回，`scripts/render_maps.py` 出 PNG。
+- **后端 API**：`tools/serve.mjs`，零依赖 Node，只读，不写文件；同时服务 `dist/` 静态页。
+- **一键启动**：`start.bat` → `scripts/start.ps1` → `node tools/serve.mjs`。只起一个 Node 进程；Vite 仅在不构建过期时运行。
+- **开发**：`npm run dev` 启动 Vite dev server，`vite.config.ts` 内置同形状 `/api` 中间件，不需要额外后端进程。
 
-| 产物 | 生成方式 | 用途 |
+这不是“重后端”：没有数据库、没有 Web 框架、没有多用户。**定稿数据在 `content/`，展示在 `src/`，写回在 `tools/plan.py`。**
+
+### API
+
+| 方法 | 路径 | 说明 |
 | :--- | :--- | :--- |
-| `data/*.js` | `python tools/build.py` | 三页离线加载的 `window.CS2_*` 数据 |
-| `manifest.json` | `python tools/build.py` | contentHash / buildId / 版本 / 文件哈希 |
-| `renders/*.png` | `python scripts/render_maps.py` | 5 张 2K 对照图 |
-| `renders/*.json` | `python scripts/render_maps.py` | 每张图的来源、contentHash、buildId、PNG 哈希 |
-| `generated/` | 生成脚本 dry-run | 预览输出，已被 `.gitignore` 忽略 |
+| GET | `/api/health` | `{ ok, contentHash, buildId }` |
+| GET | `/api/state` | 一次返回 `manifest + map + strategy + traffic + zoning`，前端主入口 |
+| GET | `/api/manifest` | 构建清单 |
+| GET | `/api/map` | 地图来源/裁剪/哈希 |
+| GET | `/api/maps` | 当前活跃地图；多地图扩展预留 |
+| GET | `/api/content/:dataset` | `strategy` / `traffic` / `zoning` / `lexicon` |
 
-`python scripts/sync_data.py` 仍可用，但它只是 `tools/build.py` 的兼容包装。
+## 2. 一键启动
 
-## 常用命令
+```text
+双击 start.bat
+→ 检查 Node / 依赖
+→ dist/ 不存在或过期时执行 npm run build
+→ node tools/serve.mjs --open
+→ http://127.0.0.1:5755/
+```
+
+- 端口 5755 被占用自动顺延；`Ctrl+C` 停止。
+- 首次会执行一次 `npm install` 和 `npm run build`。
+- 日常运行不跑 watcher；资源占用就是一个 Node 静态/API 进程。
+- 开发前端：`npm run dev`（Vite + HMR，端口 5173）。
+
+## 3. 目录结构
+
+```text
+cs2-plan/
+├─ start.bat / scripts/start.ps1   # 一键启动
+├─ content/                        # 后端唯一事实源
+│  ├─ strategy.json / traffic.json / zoning.json
+│  ├─ lexicon.json                 # 命名/后缀/设施标准
+│  └─ map.json                     # mapId / 来源 / 裁剪 / 哈希
+├─ src/
+│  ├─ shared/                      # data(API) / camera / storage / dom / types
+│  └─ pages/                       # index / traffic / zoning 三个入口
+├─ index.html / traffic.html / zoning.html
+├─ tools/
+│  ├─ serve.mjs                    # 生产：只读 API + dist 静态服务
+│  ├─ plan.py                      # agent：status/get/propose/apply/rollback
+│  ├─ build.py                     # content -> data/*.js + manifest.json
+│  ├─ validate.py                  # 结构/命名/引用/水体/ECO/双山
+│  ├─ map_import.py                # 截图 -> 1600/3200 底图 + map.json
+│  ├─ smoke.mjs                    # 无头 Edge/Chrome 冒烟
+│  └─ check_html_js.cjs            # 页面入口 + 生成数据检查
+├─ scripts/
+│  ├─ verify.ps1 / build.ps1 / render.ps1
+│  ├─ render_maps.py               # PNG + sidecar
+│  ├─ generate_organic_traffic.py / generate_organic_zoning.py
+│  ├─ stitch_map.py / fetch_interchange_photos.py
+│  └─ sync_data.py                 # tools/build.py 兼容包装
+├─ data/                           # 生成的导出快照（页面不读）
+├─ dist/                           # Vite 构建产物（忽略）
+├─ assets/                         # 底图、立交照片、原始截图
+├─ renders/                        # 5 张 PNG + sidecar
+├─ manifest.json                   # contentHash / buildId / 文件哈希 / 计数
+├─ docs/
+│  ├─ XUANTONG_PLAN.md             # 规划宪章（地图具体内容）
+│  ├─ XUANTONG_MASTERPLAN.md       # 玩家实战手册
+│  └─ AGENT_WORKBENCH.md           # agent 操作手册
+├─ package.json / package-lock.json
+├─ tsconfig.json / vite.config.ts
+├─ requirements.txt
+└─ .github/workflows/verify.yml
+```
+
+## 4. 常用命令
 
 ```powershell
-# 校验 content/：结构、ID、阶段、命名、跨文件引用、水体/ECO/双山
-python tools/validate.py
+start.bat                         # 一键启动
+npm run dev                       # Vite 开发服务器（带 /api）
+npm run build                     # 校验 content + 生成 data/manifest + tsc + vite
+npm run build:web                 # 只做 tsc + vite（不碰 content）
+npm run typecheck                 # tsc --noEmit
+npm run smoke                     # 临时服务 + 无头浏览器三页冒烟
 
-# 从 content/ 生成 data/*.js 和 manifest.json
-python tools/build.py
+python tools/validate.py          # content 门禁
+python tools/build.py             # data/*.js + manifest.json
+python tools/build.py --check     # 生成物是否漂移
+python tools/plan.py status --json
+python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar
 
-# 只检查生成物是否与 content/ 同步（CI 用）
-python tools/build.py --check
-
-# 重绘 5 张 PNG 并刷新 manifest
-python scripts/render_maps.py
-python tools/build.py
-
-# 一键（PowerShell）
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1
 powershell -ExecutionPolicy Bypass -File scripts/render.ps1
 ```
 
-环境要求：Python 3.9+（Pillow / numpy / scipy / matplotlib），Node 20+（仅用于 HTML 内嵌脚本语法检查），渲染需要 Windows 的 Microsoft YaHei 字体。
+环境：Node 20.19+ 或 22.12+、Python 3.9+（Pillow/numpy/scipy/matplotlib）。渲染需要 Windows Microsoft YaHei 字体。
 
-## 日常修改流程
+## 5. 数据流与定稿
 
-1. 改 `content/*.json`（或同时改 `scripts/generate_organic_*.py`，保持源头一致）。
-2. 运行 `python tools/validate.py`，修到 0 error。
-3. 运行 `python tools/build.py`，生成 `data/*.js` 与 `manifest.json`。
-4. 如果改了坐标、名称或图例，运行 `python scripts/render_maps.py` 重绘 PNG。
-5. 运行 `scripts/verify.ps1`，确认生成物无漂移。
-6. `git add` / `git commit` / `git push`。
+1. 规划/agent 修改 `content/*.json`（agent 走 `plan.py propose → apply`）。
+2. `tools/validate.py` 校验结构、命名、跨文件引用、水体/ECO/双山。
+3. `tools/build.py` 生成 `data/*.js`（导出快照）与 `manifest.json`（contentHash/buildId/文件哈希）。
+4. `scripts/render_maps.py` 重绘 5 张 PNG + sidecar。
+5. `npm run build:web` 只构建前端；前端运行时从 `/api/state` 取最新定稿数据，不需要为数据变更重新打包。
 
-生成脚本默认只写 `generated/` 做预览；确认后再加 `--apply` 写回 `content/`：
+`data/*.js` 仍保留，用于导出/兼容/审计，但页面运行**不依赖**它。
+
+### 地图导入
 
 ```powershell
-python scripts/generate_organic_zoning.py            # 预览到 generated/
-python scripts/generate_organic_zoning.py --apply    # 写回 content/
-python tools/build.py
+python tools/plan.py map import --image "C:\path\to\map.png"
+python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop 120,80,1820,1780 --apply --build
 ```
 
-`generate_organic_zoning.py --apply` 会先对比当前 canonical 的块数与重叠情况；若预览与 `content/zoning.json` 不一致会拒绝写入，需人工 review 后用 `--force`。`generate_organic_traffic.py` 目前可逐字段复现 `content/traffic.json`。
+- 默认 dry-run 到 `.plan/map-previews/`；
+- `--apply` 写 `assets/map-master.jpg`、`assets/map-full-4k.jpg`、`content/map.json`；
+- `--build` 依次重建 data、PNG + sidecar、dist；
+- 源图归档到 `assets/maps/<timestamp>/source.*`，和 `content/map.json` 一起提交，否则校验会报 source missing；
+- 导入新图后，旧坐标必须重新规划。
 
-## Git 与回退
+## 6. 前端/后端边界
 
-- 当前分支：`main`，远程：`origin https://github.com/ava12138/city-skyline2.git`
-- 工程优化前的基线标签：`baseline-v3.3`
-- 本次工程化标签：`eng-pipeline-v1`（tag message 记录了 contentHash / buildId）
-- 回退单个改动：`git revert <commit>`
-- 回退到基线：`git checkout baseline-v3.3`（或基于该 tag 新建分支）
-- 每次发布建议打 tag，例如 `content-v3.4.0`；`manifest.json` 会记录 contentHash 与 buildId。
+前端**可以做**：
 
-`contentHash` 是内容的稳定身份，`buildId` 是其前 12 位。生成物不写时间戳或提交号，重复构建应得到同样的 `data/*.js` 与 `manifest.json`；Git 历史 + tag 负责记录“哪次提交对应哪版内容”。
+- 展示、筛选、图层开关、缩放/平移、点击详情、草稿微调；
+- 调 `/api/state`、`/api/manifest`、`/api/content/:dataset`。
 
-## CI
+前端**不要做**：
 
-`.github/workflows/verify.yml` 在 push / PR 时执行：
+- 直接 `import content/*.json`；
+- 直接写 `content/`、`manifest.json`、`data/*.js`；
+- 把整份数据塞进 `localStorage`。
+
+后端**负责**：
+
+- `content/` 的校验、构建、备份、写回、PNG 渲染；
+- 给前端提供只读 API；
+- 给 agent 提供 `plan.py` 的 propose/apply/rollback。
+
+这样前端可以单独美化/替换，规划数据定稿留在后端；不会因为改 UI 动到规划源。
+
+## 7. 多地图扩展
+
+**当前是单活跃地图**：`content/` 就是当前地图，`content/map.json` 用 `mapId` / `cityName` 标识。
+
+多地图是扩展功能，目前不实现。未来路径：
+
+```text
+content/maps.json                 # { active: "xuantong", maps: [...] }
+content/maps/<mapId>/map.json
+content/maps/<mapId>/strategy.json
+content/maps/<mapId>/traffic.json
+content/maps/<mapId>/zoning.json
+content/maps/<mapId>/lexicon.json
+```
+
+配套改动：`plan.py --map <id>`、API `/api/maps/:id/...`、前端地图选择器。正常玩法只沿一张城市地图推进，所以现在保持简单。
+
+## 8. 浏览器草稿
+
+- `cs2_ui_v2:<page>`：缩放、图层、阶段等 UI 偏好；
+- `cs2_draft_v2:<page>`：编辑草稿，带 `baseContentHash`；
+- 内容版本变化后旧草稿自动失效；
+- 正式内容只来自 `content/`，草稿通过“导出 JSON”提交。
+
+## 9. CI
+
+`.github/workflows/verify.yml`：
 
 1. `python tools/validate.py`
 2. `python tools/build.py --check`
 3. `node tools/check_html_js.cjs`
+4. `npm ci`
+5. `npm run build:web`
 
 CI 不渲染 PNG（Windows 字体依赖），渲染在本地 Windows 完成后再提交。
 
-## 目录结构
+## 10. Git 与回退
 
-```text
-cs2-plan/
-├─ content/              # 唯一事实源
-├─ data/                 # 生成的 *.js 离线数据
-├─ tools/
-│  ├─ build.py           # content -> data/*.js + manifest.json
-│  ├─ validate.py        # schema / 命名 / 引用 / 几何门禁
-│  └─ check_html_js.cjs  # 内嵌脚本语法检查
-├─ scripts/
-│  ├─ verify.ps1 / build.ps1 / render.ps1
-│  ├─ sync_data.py       # 兼容包装
-│  ├─ render_maps.py     # PNG 渲染 + sidecar
-│  ├─ generate_organic_traffic.py
-│  ├─ generate_organic_zoning.py
-│  ├─ stitch_map.py
-│  └─ fetch_interchange_photos.py
-├─ assets/               # 底图、立交照片、原始截图
-├─ renders/              # 5 张 PNG + 5 个 sidecar
-├─ manifest.json         # 构建清单
-├─ AGENTS.md             # 项目宪章与命名规范
-└─ 规划手册_MASTERPLAN.md
-```
+- `main`：`origin https://github.com/ava12138/city-skyline2.git`
+- 工程基线：`baseline-v3.3` / `eng-pipeline-v1`
+- 单次改动：`git revert <commit>`
+- 内容备份：`.plan/backups/`（`plan.py apply` 自动生成）
+- `contentHash` 是内容稳定身份，`buildId` 是其前 12 位；Git 历史 + tag 记录版本。

@@ -1,164 +1,128 @@
-# AGENTS.md — 《都市：天际线2》宣彤市城市规划项目宪章
+# AGENTS.md — 宣彤市项目上下文与 Agent 工作流
 
-本文件是本工作区（`c:\Users\lzx29\Pictures\cs2-plan`）的权威全局上下文。任何后续对话、Fork 子会话或脚本修改都必须严格遵守以下基准、命名规范、铁律与工程规范。
+> 本文件只放**项目级上下文、文档边界、前后端边界与 agent 操作规则**。
+> 不在这里堆城市规划细节；规划内容在 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md)。
+> 工程实现、API、构建与 CI 在 [README.md](README.md)。
+> Agent 详细操作在 [docs/AGENT_WORKBENCH.md](docs/AGENT_WORKBENCH.md)。
+> 玩家速查在 [docs/XUANTONG_MASTERPLAN.md](docs/XUANTONG_MASTERPLAN.md)。
 
----
+## 1. 文档地图（先读哪一份）
 
-## 1. 项目定位与当前进度状态
+| 你要做的事 | 先读 |
+| :--- | :--- |
+| 改城市布局、命名、道路分级、分区/生态规则 | **[docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md)**（规划宪章，强制） |
+| 改前端、后端 API、构建、CI、一键启动 | **[README.md](README.md)** |
+| 用 agent 读数据、导入地图、写 proposal、apply/rollback | **[docs/AGENT_WORKBENCH.md](docs/AGENT_WORKBENCH.md)** |
+| 给玩家看的阶段/区/路网速查 | **[docs/XUANTONG_MASTERPLAN.md](docs/XUANTONG_MASTERPLAN.md)** |
 
-本项目采用**“三模块专精分离 + content/ 单源 JSON 数据驱动 + 离线构建产物”**架构：
+**任何会话在修改 `content/*.json` 前，必须先读 `docs/XUANTONG_PLAN.md`。** 规划命名、坐标基准、九大区、六门户、六级道路后缀、纯数字地铁、公共机构名称都以该文件为准。
 
-| 模块 | HTML 入口 | 唯一源 (`content/`) | 当前状态 | 职责边界 |
-| :--- | :--- | :--- | :--- | :--- |
-| **① 宏观发展策略** | `index.html` | `strategy.json` → 生成 `data/strategy.js` | **v3.1 宣彤市定名版已定稿** | P1–P5 买地扩张顺序、9 大行政区 (`S1–S9`)、5 生态红线、6 自建边界门户 (`GW_*`)、风向避烟。 |
-| **② 路网与综合交通** | `traffic.html` | `traffic.json` → 生成 `data/traffic.js` | **v3.3 五级逐级降级·宣彤定名版已定稿** | 严守“高速不穿城”五级逐级降级分流（去除小巷）+ 全城 23 条支道 100% 闭环交汇大道 + 东湾↔镜湾三重直连 + 20处三色降级立交实景图谱 + 精准贴岸 Quay + 1–4号线与西津水道。 |
-| **③ 区域与公共设施** | `zoning.html` | `zoning.json` → 生成 `data/zoning.js` | **v3.0 有机弧形版已定稿** | P1–P2 街坊级 11 类有机弧形涂色（35 块）+ 26 座公共设施摆位（只读叠底 `traffic.js` & `strategy.js`）。 |
+## 2. 项目定位
 
----
+这是一个 **AI-native、基于地图的城市规划工作台**，面向《都市：天际线2》：
 
-## 2. 底图空间坐标系与地理物理常数（硬性基准）
+- 输入：一张游戏地图截图；
+- 后端：把地图落成 1600×1600 底图，规划阶段策略、路网与区域，定稿写入 `content/`；
+- 前端：Vite + TypeScript 三页工作台，通过只读 API 展示和微调；
+- Agent：用 `tools/plan.py` 读取、提案、写回、回滚，不直接手改数据。
 
-* **标准底图**：
-  * `assets/map-master.jpg`：`1600 × 1600`（所有 JSON 坐标与 HTML SVG `viewBox="0 0 1600 1600"` 的统一基准）。
-  * `assets/map-full-4k.jpg`：`3200 × 3200`（为 `1600×1600` 的 `2.0×` 倍率，供 `scripts/render_maps.py` 高清渲染）。
-  * `assets/wind-north-up.jpg`：已旋转 `180°` 校准的风向原始实测参考图。
-* **方向与比例尺**：严格 **上北下南、左西右东**（已按游戏时间 07:06 日出东方旋转 `180°` 校准）。可玩边界框为 `[82, 87, 1508, 1513]`，对应 `14.34 km × 14.34 km`（**`1 px ≈ 10.05 m`**，`100 px ≈ 1 km`）。
-* **实测主导风向**：**西南风（`SW → NE`，从左下吹向右上，约 `45°`，方向向量 `[+0.707, -0.707]`）**。
-* **关键自然地形掩膜与禁建区**：
-  * **水体像素判别参考**：`B > R + 8 and R < 45 and G < 76`（任何陆上分区与道路严禁入水）。
-  * **双山保护圆（P1 初始地块核心地标，严禁推平）**：西宣山 `(564, 738, r=26)`、东彤山 `(675, 803, r=28)`（合称“双山”）。
-  * **五大生态保护红线 (`ECO_*`)**：`ECO_N` 苍岭山脉、`ECO_S` 云屏山脉与风电脊、`ECO_SE_PK` 翠微峰森林核、`ECO_SE_WL` 白沙洲国家湿地、`ECO_W_PK` 望澜海岸峰林。
-  * **弱水动力禁排污区**：镜湾（`S4` 内湾）与宣湾（中央海湾）水体交换极弱，**严禁布置任何排污口或工业货运港**。
+目标不是通用 GIS，也不是多用户 SaaS。**不要为了“框架完整”引入不必要的前端规范、状态库或后端服务。**
 
----
-
-## 3. v3.1 上位宏观规划基准速查（`strategy.json`）
-
-* **九大行政区 (`S1–S9`)**：
-  * `S1` (P1): **彤湾区**（南岸双山湾起步老城）
-  * `S2` (P2): **宣中区**（南岸金融主CBD与西津门户走廊；西北北涧走廊为二期早期过渡工业，烟吹向无人北山出界）
-  * `S3` (P2): **东湾区**（东湾山海半岛，补齐 P1 东翼空白）
-  * `S4` (P3): **镜湾区**（南湾大学科创谷与南洋集装箱深水港）
-  * `S5` (P3): **晴澜区**（东南阳光海岸文旅新城，补齐白沙洲湿地东侧空白）
-  * `S6` (P4): **东峡区**（东峡东岸河口新都心盆地与东屿岛，跨狭窄东峡多桥缝合 P1 与 P4）
-  * `S7` (P4): **山阳区**（北岸向阳双子城：北环副CBD、月牙游艇湾、苍岭半山别墅）
-  * `S8` (P5): **西原区**（西南上风极：云翼国际空港 + 映心湖有机农林牧场）
-  * `S9` (P5): **东溟区**（东北下风极：双镜湖终极重化工、矿冶与东溟能源港，黑烟 `<1km` 出界）
-* **六大自建边界外部连接口 (`GW_*`)**：
-  * `GW_W` `[85, 780]` **西津门户**（西境城际高速与双轨铁路口）
-  * `GW_NW_SEA` `[202, 87]` **西津北航门**（北界西北峡湾外部海运口）
-  * `GW_SW` `[360, 1508]` **南洋航门**（南部外海国际远洋航道口）
-  * `GW_SE` `[1498, 1365]` **晴澜门户**（东南阳光海岸城际旅游门户）
-  * `GW_E` `[1498, 825]` **东峡门户**（东陆河口新都心城际高铁高速门户）
-  * `GW_NE` `[1498, 245]` **东溟货运门户**（东北下风重工专属重载铁路与货运高速口）
-
----
-
-## 4. 宣彤市全域命名统一规范（强制标准）
-
-> **【最高优先级·跨会话强制对齐铁律】**：本规范为全项目硬性红线。任何会话（含 Fork 出的交通 `traffic`、区域 `zoning` 等专精会话）在执行任何任务时，**必须首先巡检其负责的 `content/*.json`、`*.html`、`scripts/*.py` 及渲染图例**；若发现仍残留未按本章命名的通用旧称（如 `M1/M2/M3` 字母地铁名、“北岸副中心/东南角/东北重工”等非正式代称），**必须无条件同步升级为本章规定的“宣彤市”标准命名**，同时递增对应 HTML 的 `localStorage` `KEY` 版本号并重绘对应 PNG。严禁在任何新老产物中混用旧称！
-
-为确保全城规划、游戏内命名、JSON 数据与所有后续 Artifacts 保持统一，必须严格执行以下命名体系：
-
-### 4.1 城市名号与简称
-* **城市全称**：**宣彤市**
-* **双简称分工**：官方行政与交通编号简称 **“宣”**（如 `宣高速 S1`、`宣铁`、`宣渡`）；本土人文与水岸雅称 **“彤”**（如 `彤湾区`、`东彤山`）。
-
-### 4.2 自然山水“母名”基准
-* **水系**：中央主海湾 = **宣湾**；东侧狭长水道 = **东峡水道**（内段称**澄江**）；南侧大学城内峡湾 = **镜湾**；西北窄水道 = **西津水道**；西侧心形湖 = **映心湖**；东北双湖 = **双镜湖**；南部外海 = **南洋**；东北外海 = **东溟**。
-* **山岛**：P1 双山 = **西宣山** `(564,738)` & **东彤山** `(675,803)`（合称**双山**）；`ECO_N` = **苍岭山脉**；`ECO_S` = **云屏山脉**（中央山口 = **云屏隘口**）；`ECO_SE_PK` = **翠微峰**；`ECO_SE_WL` = **白沙洲国家湿地**；`ECO_W_PK` = **望澜峰林**；东峡北口海岛 = **东屿岛**。
-
-### 4.3 九大行政区下辖片区与地名词族
-* `S1` **彤湾区**：双山坊、老港湾、望霞里（风格：烟火古韵）
-* `S2` **宣中区**：中环金融城、西津门户、北涧走廊（风格：金融大气）
-* `S3` **东湾区**：东湾咀、松涛半山（风格：半岛松海）
-* `S4` **镜湾区**：学府谷、杏林园、南洋港区（风格：文雅书香）
-* `S5` **晴澜区**：晴澜湾度假区、白沙洲（风格：海岸风物）
-* `S6` **东峡区**：河口新都、东屿岛、东门枢轴（风格：新都河口）
-* `S7` **山阳区**：北环会展城、月牙游艇湾、苍岭半山（风格：晴海山景）
-* `S8` **西原区**：云翼空港城、映心湖农庄（风格：平畴空港）
-* `S9` **东溟区**：双镜湖重工园、东溟能源港（风格：工业精工）
-
-### 4.4 六级道路“看后缀知等级”锁定规则
-| 道路级别 | 专属后缀（通名） | 命名规则与标准实例 |
-| :--- | :--- | :--- |
-| **① 高速公路** | `宣高速 S1–S5` / `XX高速` | `S1 宣西高速`、`S2 西津疏港高速`、`S3 晴澜高速`、`S4 东峡高速`、`S5 东溟货运高速` |
-| **② 城市快速路** | `XX快速路` / `XX绕道` | `南岸山前快速路`、`中环地下快速路`、`东湾快速路`、`云屏穿山快速路`、`山阳北环快速路`、`空港快速路` |
-| **③ 主干道** | **`XX大道`** *(全城仅主干道可用)* | `宣彤大道`、`晴湾大道`、`学府大道`、`东峡大道` |
-| **④ 支道/次干道** | `XX路` / `XX山道` / `XX环路` | 普通支道称 `XX路`（`老港滨海路`、`月牙湾路`）；半山盘山S弯专称 **`山道`**（`苍岭山道`）；货站单向环专称 **`环路`**（`西津集疏环路`） |
-| **⑤ 普通道路** | `XX街`（顺岸）/ `XX坊路`（纵向） | 按所在区词族命名：彤湾（`朝晖街`、`渔歌街`、`双山坊路`）、宣中（`汇金街`、`经纬街`、`海晏街`）、镜湾（`博学街`、`知行街`、`格物街`）、晴澜（`听涛街`、`白沙街`、`珊瑚街`） |
-| **⑥ 小巷** | `XX里` / `XX弄` / `XX后巷` | 住宅窄巷称 `望霞一里`；商业写字楼背后垃圾清运道统一称 **`XX后巷`**（如 `汇金北后巷`） |
-
-### 4.5 桥隧、综合交通（纯数字地铁）与公共机构规范
-* **桥隧与立交**：跨海/江桥用 `西津大桥`、`东峡大桥`、`白沙洲大桥`、`东屿大桥`；隧道用 `宣湾海底隧道`、`云屏山隧道`；互通立交统一称 `XX立交`（如 `双山西立交`、`西津立交`、`东溟立交`）。
-* **地铁线网（强制纯数字，不加字母前缀）**：**`1号线（宣湾环线）`**、**`2号线（南北科创线）`**、**`3号线（东西空港线）`**、**`4号线（东峡晴澜线）`**；站名直取地标，不加“地铁站”后缀（如 `宣彤站`、`双山公园`、`月牙湾`）。
-* **国铁与快铁**：客站为 `宣彤站`（主CBD总站）、`宣彤东站`、`宣彤西站`、`宣彤南站`、`宣彤机场站`；货站为 `宣彤西货运总站`、`东溟重载编组站`、`南洋港铁联运站`；市域快铁为 `宣铁 S1 线`、`宣铁 S2 线`。
-* **电车、公交与轮渡**：有轨电车为 `电车 T1–T5 线`；水上巴士为 `宣渡 F1–F3 线`；公交分段 `BRT 1–9路`（快速公交）、`101–199路`（南岸）、`201–299路`（镜湾/西原）、`301–399路`（山阳/东峡）、**`微1–微20路`**（半山与社区地铁接驳小巴）。
-* **海空港与公共机构**：`宣彤云翼国际机场`；`宣彤港·南洋集装箱港区`、`宣彤港·西津轻货港区`、`宣彤港·东溟能源港区`、`宣彤国际邮轮母港`；`宣彤市政厅`、`宣彤大学 / 宣彤理工大学 / 宣彤医科大学`、`宣彤一中`、`区名+第X小学`（如 `彤湾第一小学`）、`宣彤市中心医院`、`双山电信塔`。
-* **代码双轨原则**：JSON 内部的程序索引键 `id`（如 `S1`、`GW_W`、`TR_M1`）保持英文技术短码不变以防跨文件引用断链；所有用户可见的 `name`、`shortName`、图例与文档统一使用 **宣彤市标准中文命名**。
-
----
-
-## 5. 四大规划与设计铁律（最高优先级）
-
-1. **100% 抛弃原图默认道路与旧桥**：玩家会在开局拆光原图所有默认道路、高速断头与跨海小桥，利用《天际线2》拉路到地图边缘自动生成外部连接的机制，统一对接 `GW_*` 六大自建门户。
-2. **严禁纯格子城（Zero Orthogonal Grid）**：必须顺应海岸线弧度、河谷走势与山地等高线生成**有机路网与自然街坊**（弧形滨海大道、山谷鱼骨/放射线、半山等高线 S 弯道），禁止矩形横平竖直豆腐块网格。
-3. **五阶段增量生长、避免大拆大改**：路网核心骨架必须从 P1 到 P5 一以贯之（P1 铺低级路并两侧留空地/先画小转盘，P2–P5 原地升级拓宽与改立交，不拆前期主干结构）；综合交通必须覆盖 **道路（6级）+ 铁路（国铁/货铁立体疏解 + 数字地铁/电车/公交BRT与场站预留）+ 航路 + 水路**。
-4. **专业内核 + 普通玩家易懂的大白话**：所有面板文案、Tooltip、图例与手册严禁堆砌晦涩学术黑话，必须直接翻译成玩家一看就懂的大白话与《天际线2》游戏内对应建筑/道路菜单名称。
-
----
-
-## 6. 目录结构与工程开发规范
+## 3. 前后端边界
 
 ```text
-cs2-plan/
-├── AGENTS.md                  # 本文件（全局上下文、宣彤市命名标准与规范）
-├── README.md                  # 工程说明与常用命令
-├── 规划手册_MASTERPLAN.md      # 玩家实战总册
-├── index.html / traffic.html / zoning.html
-├── content/                   # 唯一事实源（人只改这里）
-│   ├── strategy.json
-│   ├── traffic.json
-│   ├── zoning.json
-│   └── lexicon.json           # 标准名 / 禁用旧称 / 道路后缀 / 设施标准名
-├── data/                      # 生成产物：*.js 离线数据（不要手改）
-├── tools/
-│   ├── build.py               # content -> data/*.js + manifest.json
-│   ├── validate.py            # 结构 / 命名 / 跨文件引用 / 水体与地形门禁
-│   └── check_html_js.cjs      # 三页内嵌脚本语法检查
-├── scripts/
-│   ├── verify.ps1 / build.ps1 / render.ps1
-│   ├── stitch_map.py          # 原始截图拼图脚本
-│   ├── generate_organic_traffic.py  # v3.3 有机顺势路网、五级降级与立交图谱生成脚本
-│   ├── fetch_interchange_photos.py  # 6大立交现实航拍图离线下载脚本
-│   ├── generate_organic_zoning.py   # v3.0 有机弧形街坊涂色与公共设施生成脚本
-│   ├── sync_data.py           # tools/build.py 的兼容包装
-│   └── render_maps.py         # content -> renders/*.png + sidecar
-├── assets/
-│   ├── map-master.jpg         # 1600×1600 标准底图
-│   ├── map-full-4k.jpg        # 3200×3200 渲染母图
-│   ├── wind-north-up.jpg      # 西南风向实测图
-│   ├── interchanges/          # 6大现代立交现实航拍实景图
-│   └── raw_tiles/             # 7张原始高空游戏截图归档
-├── renders/                   # 5张 2K PNG + 5个 sidecar（来源/哈希）
-├── manifest.json              # contentHash / buildId / 文件哈希 / 计数
-├── requirements.txt
-└── .github/workflows/verify.yml
+src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API + 静态服务)
+                                      │
+                                      ▼
+                              content/*.json + manifest.json
+                                      ▲
+                                      │ 定稿/备份/校验
+                              tools/plan.py (agent 写回)
+                                      │
+                                      ▼
+                              data/*.js + renders/*
 ```
 
-### 工程规范：
-1. **唯一事实源**：只改 `content/*.json`；`data/*.js`、`manifest.json`、`renders/*` 全部是产物。生成脚本默认写 `generated/`，加 `--apply` 才写回 `content/`，避免误覆盖。
-2. **构建与校验**：`python tools/build.py` 生成离线数据与清单；`python tools/validate.py` 必须 0 error；`scripts/verify.ps1` 检查生成物是否漂移。
-3. **`localStorage` 缓存版本号递增**：当大幅更新默认规划数据时，必须递增对应 HTML 内 `const KEY = "..."` 的版本号（如 `cs2_strategy_v3_1_1_xuantong`），避免浏览器旧缓存覆盖新数据。
-4. **PIL 中文字体字符兼容**：`scripts/render_maps.py` 使用 Windows `msyhbd.ttc` / `msyh.ttc`，**严禁在渲染图文字或图例中使用彩色 Emoji（如 `🌬️`）或双向箭头 `↔`**（会渲染成方框 `▯`），统一使用纯中文标签与 `→` / `—`。
+- **后端内容**：`content/*.json` 是唯一事实源；`tools/validate.py`、`tools/build.py`、`tools/plan.py`、`tools/render_maps.py` 负责校验、定稿、写回与出图。
+- **后端 API**：`tools/serve.mjs` 提供 `/api/state`、`/api/manifest`、`/api/map`、`/api/content/:dataset`；只读，不写文件。
+- **前端**：`src/` 只通过 `/api` 取数，**不直接 import `content/`**；前端可替换/美化而不动规划数据。
+- **一键启动**：`start.bat` 启动 `tools/serve.mjs`，同时提供 API 与 `dist/` 静态页；只起一个 Node 进程。
+- **开发**：`npm run dev` 使用 Vite dev server，`vite.config.ts` 内置同形状 `/api` 中间件。
 
----
+## 4. 单一事实源与生成物
 
-## 7. 质量验证清单（Definition of Done）
+- **只改**：`content/strategy.json`、`traffic.json`、`zoning.json`、`lexicon.json`、`map.json`。
+- **生成物（不要手改）**：`data/*.js`、`manifest.json`、`renders/*`、`dist/*`。
+- **地图**：`content/map.json` 记录来源、裁剪/旋转、master/full4k 哈希与 `mapId`；导入新图后旧坐标必须重规划。
+- **草稿**：浏览器只存 `cs2_ui_v2:*` 与 `cs2_draft_v2:*`；草稿带 `baseContentHash`，内容变化后旧草稿自动失效。不要把整份数据塞进 `localStorage`。
 
-每次修改数据、渲染脚本或 HTML 后必须完成：
-1. **内容门禁**：运行 `python tools/validate.py`，确认结构、命名、跨文件引用、水体/ECO/双山校验全部 0 error。
-2. **构建同步**：运行 `python tools/build.py`；确认 `python tools/build.py --check` 通过，`data/*.js` 与 `manifest.json` 无漂移。
-3. **渲染图目视核验**：运行 `python scripts/render_maps.py`（退出码 `0`）后，**必须用 `read_file` 查看输出的 PNG**，确认无文字截断、无标签互压、无乱码方框、道路顺应地形。
-4. **JS 语法校验**：运行 `node tools/check_html_js.cjs`，确保三页内嵌脚本与 `data/*.js` 零报错。
-5. **宣彤市命名合规核验**：确认所有用户可见的区名、六级路名后缀、纯数字地铁名（1/2/3/4号线）、站点枢纽与公共机构名称 100% 符合第 4 章强制规范，零旧称残留。
+## 5. Agent 工作流
+
+```powershell
+# 1. 读现状
+python tools/plan.py status --json
+python tools/plan.py get --dataset traffic --id IC_WEST_TURB --json
+
+# 2. 导入地图（先 dry-run 看 .plan/map-previews/，再 apply）
+python tools/plan.py map import --image "C:\path\to\map.png"
+python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop 120,80,1820,1780 --apply --build
+
+# 3. 写 proposal -> 沙箱校验 -> 看 diff
+python tools/plan.py propose --file proposal.json
+
+# 4. 应用（自动备份/校验/重建；失败自动回退）
+python tools/plan.py apply --proposal 20261207-01
+
+# 5. 回退
+python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
+```
+
+硬规则：
+
+1. **禁止直接手改 `content/*.json`**；必须走 `propose` → `apply`。
+2. 禁止手改 `data/*.js`、`manifest.json`、`renders/*`、`dist/*`。
+3. `apply` 前必须看过 `.plan/proposals/<id>/diff.md`。
+4. 改完跑 `npm run verify`；有浏览器时再跑 `npm run smoke`。
+5. 提交前 `git diff -- content/` 必须与预期一致；提交/发布打 tag。
+
+## 6. 内容模型与多地图决策
+
+**当前选择：单活跃地图。**
+
+- `content/` 就是当前地图的数据；`content/map.json` 里的 `mapId` / `cityName` / `planDoc` 标识它。
+- 原因是：正常玩法只沿一张城市地图推进，多地图是扩展功能，不值得提前引入目录/迁移/选择器复杂度。
+- 未来扩展路径（已定，不现在实现）：
+  ```text
+  content/maps.json                 # { active: "xuantong", maps: [...] }
+  content/maps/<mapId>/map.json
+  content/maps/<mapId>/strategy.json
+  content/maps/<mapId>/traffic.json
+  content/maps/<mapId>/zoning.json
+  content/maps/<mapId>/lexicon.json
+  ```
+  - `plan.py` 增加 `--map <id>`；
+  - API 增加 `/api/maps/:id/...`；
+  - 前端增加地图选择器。
+- 在真正做第二张地图前，保持 `content/` 单活跃地图，避免无收益的抽象。
+
+## 7. 工程红线（Definition of Done）
+
+每次改动后必须：
+
+1. `python tools/validate.py`：结构、命名、跨文件引用、水体/ECO/双山 0 error。
+2. `python tools/build.py` + `python tools/build.py --check`：`data/*.js`、`manifest.json` 无漂移。
+3. `node tools/check_html_js.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、TS、Vite 零报错。
+4. 有 Edge/Chrome 时 `npm run smoke`：三页渲染、地图/立交图加载、阶段切换、缩放交互通过。
+5. 改了坐标/名称/图例：`python scripts/render_maps.py` 重绘并用 `read_file` 查看 PNG。
+6. 规划命名 100% 符合 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md) 第 3 章；零旧称残留。
+
+## 8. 快速命令
+
+```powershell
+start.bat                         # 一键启动：构建过期则重建，然后起 API + 静态服务
+python tools/plan.py status --json
+npm run verify                    # content 校验 + 生成物漂移 + TypeScript
+npm run smoke                     # 无头浏览器冒烟
+python tools/build.py             # 生成 data/*.js + manifest
+python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar
+```

@@ -2,12 +2,8 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
-    Write-Host "==> content validation"
-    python tools/validate.py
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-    Write-Host "==> build data payloads and manifest"
-    python tools/build.py
+    Write-Host "==> full build: content + manifest + TypeScript + Vite"
+    npm run build
     exit $LASTEXITCODE
 }
 finally {
