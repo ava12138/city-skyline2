@@ -101,7 +101,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(process.cwd(), "index.html"),
-        city: resolve(process.cwd(), "city.html"),
         traffic: resolve(process.cwd(), "traffic.html"),
         zoning: resolve(process.cwd(), "zoning.html"),
       },
