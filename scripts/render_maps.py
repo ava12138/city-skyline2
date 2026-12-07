@@ -9,6 +9,7 @@ from PIL.PngImagePlugin import PngInfo
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
 from district_geometry import polygon_rings
+import content_store
 
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
 RENDERS_DIR = os.path.join(BASE_DIR, "renders")
@@ -309,8 +310,7 @@ def main():
         strategy = json.load(f)
     with open(os.path.join(CONTENT_DIR, "traffic.json"), encoding="utf-8") as f:
         traffic = json.load(f)
-    with open(os.path.join(CONTENT_DIR, "zoning.json"), encoding="utf-8") as f:
-        zoning = json.load(f)
+    zoning = content_store.load_dataset(CONTENT_DIR, "zoning")
 
     im_4k = Image.open(os.path.join(BASE_DIR, "assets", "map-full-4k.jpg"))
     sub_map = {s["id"]: s for s in traffic["subTypes"]}

@@ -20,7 +20,7 @@ import type { StrategyData } from "../../shared/types";
 initShell();
 initLayout();
 
-const workbench = await loadWorkbenchState(["strategy", "traffic", "zoning"]).catch((error) => {
+const workbench = await loadWorkbenchState(["strategy", "summary"]).catch((error) => {
   showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
   throw error;
 });
@@ -285,17 +285,17 @@ function renderTips() {
 function renderPhaseKpi() {
   const box = document.getElementById("phase-kpi");
   if (!box) return;
+  const summary = workbench.summary;
+  if (!summary) return;
   const phase = state.phase;
-  const roads = workbench.traffic.features.filter((f) => f.category === "road");
-  const blocks = workbench.zoning.blocks;
-  const facilities = workbench.zoning.facilities;
-  const alive = (item: any) => !item.retirePhase || item.retirePhase > phase;
-  const roadTotal = phase === 0 ? roads.length : roads.filter((f) => f.phase <= phase).length;
-  const blockTotal = phase === 0 ? blocks.length : blocks.filter((b) => b.phase <= phase && alive(b)).length;
-  const facTotal = phase === 0 ? facilities.length : facilities.filter((f) => f.phase <= phase).length;
-  const roadNew = phase === 0 ? roads.length : roads.filter((f) => f.phase === phase).length;
-  const blockNew = phase === 0 ? blocks.length : blocks.filter((b) => b.phase === phase && alive(b)).length;
-  const facNew = phase === 0 ? facilities.length : facilities.filter((f) => f.phase === phase).length;
+  const row = summary.phases.find((item) => item.phase === phase);
+  if (!row) return;
+  const roadTotal = row.roads.total;
+  const blockTotal = row.blocks.total;
+  const facTotal = row.facilities.total;
+  const roadNew = row.roads.new;
+  const blockNew = row.blocks.new;
+  const facNew = row.facilities.new;
   const cells = [
     ["道路", roadTotal, roadNew],
     ["街区", blockTotal, blockNew],
@@ -317,13 +317,15 @@ function renderPhaseKpi() {
 function renderPhaseTimeline() {
   const box = document.getElementById("phase-timeline");
   if (!box) return;
-  const roads = workbench.traffic.features.filter((f) => f.category === "road");
-  const rows = [1, 2, 3, 4, 5].map((p) => {
-    const added = roads.filter((f) => f.phase === p).length;
-    const retired = roads.filter((f) => f.retirePhase === p).length;
-    const retained = roads.filter((f) => f.phase < p && (!f.retirePhase || f.retirePhase > p)).length;
-    return { p, added, retired, retained, total: added + retired + retained };
-  });
+  const summary = workbench.summary;
+  if (!summary) return;
+  const rows = summary.timeline.map((row) => ({
+    p: row.phase,
+    added: row.added,
+    retired: row.retired,
+    retained: row.retained,
+    total: row.total,
+  }));
   const max = Math.max(1, ...rows.map((r) => r.total));
   box.innerHTML =
     `<div class="phase-timeline-title">道路阶段流 · 新增 / 保留 / 退役</div>` +

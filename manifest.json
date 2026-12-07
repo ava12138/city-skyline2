@@ -27,8 +27,11 @@
   "files": {
     "content/strategy.json": "82c57d0186562f903f256c0f17f519dad79840b7a5a3da6d327c34c6f8927739",
     "content/traffic.json": "355b1f118448a3d11735674a86de1ee1eaac2585ed6d29bba4fbbe94879d442e",
-    "content/zoning.json": "95d700e67d07669c9e3fd3b337085b4a6d2a74215a4a1f8c5acacbf0bd9e645e",
+    "content/zoning.json": "c776b8f86edf98caebc8c3cde3f8e14d385d05f99b9bc7ab2e23d700438ceb6f",
+    "data/summary.json": "33664de9a9971dba36575b49157935c7edf5d45aef2adc4a396b94cc19d1b137",
     "content/lexicon.json": "03baeefcb3325de05f299940c1ada4cf648a92f5e90686ae5882075e69a6a541",
+    "content/zoning.blocks.json": "5a4656fab1afd40f393fa7b69f079845ef53f488b8bd2e85e17dec2bb35170b2",
+    "content/zoning.facilities.json": "7b8a0dfd94563e7ae2862e47a6b15121f6d4dc822259a93f4fbb890dc5e2d008",
     "content/map.json": "5fa26790ff89cfdca00613a17ec72a1a28c2669c24a2d4ee104626219d465164",
     "assets/map-master.jpg": "c4e84a8cb7ab4ee022b3d8ea1aa45540dfb55f175d301d4d1fb96a701c7d06e5",
     "assets/map-full-4k.jpg": "37b76584b4c60817cc7ea20a359687720b4e0a05804cc5b7e714379673147b60",

@@ -1,4 +1,4 @@
-import type { StrategyData, TrafficData, ZoningData } from "./types";
+import type { StrategyData, SummaryData, TrafficData, ZoningData } from "./types";
 
 export interface WorkbenchState {
   manifest: any;
@@ -6,11 +6,12 @@ export interface WorkbenchState {
   strategy: StrategyData;
   traffic: TrafficData;
   zoning: ZoningData;
+  summary?: SummaryData;
 }
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
 
-export type WorkbenchDataset = "manifest" | "map" | "strategy" | "traffic" | "zoning";
+export type WorkbenchDataset = "manifest" | "map" | "strategy" | "traffic" | "zoning" | "summary";
 
 /**
  * The frontend is a display/client layer.  It never imports content directly;

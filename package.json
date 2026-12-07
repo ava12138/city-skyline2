@@ -6,7 +6,8 @@
   "description": "宣彤市地图工作台 — 三页本地规划工具",
   "scripts": {
     "dev": "vite",
-    "build": "python tools/validate.py && python tools/build.py && npm run build:web",
+    "build": "python tools/validate.py && python tools/build.py --no-data && npm run build:web",
+    "build:data": "python tools/validate.py && python tools/build.py",
     "typecheck": "tsc --noEmit",
     "preview": "node tools/serve.mjs --open",
     "start": "node tools/serve.mjs --open",

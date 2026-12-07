@@ -23,6 +23,18 @@ class MemoryStorage {
   clear() { this.map.clear(); }
 }
 
+function readContent(name) {
+  const root = path.join(__dirname, "..", "content");
+  const value = JSON.parse(fs.readFileSync(path.join(root, name + ".json"), "utf8"));
+  if (name === "zoning") {
+    for (const collection of ["blocks", "facilities"]) {
+      const shard = path.join(root, `zoning.${collection}.json`);
+      if (fs.existsSync(shard)) value[collection] = JSON.parse(fs.readFileSync(shard, "utf8"));
+    }
+  }
+  return value;
+}
+
 const checks = [];
 function check(name, fn) {
   try {
@@ -146,7 +158,7 @@ check("import: current traffic content passes", () => {
   assert(result.ok, result.errors.join("; "));
 });
 check("import: current zoning content passes", () => {
-  const data = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "content", "zoning.json"), "utf8"));
+  const data = readContent("zoning");
   const result = validate.validateZoningImport(data, data);
   assert(result.ok, result.errors.join("; "));
 });

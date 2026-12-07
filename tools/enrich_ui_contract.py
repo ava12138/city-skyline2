@@ -12,6 +12,8 @@ import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
+sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
+import content_store
 
 TRAFFIC_PHASES = {
     1: ("彤湾", "西津接线"),
@@ -89,17 +91,11 @@ SHORE_STYLES = {
 
 
 def load(name):
-    with open(os.path.join(CONTENT_DIR, name + ".json"), "r", encoding="utf-8") as f:
-        return json.load(f)
+    return content_store.load_dataset(CONTENT_DIR, name)
 
 
 def save(name, value):
-    path = os.path.join(CONTENT_DIR, name + ".json")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(value, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-    os.replace(tmp, path)
+    content_store.save_dataset(CONTENT_DIR, name, value)
 
 
 def setif(obj, key, value):

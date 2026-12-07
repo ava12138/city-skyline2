@@ -13,11 +13,14 @@ import json
 import os
 import sys
 
+import content_store
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RENDERS_DIR = os.path.join(BASE_DIR, "renders")
 MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.json")
+SUMMARY_PATH = os.path.join(DATA_DIR, "summary.json")
 MAP_META_PATH = os.path.join(CONTENT_DIR, "map.json")
 MAP_MASTER = os.path.join(BASE_DIR, "assets", "map-master.jpg")
 MAP_FULL4K = os.path.join(BASE_DIR, "assets", "map-full-4k.jpg")
@@ -35,12 +38,7 @@ def fail(msg):
 
 
 def load_content():
-    datasets = {}
-    for name, _ in DATASETS:
-        path = os.path.join(CONTENT_DIR, name + ".json")
-        with open(path, "r", encoding="utf-8") as f:
-            datasets[name] = json.load(f)
-    return datasets
+    return content_store.load_content(CONTENT_DIR)
 
 
 def canonical_bytes(value):
@@ -106,9 +104,15 @@ def collect_files(datasets):
     for name, _ in DATASETS:
         p = os.path.join(CONTENT_DIR, name + ".json")
         files[rel(p)] = sha256_file(p)
+    if os.path.exists(SUMMARY_PATH):
+        files[rel(SUMMARY_PATH)] = sha256_file(SUMMARY_PATH)
     lexicon = os.path.join(CONTENT_DIR, "lexicon.json")
     if os.path.exists(lexicon):
         files[rel(lexicon)] = sha256_file(lexicon)
+    for collection in content_store.ZONING_COLLECTIONS:
+        shard = content_store.zoning_shard_path(CONTENT_DIR, collection)
+        if os.path.exists(shard):
+            files[rel(shard)] = sha256_file(shard)
     map_meta = os.path.join(CONTENT_DIR, "map.json")
     if os.path.exists(map_meta):
         files[rel(map_meta)] = sha256_file(map_meta)
@@ -125,6 +129,63 @@ def collect_files(datasets):
                 p = os.path.join(RENDERS_DIR, fn)
                 files[rel(p)] = sha256_file(p)
     return files
+
+
+def summary_payload(datasets):
+    traffic = datasets["traffic"]
+    zoning = datasets["zoning"]
+    roads = [f for f in traffic["features"] if f.get("category") == "road"]
+    blocks = zoning["blocks"]
+    facilities = zoning["facilities"]
+
+    def alive(item, phase):
+        return not item.get("retirePhase") or item["retirePhase"] > phase
+
+    phases = []
+    for phase in range(0, 6):
+        if phase == 0:
+            road_total = len(roads)
+            block_total = len(blocks)
+            fac_total = len(facilities)
+            road_new = len(roads)
+            block_new = len(blocks)
+            fac_new = len(facilities)
+        else:
+            road_total = sum(1 for f in roads if f.get("phase", 0) <= phase)
+            block_total = sum(1 for b in blocks if b.get("phase", 0) <= phase and alive(b, phase))
+            fac_total = sum(1 for f in facilities if f.get("phase", 0) <= phase)
+            road_new = sum(1 for f in roads if f.get("phase") == phase)
+            block_new = sum(1 for b in blocks if b.get("phase") == phase and alive(b, phase))
+            fac_new = sum(1 for f in facilities if f.get("phase") == phase)
+        phases.append({
+            "phase": phase,
+            "roads": {"total": road_total, "new": road_new},
+            "blocks": {"total": block_total, "new": block_new},
+            "facilities": {"total": fac_total, "new": fac_new},
+        })
+
+    timeline = []
+    for phase in range(1, 6):
+        added = sum(1 for f in roads if f.get("phase") == phase)
+        retired = sum(1 for f in roads if f.get("retirePhase") == phase)
+        retained = sum(
+            1 for f in roads
+            if f.get("phase", 0) < phase
+            and (not f.get("retirePhase") or f["retirePhase"] > phase)
+        )
+        timeline.append({
+            "phase": phase,
+            "added": added,
+            "retained": retained,
+            "retired": retired,
+            "total": added + retained + retired,
+        })
+
+    return {"schemaVersion": 1, "phases": phases, "timeline": timeline}
+
+
+def summary_text(datasets):
+    return json.dumps(summary_payload(datasets), ensure_ascii=False, indent=2) + "\n"
 
 
 def make_manifest(datasets):
@@ -173,11 +234,10 @@ def check_manifest(expected):
 
 def main():
     check = "--check" in sys.argv[1:]
-    if check and len(sys.argv) > 2:
-        print("Usage: python tools/build.py [--check]")
-        return 2
-    if not check and len(sys.argv) > 1:
-        print("Usage: python tools/build.py [--check]")
+    no_data = "--no-data" in sys.argv[1:]
+    unknown = [a for a in sys.argv[1:] if a not in ("--check", "--no-data")]
+    if unknown or (check and no_data):
+        print("Usage: python tools/build.py [--check | --no-data]")
         return 2
 
     datasets = load_content()
@@ -196,11 +256,27 @@ def main():
             if actual != expected:
                 fail("generated file is stale: " + rel(target))
                 ok = False
-        else:
+        elif not no_data:
             os.makedirs(DATA_DIR, exist_ok=True)
             with open(target, "w", encoding="utf-8", newline="\n") as f:
                 f.write(expected)
             print("[OK] wrote " + rel(target))
+
+    expected_summary = summary_text(datasets)
+    if check:
+        if not os.path.exists(SUMMARY_PATH):
+            fail("missing generated file: " + rel(SUMMARY_PATH))
+            ok = False
+        else:
+            with open(SUMMARY_PATH, "r", encoding="utf-8") as f:
+                if f.read() != expected_summary:
+                    fail("generated file is stale: " + rel(SUMMARY_PATH))
+                    ok = False
+    else:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(SUMMARY_PATH, "w", encoding="utf-8", newline="\n") as f:
+            f.write(expected_summary)
+        print("[OK] wrote " + rel(SUMMARY_PATH))
 
     manifest = make_manifest(datasets)
 

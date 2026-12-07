@@ -31,6 +31,16 @@ function findBrowser() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+function readZoning() {
+  const root = join(process.cwd(), "content");
+  const zoning = JSON.parse(readFileSync(join(root, "zoning.json"), "utf8"));
+  for (const collection of ["blocks", "facilities"]) {
+    const shard = join(root, `zoning.${collection}.json`);
+    if (existsSync(shard)) zoning[collection] = JSON.parse(readFileSync(shard, "utf8"));
+  }
+  return zoning;
+}
+
 async function waitForFile(dir, prefix, timeoutMs = 12000) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -175,7 +185,7 @@ async function main() {
     const manifest = JSON.parse(readFileSync(join(process.cwd(), "manifest.json"), "utf8"));
     const expectedTrafficCount = String(manifest.counts?.trafficFeatures ?? 470);
     const expectedFacilityCount = String(manifest.counts?.zoningFacilities ?? 145);
-    const zoning = JSON.parse(readFileSync(join(process.cwd(), "content", "zoning.json"), "utf8"));
+    const zoning = readZoning();
     const trafficData = JSON.parse(readFileSync(join(process.cwd(), "content", "traffic.json"), "utf8"));
     const zonePalette = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "zone-palette.json"), "utf8")).zones;
     const trafficPaletteFile = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "traffic-palette.json"), "utf8"));

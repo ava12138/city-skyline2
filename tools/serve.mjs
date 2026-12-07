@@ -22,6 +22,7 @@ const startPort = Number(portArg ? portArg.slice("--port=".length) : process.env
 const shouldOpen = args.includes("--open");
 
 const CONTENT_DIR = join(PROJECT_ROOT, "content");
+const DATA_DIR = join(PROJECT_ROOT, "data");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
 const DATASETS = new Set(["strategy", "traffic", "zoning", "lexicon"]);
 
@@ -69,20 +70,39 @@ function sendJson(res, value, status = 200) {
 }
 
 const stateCache = new Map();
-const STATE_FILES = ["manifest", "map", "strategy", "traffic", "zoning"];
+const STATE_FILES = ["manifest", "map", "strategy", "traffic", "zoning", "summary"];
 const CONTENT_FILE = {
   map: join(CONTENT_DIR, "map.json"),
   strategy: join(CONTENT_DIR, "strategy.json"),
   traffic: join(CONTENT_DIR, "traffic.json"),
   zoning: join(CONTENT_DIR, "zoning.json"),
+  summary: join(DATA_DIR, "summary.json"),
 };
+const ZONING_SHARDS = {
+  blocks: join(CONTENT_DIR, "zoning.blocks.json"),
+  facilities: join(CONTENT_DIR, "zoning.facilities.json"),
+};
+
+function readZoning() {
+  const zoning = readJson(CONTENT_FILE.zoning);
+  for (const [collection, path] of Object.entries(ZONING_SHARDS)) {
+    if (existsSync(path)) zoning[collection] = readJson(path);
+  }
+  return zoning;
+}
 
 function stateSignature(datasets) {
   return datasets
     .map((name) => {
-      const path = name === "manifest" ? MANIFEST_PATH : CONTENT_FILE[name];
-      const stat = statSync(path);
-      return `${name}:${stat.mtimeMs}:${stat.size}`;
+      const paths = name === "manifest"
+        ? [MANIFEST_PATH]
+        : name === "zoning"
+          ? [CONTENT_FILE.zoning, ...Object.values(ZONING_SHARDS).filter(existsSync)]
+          : [CONTENT_FILE[name]];
+      return name + ":" + paths.map((path) => {
+        const stat = statSync(path);
+        return `${stat.mtimeMs}:${stat.size}`;
+      }).join(",");
     })
     .join("|");
 }
@@ -93,7 +113,11 @@ function apiStateBody(datasets) {
   if (cached && cached.signature === signature) return cached;
   const value = {};
   for (const name of datasets) {
-    value[name] = name === "manifest" ? readJson(MANIFEST_PATH) : readJson(CONTENT_FILE[name]);
+    value[name] = name === "manifest"
+      ? readJson(MANIFEST_PATH)
+      : name === "zoning"
+        ? readZoning()
+        : readJson(CONTENT_FILE[name]);
   }
   const body = JSON.stringify(value);
   const entry = { signature, body, gzip: gzipSync(body) };
@@ -177,7 +201,7 @@ function handleApi(req, res, url, pathname) {
         sendJson(res, { error: "unknown dataset" }, 404);
         return;
       }
-      sendJson(res, readJson(join(CONTENT_DIR, dataset + ".json")));
+      sendJson(res, dataset === "zoning" ? readZoning() : readJson(join(CONTENT_DIR, dataset + ".json")));
       return;
     }
     sendJson(res, { error: "not found" }, 404);

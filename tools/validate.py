@@ -40,6 +40,8 @@ from transit_geometry import (
     poly_centroid,
 )
 
+import content_store
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.environ.get("PLAN_CONTENT_DIR", os.path.join(BASE_DIR, "content"))
 MAP_PATH = os.path.join(BASE_DIR, "assets", "map-master.jpg")
@@ -57,9 +59,7 @@ def warn(msg):
 
 
 def load(name):
-    path = os.path.join(CONTENT_DIR, name + ".json")
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return content_store.load_dataset(CONTENT_DIR, name)
 
 
 def is_num(value):

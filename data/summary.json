@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "phases": [
+    {
+      "phase": 0,
+      "roads": {
+        "total": 354,
+        "new": 354
+      },
+      "blocks": {
+        "total": 677,
+        "new": 677
+      },
+      "facilities": {
+        "total": 145,
+        "new": 145
+      }
+    },
+    {
+      "phase": 1,
+      "roads": {
+        "total": 25,
+        "new": 25
+      },
+      "blocks": {
+        "total": 20,
+        "new": 20
+      },
+      "facilities": {
+        "total": 14,
+        "new": 14
+      }
+    },
+    {
+      "phase": 2,
+      "roads": {
+        "total": 85,
+        "new": 60
+      },
+      "blocks": {
+        "total": 66,
+        "new": 47
+      },
+      "facilities": {
+        "total": 44,
+        "new": 30
+      }
+    },
+    {
+      "phase": 3,
+      "roads": {
+        "total": 174,
+        "new": 89
+      },
+      "blocks": {
+        "total": 227,
+        "new": 161
+      },
+      "facilities": {
+        "total": 86,
+        "new": 42
+      }
+    },
+    {
+      "phase": 4,
+      "roads": {
+        "total": 302,
+        "new": 128
+      },
+      "blocks": {
+        "total": 574,
+        "new": 358
+      },
+      "facilities": {
+        "total": 130,
+        "new": 44
+      }
+    },
+    {
+      "phase": 5,
+      "roads": {
+        "total": 354,
+        "new": 52
+      },
+      "blocks": {
+        "total": 665,
+        "new": 91
+      },
+      "facilities": {
+        "total": 145,
+        "new": 15
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "phase": 1,
+      "added": 25,
+      "retained": 0,
+      "retired": 0,
+      "total": 25
+    },
+    {
+      "phase": 2,
+      "added": 60,
+      "retained": 25,
+      "retired": 0,
+      "total": 85
+    },
+    {
+      "phase": 3,
+      "added": 89,
+      "retained": 85,
+      "retired": 0,
+      "total": 174
+    },
+    {
+      "phase": 4,
+      "added": 128,
+      "retained": 174,
+      "retired": 0,
+      "total": 302
+    },
+    {
+      "phase": 5,
+      "added": 52,
+      "retained": 302,
+      "retired": 0,
+      "total": 354
+    }
+  ]
+}

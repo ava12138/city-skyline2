@@ -41,6 +41,8 @@ import sys
 import time
 from datetime import datetime
 
+import content_store
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
 PLAN_DIR = os.path.join(BASE_DIR, ".plan")
@@ -81,10 +83,7 @@ def write_json(path, value):
 
 
 def load_content(root=CONTENT_DIR):
-    data = {}
-    for name in DATASETS:
-        data[name] = load_json(os.path.join(root, name + ".json"))
-    return data
+    return content_store.load_content(root)
 
 
 def snapshot_content(dst_root):
@@ -241,7 +240,7 @@ def write_proposal_bundle(proposal, base, result, summary):
     content_dir = os.path.join(pdir, "content")
     snapshot_content(content_dir)
     for name, value in result.items():
-        write_json(os.path.join(content_dir, name + ".json"), value)
+        content_store.save_dataset(content_dir, name, value)
     proposal["id"] = proposal_id
     write_json(os.path.join(pdir, "proposal.json"), proposal)
 
@@ -416,7 +415,7 @@ def cmd_apply(args):
         shutil.rmtree(staging)
     snapshot_content(staging)
     for name, value in result.items():
-        write_json(os.path.join(staging, name + ".json"), value)
+        content_store.save_dataset(staging, name, value)
 
     print("[check] proposed content")
     if validate_dir(staging) != 0:
@@ -427,7 +426,7 @@ def cmd_apply(args):
     print("[backup] " + backup)
     try:
         for name, value in result.items():
-            write_json(os.path.join(CONTENT_DIR, name + ".json"), value)
+            content_store.save_dataset(CONTENT_DIR, name, value)
         if run([sys.executable, os.path.join(BASE_DIR, "tools", "build.py")]).returncode != 0:
             raise RuntimeError("build.py failed")
         if run([sys.executable, os.path.join(BASE_DIR, "tools", "validate.py")]).returncode != 0:
@@ -494,6 +493,14 @@ def cmd_check(args):
     return run([sys.executable, os.path.join(BASE_DIR, "tools", "build.py"), "--check"]).returncode
 
 
+def cmd_shard_zoning(args):
+    value = content_store.split_zoning(CONTENT_DIR)
+    print("[OK] zoning shards: %d blocks, %d facilities" % (
+        len(value.get("blocks", [])), len(value.get("facilities", []))
+    ))
+    return 0
+
+
 def cmd_map_import(args):
     cmd = [sys.executable, os.path.join(BASE_DIR, "tools", "map_import.py"),
            "--image", args.image,
@@ -551,6 +558,9 @@ def main():
 
     p = sub.add_parser("check", help="validate content and generated files")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("shard-zoning", help="move zoning blocks/facilities into content shards")
+    p.set_defaults(func=cmd_shard_zoning)
 
     p = sub.add_parser("map", help="map ingestion")
     map_sub = p.add_subparsers(dest="map_command", required=True)

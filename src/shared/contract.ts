@@ -12,6 +12,7 @@ export interface ContractWarning {
 export function validateWorkbenchContracts(state: WorkbenchState): ContractWarning[] {
   const warnings: ContractWarning[] = [];
   const traffic = state.traffic;
+  if (!traffic) return warnings;
   const features = traffic.features || [];
   const featureIds = new Set(features.map((f) => f.id));
   const shorelines = traffic.shorelines || [];

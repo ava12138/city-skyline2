@@ -29,6 +29,7 @@ from transit_geometry import (
     point_seg_dist,
     poly_centroid,
 )
+import content_store
 
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
 SPEC_PATH = os.path.join(BASE_DIR, "tools", "transit_spec.json")
@@ -1211,7 +1212,7 @@ def main() -> int:
     args = ap.parse_args()
 
     traffic = load_json(os.path.join(CONTENT_DIR, "traffic.json"))
-    zoning = load_json(os.path.join(CONTENT_DIR, "zoning.json"))
+    zoning = content_store.load_dataset(CONTENT_DIR, "zoning")
     strategy = load_json(os.path.join(CONTENT_DIR, "strategy.json"))
     lexicon = load_json(os.path.join(CONTENT_DIR, "lexicon.json"))
     spec = load_json(SPEC_PATH)

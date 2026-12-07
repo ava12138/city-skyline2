@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
@@ -25,9 +25,18 @@ function copyRuntimeAssets(): Plugin {
  */
 function planApiDev(): Plugin {
   const contentDir = resolve("content");
+  const dataDir = resolve("data");
   const manifestPath = resolve("manifest.json");
   const datasets = new Set(["strategy", "traffic", "zoning", "lexicon"]);
   const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+  const readZoning = () => {
+    const zoning = readJson(join(contentDir, "zoning.json"));
+    for (const collection of ["blocks", "facilities"]) {
+      const shard = join(contentDir, `zoning.${collection}.json`);
+      if (existsSync(shard)) zoning[collection] = readJson(shard);
+    }
+    return zoning;
+  };
   const sendJson = (res: any, value: any, status = 200) => {
     res.statusCode = status;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -57,7 +66,7 @@ function planApiDev(): Plugin {
         if (!pathname.startsWith("/api/")) return next();
         try {
           if (pathname === "/api/state") {
-            const all = ["manifest", "map", "strategy", "traffic", "zoning"] as const;
+            const all = ["manifest", "map", "strategy", "traffic", "zoning", "summary"] as const;
             const include = url.searchParams.get("include");
             const requested = include
               ? include.split(",").map((name) => name.trim()).filter((name) => (all as readonly string[]).includes(name))
@@ -65,7 +74,11 @@ function planApiDev(): Plugin {
             if (include && !requested.includes("manifest")) requested.unshift("manifest");
             const value: Record<string, unknown> = {};
             for (const name of requested) {
-              value[name] = readJson(name === "manifest" ? manifestPath : join(contentDir, name + ".json"));
+              value[name] = name === "manifest"
+                ? readJson(manifestPath)
+                : name === "zoning"
+                  ? readZoning()
+                  : readJson(join(name === "summary" ? dataDir : contentDir, name + ".json"));
             }
             sendJson(res, value);
             return;
@@ -93,7 +106,7 @@ function planApiDev(): Plugin {
               sendJson(res, { error: "unknown dataset" }, 404);
               return;
             }
-            sendJson(res, readJson(join(contentDir, dataset + ".json")));
+            sendJson(res, dataset === "zoning" ? readZoning() : readJson(join(contentDir, dataset + ".json")));
             return;
           }
           sendJson(res, { error: "not found" }, 404);

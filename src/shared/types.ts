@@ -157,3 +157,24 @@ export interface ZoningData {
   blocks: Feature[];
   facilities: Feature[];
 }
+
+export interface PhaseSummary {
+  phase: number;
+  roads: { total: number; new: number };
+  blocks: { total: number; new: number };
+  facilities: { total: number; new: number };
+}
+
+export interface TimelineSummary {
+  phase: number;
+  added: number;
+  retained: number;
+  retired: number;
+  total: number;
+}
+
+export interface SummaryData {
+  schemaVersion: number;
+  phases: PhaseSummary[];
+  timeline: TimelineSummary[];
+}

@@ -24,6 +24,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
 from enrich_ui_contract import enrich_zoning
 from district_geometry import district_mask
+import content_store
 
 # ==============================================================================
 # 1. Load master terrain masks (exact AGENTS.md §2 benchmarks) + strategy + traffic
@@ -824,8 +825,7 @@ zoning_obj = {
 if APPLY and "--force" not in sys.argv:
     canonical = os.path.join(CONTENT_DIR, "zoning.json")
     if os.path.exists(canonical):
-        with open(canonical, "r", encoding="utf-8") as f:
-            old = json.load(f)
+        old = content_store.load_dataset(CONTENT_DIR, "zoning")
         if len(blocks_out) != len(old.get("blocks", [])):
             print(f"[ABORT] preview has {len(blocks_out)} blocks, canonical has {len(old.get('blocks', []))}.")
             print("        Review generated/zoning.json, then use --apply --force only if the change is intentional.")
@@ -837,19 +837,19 @@ if APPLY and "--force" not in sys.argv:
 
 existing_zoning = os.path.join(CONTENT_DIR, "zoning.json")
 if os.path.exists(existing_zoning):
-    with open(existing_zoning, "r", encoding="utf-8") as f:
-        old_zoning = json.load(f)
+    old_zoning = content_store.load_dataset(CONTENT_DIR, "zoning")
     old_meta = old_zoning.get("meta", {})
     if old_meta.get("ui"):
         zoning_obj["meta"].setdefault("ui", old_meta["ui"])
 zoning_obj = enrich_zoning(zoning_obj)
 
-with open(os.path.join(OUT_DIR, "zoning.json"), "w", encoding="utf-8") as f:
-    json.dump(zoning_obj, f, ensure_ascii=False, indent=2)
-    f.write("\n")
-
-print(f"\nWrote {os.path.join(OUT_DIR, 'zoning.json')} ({len(blocks_out)} blocks, {len(facilities_out)} facilities)")
-if not APPLY:
-    print("Preview only. Rerun with --apply to update content/zoning.json, then run python tools/build.py.")
+if APPLY:
+    content_store.save_dataset(CONTENT_DIR, "zoning", zoning_obj)
+    print(f"\nApplied to content/zoning.json + shards ({len(blocks_out)} blocks, {len(facilities_out)} facilities).")
+    print("Run python tools/build.py to regenerate data/zoning.js + manifest.json.")
 else:
-    print("Applied to content/zoning.json. Run python tools/build.py to regenerate data/zoning.js + manifest.json.")
+    with open(os.path.join(OUT_DIR, "zoning.json"), "w", encoding="utf-8") as f:
+        json.dump(zoning_obj, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print(f"\nWrote {os.path.join(OUT_DIR, 'zoning.json')} ({len(blocks_out)} blocks, {len(facilities_out)} facilities)")
+    print("Preview only. Rerun with --apply to update content/zoning.json + shards, then run python tools/build.py.")

@@ -1,0 +1,2497 @@
+[
+  {
+    "id": "FAC_GOV1",
+    "name": "宣彤市政厅",
+    "shortName": "宣彤市政厅",
+    "layer": "fac_gov",
+    "phase": 2,
+    "color": "#a855f7",
+    "notes": "摆在老城与主CBD黄金交界的双山西麓政务广场，顺弧形支路面向中央海湾，降贷款利息、拉满全城幸福度。",
+    "coords": [
+      [
+        536,
+        844
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_L11",
+    "accessRef": "S2_ORG_L11"
+  },
+  {
+    "id": "FAC_GOV2",
+    "name": "福利局 & 中央银行",
+    "shortName": "银行福利局",
+    "layer": "fac_gov",
+    "phase": 2,
+    "color": "#a855f7",
+    "notes": "紧挨市政厅摆放于政务广场西侧，减少犯罪与失业，拉高全城写字楼办公税收。",
+    "coords": [
+      [
+        514,
+        846
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_L11",
+    "accessRef": "S2_ORG_L11"
+  },
+  {
+    "id": "FAC_EDU1",
+    "name": "彤湾第一小学",
+    "shortName": "彤湾一小",
+    "layer": "fac_edu",
+    "phase": 1,
+    "color": "#38bdf8",
+    "notes": "小学噪音小但怕堵车，藏在老城西南排屋坊安静支道旁（望霞麓路西段 CO_S1_SOUTH 北侧），具体校门入口随双山大道与望霞麓路街坊道路放样复核后确定。",
+    "coords": [
+      [
+        598,
+        814
+      ]
+    ],
+    "roadAccessRef": "CO_S1_SOUTH",
+    "accessRef": "CO_S1_SOUTH"
+  },
+  {
+    "id": "FAC_EDU2",
+    "name": "宣彤一中",
+    "shortName": "宣彤一中",
+    "layer": "fac_edu",
+    "phase": 1,
+    "color": "#0284c7",
+    "notes": "中学辐射范围大，放在鞍部主干道 AR_S1_RAD 与中轴 AR_S1_ARC 附近，方便学生坐公交或 T1 电车。",
+    "coords": [
+      [
+        634,
+        766
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_R2",
+    "accessRef": "S1_ORG_R2"
+  },
+  {
+    "id": "FAC_EDU3",
+    "name": "宣中第二小学",
+    "shortName": "宣中二小",
+    "layer": "fac_edu",
+    "phase": 2,
+    "color": "#38bdf8",
+    "notes": "位于中央站东侧 TOD 滨海高层公寓安静背街（西宣山西侧平地），就近消化密集学龄儿童。",
+    "coords": [
+      [
+        526,
+        754
+      ]
+    ],
+    "roadAccessRef": "CO_S2_LINK",
+    "accessRef": "CO_S2_LINK"
+  },
+  {
+    "id": "FAC_EDU4",
+    "name": "宣中第三小学",
+    "shortName": "宣中三小",
+    "layer": "fac_edu",
+    "phase": 2,
+    "color": "#38bdf8",
+    "notes": "摆在西门户南侧产业工人花园社区内，完全在工业区上风侧，空气洁净。",
+    "coords": [
+      [
+        186,
+        856
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_L13",
+    "accessRef": "S2_ORG_L13"
+  },
+  {
+    "id": "FAC_EDU5",
+    "name": "南岸职业技术学院",
+    "shortName": "职业学院",
+    "layer": "fac_edu",
+    "phase": 2,
+    "color": "#0369a1",
+    "notes": "摆在主CBD西缘低密办公带与 P+R 换乘点旁，快速培养中高级技工输送给写字楼与高新厂区。",
+    "coords": [
+      [
+        346,
+        824
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_L10",
+    "accessRef": "S2_ORG_L10"
+  },
+  {
+    "id": "FAC_EDU6",
+    "name": "东湾第一小学",
+    "shortName": "东湾一小",
+    "layer": "fac_edu",
+    "phase": 2,
+    "color": "#38bdf8",
+    "notes": "v3.0 东湾半岛专属小学！沿着南坡等高线安静支道 CO_S3_SLOPE 布置，服务整个东湾半岛社区。",
+    "coords": [
+      [
+        845,
+        932
+      ]
+    ],
+    "roadAccessRef": "S3_ORG_L3",
+    "accessRef": "S3_ORG_L3"
+  },
+  {
+    "id": "FAC_MED1",
+    "name": "老城社区小诊所 (P1)",
+    "shortName": "老城诊所",
+    "layer": "fac_health",
+    "phase": 1,
+    "color": "#f43f5e",
+    "notes": "P1 开局只盖便宜小诊所即可（免维护费破产），摆在老城中轴东段商住坊，诊所入口随东彤山周边街坊道路复核后确定。",
+    "coords": [
+      [
+        678,
+        768
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L4",
+    "accessRef": "S1_ORG_L4"
+  },
+  {
+    "id": "FAC_MED2",
+    "name": "静安公墓 / 火葬场 (P1)",
+    "shortName": "静安公墓",
+    "layer": "fac_health",
+    "phase": 1,
+    "color": "#9f1239",
+    "notes": "摆在老城东南山麓松林边，经宣彤大道 (742,782) 东侧街坊接入并远离双山东 (680,852) 立交 IC_P1_TRUMPET 预留用地。",
+    "coords": [
+      [
+        742,
+        816
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L4",
+    "accessRef": "S1_ORG_L4"
+  },
+  {
+    "id": "FAC_MED3",
+    "name": "宣彤市中心医院",
+    "shortName": "市中心医院",
+    "layer": "fac_health",
+    "phase": 2,
+    "color": "#e11d48",
+    "notes": "摆在中央站纵干道 AR_S2_STA 与山脚高速 HW_W_GATE 交汇口旁！救护车出门 2 秒上高速救全城，且不吵住宅。",
+    "coords": [
+      [
+        448,
+        856
+      ]
+    ],
+    "roadAccessRef": "AR_S2_STA",
+    "accessRef": "AR_S2_STA"
+  },
+  {
+    "id": "FAC_MED4",
+    "name": "西城社区诊所 (P2)",
+    "shortName": "西城诊所",
+    "layer": "fac_health",
+    "phase": 2,
+    "color": "#f43f5e",
+    "notes": "服务西门户花园社区与货运物流工人。",
+    "coords": [
+      [
+        134,
+        844
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_L9",
+    "accessRef": "S2_ORG_L9"
+  },
+  {
+    "id": "FAC_MED5",
+    "name": "东湾半岛社区诊所 (P2 · S3新增)",
+    "shortName": "东湾诊所",
+    "layer": "fac_health",
+    "phase": 2,
+    "color": "#f43f5e",
+    "notes": "摆在东湾半岛主干道 AR_S3_ARC 中段，救护车顺半岛弧线快路 1 分钟覆盖整座东湾半岛。",
+    "coords": [
+      [
+        906,
+        932
+      ]
+    ],
+    "roadAccessRef": "S3_ORG_L1",
+    "accessRef": "S3_ORG_L1"
+  },
+  {
+    "id": "FAC_SAF1",
+    "name": "老城小型消防站 & 派出所 (P1)",
+    "shortName": "老城消警",
+    "layer": "fac_safety",
+    "phase": 1,
+    "color": "#fb923c",
+    "notes": "摆在老城双山湾海滨商业与鞍部干道旁，P1 快速覆盖老城全部弧形街坊。",
+    "coords": [
+      [
+        604,
+        728
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L3",
+    "accessRef": "S1_ORG_L3"
+  },
+  {
+    "id": "FAC_SAF2",
+    "name": "主CBD消防总局 & 警察总局 (P2)",
+    "shortName": "CBD消警局",
+    "layer": "fac_safety",
+    "phase": 2,
+    "color": "#ea580c",
+    "notes": "摩天写字楼与大商场最怕火灾与扒手，紧贴中央站纵干道 AR_S2_STA 布置总局全城快反。",
+    "coords": [
+      [
+        478,
+        818
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_R8",
+    "accessRef": "S2_ORG_R8"
+  },
+  {
+    "id": "FAC_SAF3",
+    "name": "北涧消防警务站",
+    "shortName": "西北消防",
+    "layer": "fac_safety",
+    "phase": 2,
+    "color": "#ea580c",
+    "notes": "P2–P3 服务过渡工业和港务，P4 后继续承担北涧社区及岸线应急。",
+    "coords": [
+      [
+        142,
+        548
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_R2",
+    "accessRef": "S2_ORG_R2"
+  },
+  {
+    "id": "FAC_SAF4",
+    "name": "东湾半岛消防与警务站 (P2 · S3新增)",
+    "shortName": "东湾消警",
+    "layer": "fac_safety",
+    "phase": 2,
+    "color": "#ea580c",
+    "notes": "摆在东湾桥头办公角与景观快路 EX_E_PEN 旁，兼顾半岛社区安全与山林防火。",
+    "coords": [
+      [
+        796,
+        856
+      ]
+    ],
+    "roadAccessRef": "S3_ORG_L2",
+    "accessRef": "S3_ORG_L2"
+  },
+  {
+    "id": "FAC_UT1",
+    "name": "中南山脊风力发电场 (P1)",
+    "shortName": "山脊风电",
+    "layer": "fac_utility",
+    "phase": 1,
+    "color": "#eab308",
+    "notes": "中南山脊风速最稳，P1 开局在山脊插风机卖电补贴现金流，零污染。",
+    "coords": [
+      [
+        615,
+        916
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L9",
+    "accessRef": "S1_ORG_L9",
+    "accessStatus": "山脊既有参考点，检修通道与红线复核"
+  },
+  {
+    "id": "FAC_UT2",
+    "name": "老城 & 主CBD双变电站 (P1/P2)",
+    "shortName": "双变电站",
+    "layer": "fac_utility",
+    "phase": 1,
+    "color": "#eab308",
+    "notes": "注意《天际线2》单台变电站上限 80MW！贴山脚高速边成对布置，防止 P2 主CBD耗电飙升跳闸。",
+    "coords": [
+      [
+        556,
+        864
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L9",
+    "accessRef": "S1_ORG_L9",
+    "accessStatus": "须核对短接线、出入口和高差"
+  },
+  {
+    "id": "FAC_UT3",
+    "name": "西北走廊主力燃气电厂 (P2)",
+    "shortName": "燃气电厂",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#ca8a04",
+    "notes": "P3 完成外部电网增容及负荷联调，P4 山阳启建前停运燃气机组，原址进入环境修复。",
+    "coords": [
+      [
+        124,
+        480
+      ]
+    ],
+    "retirePhase": 4,
+    "roadAccessRef": "S2_ORG_L5",
+    "accessRef": "S2_ORG_L5"
+  },
+  {
+    "id": "FAC_UT4",
+    "name": "山麓洁净地下水泵群 (P1)",
+    "shortName": "地下水泵",
+    "layer": "fac_utility",
+    "phase": 1,
+    "color": "#0ea5e9",
+    "notes": "抽取中南山脚纯净地下水，绝对不抽污染海湾水！",
+    "coords": [
+      [
+        518,
+        878
+      ]
+    ],
+    "roadAccessRef": "CO_S1_SOUTH",
+    "accessRef": "CO_S1_SOUTH",
+    "accessStatus": "既有参考点，核检修通道与取水保护线"
+  },
+  {
+    "id": "FAC_UT5",
+    "name": "西北外海急流污水处理厂 (P2)",
+    "shortName": "西北污水厂",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#0284c7",
+    "notes": "P3 落实外部污水接纳能力与封闭外输，P4 前关闭旧厂处理及排放，验收后再开放滨水。",
+    "coords": [
+      [
+        112,
+        448
+      ]
+    ],
+    "retirePhase": 4,
+    "roadAccessRef": "S2_ORG_L10",
+    "accessRef": "S2_ORG_L10"
+  },
+  {
+    "id": "FAC_UT6",
+    "name": "西北垃圾回收与焚烧发电厂 (P2)",
+    "shortName": "垃圾焚烧",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#64748b",
+    "notes": "P3 核实区域环卫接运并试运行，P4 前停运焚烧，北涧改经封闭区域转运。",
+    "coords": [
+      [
+        174,
+        492
+      ]
+    ],
+    "retirePhase": 4,
+    "roadAccessRef": "S2_ORG_L1",
+    "accessRef": "S2_ORG_L1"
+  },
+  {
+    "id": "FAC_UT7",
+    "name": "双山电信塔",
+    "shortName": "双山电信塔",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#14b8a6",
+    "notes": "插在西宣山 (564,738) 山顶公园最高点，无线信号全覆盖主CBD与老城，写字楼网速满格税收暴涨！",
+    "coords": [
+      [
+        564,
+        738
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L5",
+    "accessRef": "S1_ORG_L5",
+    "accessStatus": "双山既有塔址参考，保护区内限既有运维"
+  },
+  {
+    "id": "FAC_UT8",
+    "name": "西门户邮政总局",
+    "shortName": "西门户邮局",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#8b5cf6",
+    "notes": "服务宣中西缘与门户片区。邮政车辆走独立装卸口，公交和电车回场由附近的宣中西公交电车停车场组织。",
+    "coords": [
+      [
+        312,
+        796
+      ]
+    ],
+    "roadAccessRef": "S2_ORG_R6",
+    "accessRef": "S2_ORG_R6"
+  },
+  {
+    "id": "FAC_UT9",
+    "name": "东湾山脊变电站与电信塔 (P2 · S3新增)",
+    "shortName": "东湾电讯",
+    "layer": "fac_utility",
+    "phase": 2,
+    "color": "#14b8a6",
+    "notes": "摆在东湾半岛高坡快路旁，保障东翼 80MW 供电冗余并让半岛商住/办公满格高速上网。",
+    "coords": [
+      [
+        938,
+        964
+      ]
+    ],
+    "roadAccessRef": "S3_ORG_R5",
+    "accessRef": "S3_ORG_R5"
+  },
+  {
+    "id": "FAC_S1_EAST_BUS",
+    "name": "东彤山公交站预留",
+    "shortName": "东彤山公交",
+    "layer": "fac_stop",
+    "phase": 1,
+    "color": "#2dd4bf",
+    "notes": "东麓住宅先预留微循环停靠位，随入住接回 101路起步环。走朝晖街侧路，不接双山东立交匝道。",
+    "coords": [
+      [
+        722,
+        781
+      ]
+    ],
+    "accessRef": "S1_ORG_R4",
+    "roadAccessRef": "S1_ORG_R4",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S2_WEST_RAIL",
+    "name": "宣彤西站预留",
+    "shortName": "宣彤西站预留",
+    "layer": "fac_hub",
+    "phase": 2,
+    "color": "#60a5fa",
+    "notes": "西津门户东侧为宣铁 S1 线预留客站。先行公交接至宣彤站，货运总站独立进出。通勤客流达到需求后投用。",
+    "coords": [
+      [
+        243,
+        786
+      ]
+    ],
+    "accessRef": "RL_S1",
+    "roadAccessRef": "S2_ORG_R5",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S2_BRT_CBD",
+    "name": "中环金融城快速公交站",
+    "shortName": "中环快速公交",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "notes": "P2 开 BRT 1路西段串联西门户、宣彤站与彤湾。站台直连金融城步行轴，并预留过街和电车换乘。",
+    "coords": [
+      [
+        515,
+        773
+      ]
+    ],
+    "accessRef": "TR_BUS_P1",
+    "roadAccessRef": "AR_S2_ARC"
+  },
+  {
+    "id": "FAC_S1_BUS_N",
+    "name": "双山坊北公交站",
+    "shortName": "双山坊北",
+    "layer": "fac_stop",
+    "phase": 1,
+    "color": "#2dd4bf",
+    "notes": "P1 开 101路。站台放双山坊环岛外侧街段，预留 P2 接电车 T1 线。过街口设在车站与水街之间，站台退出环岛车流。",
+    "coords": [
+      [
+        617,
+        754
+      ]
+    ],
+    "accessRef": "TR_BUS_P1",
+    "roadAccessRef": "S1_ORG_R1"
+  },
+  {
+    "id": "FAC_S1_BUS_S",
+    "name": "望霞里公交站",
+    "shortName": "望霞里",
+    "layer": "fac_stop",
+    "phase": 1,
+    "color": "#2dd4bf",
+    "notes": "服务南麓住宅和彤湾第一小学。校门一侧走连续人行道，家长接送在学校侧街短停。",
+    "coords": [
+      [
+        609,
+        824
+      ]
+    ],
+    "accessRef": "TR_BUS_P1",
+    "roadAccessRef": "CO_S1_SOUTH"
+  },
+  {
+    "id": "FAC_S1_BUS_C",
+    "name": "双山公园公交站",
+    "shortName": "双山公园",
+    "layer": "fac_stop",
+    "phase": 1,
+    "color": "#2dd4bf",
+    "notes": "服务西宣山南侧与老城商住区，步道从山脚接公园，沿线保留 P2 站台扩建空间。",
+    "coords": [
+      [
+        569,
+        816
+      ]
+    ],
+    "accessRef": "TR_BUS_P1",
+    "roadAccessRef": "S1_ORG_L9"
+  },
+  {
+    "id": "FAC_S1_PARK",
+    "name": "老港湾滨海公园入口",
+    "shortName": "老港湾入口",
+    "layer": "fac_green",
+    "phase": 1,
+    "color": "#34d399",
+    "notes": "从弧湾住宅侧经安全过街接岸边绿带。将遮阴、座椅和儿童活动放在可达台地，保留自然岸边。",
+    "coords": [
+      [
+        644,
+        686
+      ]
+    ],
+    "accessRef": "CO_S1_SHORE",
+    "roadAccessRef": "CO_S1_SHORE"
+  },
+  {
+    "id": "FAC_S2_CENTRAL",
+    "name": "宣彤站",
+    "shortName": "宣彤站",
+    "layer": "fac_hub",
+    "phase": 2,
+    "color": "#60a5fa",
+    "notes": "先通西津门户至宣彤站与站前公交、电车 T1 线。站前步行空间直通站厅，出租车、网约车和送货从侧街分开进入。为 P3 的 2号线和宣铁 S2 线、P4 的 1号线、P5 的 3号线预留换乘。",
+    "coords": [
+      [
+        455,
+        782
+      ]
+    ],
+    "accessRef": "RL_S1",
+    "roadAccessRef": "AR_S2_STA"
+  },
+  {
+    "id": "FAC_S2_WEST_PR",
+    "name": "宣中西缘公交电车换乘中心",
+    "shortName": "宣中西换乘",
+    "layer": "fac_hub",
+    "phase": 2,
+    "color": "#60a5fa",
+    "notes": "沿既有交通场站放公交回车、T1 折返和外围停车换乘。公交先行，车库回场和乘客过街分开。",
+    "coords": [
+      [
+        358,
+        808
+      ]
+    ],
+    "accessRef": "TR_T1",
+    "roadAccessRef": "S2_ORG_L10"
+  },
+  {
+    "id": "FAC_S2_WEST_DEPOT",
+    "name": "宣中西公交电车停车场",
+    "shortName": "宣中西车场",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "notes": "作为西门户邮政总局一带车场的地图参考。共用后台检修配套，电车接 T1 西端，进出库车与旅游大巴分别组织。",
+    "coords": [
+      [
+        322,
+        799
+      ]
+    ],
+    "accessRef": "AR_S2_ARC",
+    "roadAccessRef": "AR_S2_ARC"
+  },
+  {
+    "id": "FAC_S2_WEST_FREIGHT",
+    "name": "宣彤西货运总站",
+    "shortName": "西货运总站",
+    "layer": "fac_freight",
+    "phase": 2,
+    "color": "#f59e0b",
+    "notes": "客货分线后才投运。社会车辆禁止穿过装卸区，卡车在西津集疏环路内排队，铁路保留列车完整待避长度。",
+    "coords": [
+      [
+        175,
+        785
+      ]
+    ],
+    "accessRef": "RL_FRT_W_IN",
+    "roadAccessRef": "CO_W_TRUCK"
+  },
+  {
+    "id": "FAC_S2_NW_PORT",
+    "name": "宣彤港·西津轻货港区",
+    "shortName": "西津轻货港",
+    "layer": "fac_freight",
+    "phase": 2,
+    "color": "#f59e0b",
+    "notes": "P4 前退出西北货港作业，港岸进入修复。公共岸线或客运另行审查。",
+    "coords": [
+      [
+        193,
+        480
+      ]
+    ],
+    "accessRef": "AR_S2_NW",
+    "retirePhase": 4,
+    "roadAccessRef": "AR_S2_NW"
+  },
+  {
+    "id": "FAC_S2_CBD_PARK",
+    "name": "中环金融城滨海公园入口",
+    "shortName": "中环滨海园",
+    "layer": "fac_green",
+    "phase": 2,
+    "color": "#34d399",
+    "notes": "从中环金融城住宅侧步行过街。岸边连续开放，设备和装卸走后侧道路。",
+    "coords": [
+      [
+        493,
+        734
+      ]
+    ],
+    "accessRef": "CO_S2_SHORE",
+    "roadAccessRef": "CO_S2_SHORE"
+  },
+  {
+    "id": "FAC_S2_EAST_TRAM",
+    "name": "东湾咀电车换乘站",
+    "shortName": "东湾咀",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "notes": "电车 T1 线与半山接驳公交换乘，站台退出东湾咀立交范围，先开东湾段，再向镜湾延长。",
+    "coords": [
+      [
+        825,
+        833
+      ]
+    ],
+    "accessRef": "TR_T1",
+    "roadAccessRef": "AR_S3_ARC"
+  },
+  {
+    "id": "FAC_S3_SLOPE_BUS",
+    "name": "松涛半山公交站",
+    "shortName": "松涛半山",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "notes": "小车接驳半山住宅、东湾第一小学和社区诊所。站址放缓坡处，折返安排在可完整掉头的现有支道。",
+    "coords": [
+      [
+        805,
+        920
+      ]
+    ],
+    "accessRef": "CO_S3_SLOPE",
+    "roadAccessRef": "CO_S3_SLOPE"
+  },
+  {
+    "id": "FAC_S3_EAST_TRAM",
+    "name": "东湾南电车站",
+    "shortName": "东湾南",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "notes": "P2 先作为东湾南端街边站，向北接东湾咀。P3 经东镜大道延至镜湾，并按通勤需求组织短线折返。",
+    "coords": [
+      [
+        942,
+        933
+      ]
+    ],
+    "accessRef": "TR_T1",
+    "roadAccessRef": "S3_ORG_L1"
+  },
+  {
+    "id": "FAC_S3_EAST_PARK",
+    "name": "东湾咀山海步道入口",
+    "shortName": "东湾山海径",
+    "layer": "fac_green",
+    "phase": 2,
+    "color": "#34d399",
+    "notes": "从电车沿次级街道步行进入海岸绿带。先开台地步道，再接松涛半山，陡坡与裸岩留原状。",
+    "coords": [
+      [
+        851,
+        868
+      ]
+    ],
+    "accessRef": "TR_T1",
+    "roadAccessRef": "S3_ORG_R2"
+  },
+  {
+    "id": "FAC_S4_SOUTH",
+    "name": "宣彤南站",
+    "shortName": "宣彤南站",
+    "layer": "fac_hub",
+    "phase": 3,
+    "color": "#60a5fa",
+    "notes": "P3 首通宣彤站至学府谷，站址在镜湾北立交南侧预留。连 2号线、T2 和公交接驳，步行穿越匝道前校核下穿或独立通道。西端空港接线留到 P5。",
+    "coords": [
+      [
+        519,
+        1104
+      ]
+    ],
+    "accessRef": "RL_S2",
+    "roadAccessRef": "CO_S4_LINK_W"
+  },
+  {
+    "id": "FAC_S4_CAMPUS_T2",
+    "name": "学府谷电车站",
+    "shortName": "学府谷",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "服务中段校园与研发社区，站台放在学府大道可直达博学街的位置。大客流先增班，再扩站台。",
+    "coords": [
+      [
+        620,
+        1067
+      ]
+    ],
+    "accessRef": "TR_T2",
+    "roadAccessRef": "AR_S4_FJORD"
+  },
+  {
+    "id": "FAC_S4_EAST_HUB",
+    "name": "东镜公交电车换乘站",
+    "shortName": "东镜换乘",
+    "layer": "fac_hub",
+    "phase": 3,
+    "color": "#60a5fa",
+    "notes": "T1 东湾来车与 T2 学府谷电车在此换乘，预留 2号线东端出入口。客流留在东镜大道生活侧，避开东镜立交。",
+    "coords": [
+      [
+        825,
+        1069
+      ]
+    ],
+    "accessRef": "TR_T2",
+    "roadAccessRef": "AR_S3_S4_LINK"
+  },
+  {
+    "id": "FAC_S4_UNIVERSITY",
+    "name": "宣彤大学",
+    "shortName": "宣彤大学",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "博学街进校园，首期教学、宿舍与运动场随 T2 和 2号线开通。",
+    "coords": [
+      [
+        580,
+        1130
+      ]
+    ],
+    "accessRef": "S4_VLY_C20",
+    "roadAccessRef": "S4_VLY_C20"
+  },
+  {
+    "id": "FAC_S4_TECH",
+    "name": "宣彤理工大学",
+    "shortName": "宣彤理工",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "从知识谷鱼骨支路接入科研区，北门接学府大道公交。设备及实验物流用独立后门。",
+    "coords": [
+      [
+        779,
+        1127
+      ]
+    ],
+    "accessRef": "S4_VLY_L14",
+    "roadAccessRef": "S4_VLY_L14"
+  },
+  {
+    "id": "FAC_S4_MED_UNI",
+    "name": "宣彤医科大学",
+    "shortName": "宣彤医科",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "杏林坊路面向教学区，和附属医院共享教学与公共交通。门诊入口与校园入口分别布置。",
+    "coords": [
+      [
+        770,
+        1215
+      ]
+    ],
+    "accessRef": "S4_XL_R1",
+    "roadAccessRef": "S4_XL_R1"
+  },
+  {
+    "id": "FAC_S4_HOSPITAL",
+    "name": "宣彤医科大学附属医院",
+    "shortName": "杏林医院",
+    "layer": "fac_health",
+    "phase": 3,
+    "color": "#f472b6",
+    "notes": "救护车从杏林半岛路独立进急诊，与医院门诊落客、校园步行分开。医院开诊前验证跨湾转诊与消防路线。",
+    "coords": [
+      [
+        830,
+        1193
+      ]
+    ],
+    "accessRef": "CO_S4_SOUTH",
+    "roadAccessRef": "CO_S4_SOUTH"
+  },
+  {
+    "id": "FAC_S4_SCHOOL",
+    "name": "镜湾第一小学",
+    "shortName": "镜湾一小",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "面向西段宿舍与常住社区，校门设在知行坊路安静侧，可与社区托育共用接送步道。",
+    "coords": [
+      [
+        614,
+        1133
+      ]
+    ],
+    "accessRef": "S4_VLY_L7",
+    "roadAccessRef": "S4_VLY_L7"
+  },
+  {
+    "id": "FAC_S4_CLINIC",
+    "name": "学府谷社区卫生服务中心",
+    "shortName": "学府谷卫生",
+    "layer": "fac_health",
+    "phase": 3,
+    "color": "#f472b6",
+    "notes": "服务学府谷常住人口，南侧绿道提供步行入口，转诊接杏林医院。",
+    "coords": [
+      [
+        673,
+        1100
+      ]
+    ],
+    "accessRef": "CO_S4_CAMPUS",
+    "roadAccessRef": "CO_S4_CAMPUS"
+  },
+  {
+    "id": "FAC_S4_COMMUNITY",
+    "name": "杏林园社区服务中心",
+    "shortName": "杏林邻里",
+    "layer": "fac_gov",
+    "phase": 3,
+    "color": "#a78bfa",
+    "notes": "排屋一期同步留托育、日间照料、小型运动场；尽量与卫生咨询共用步行入口。",
+    "coords": [
+      [
+        726,
+        1253
+      ]
+    ],
+    "accessRef": "S4_XL_R1",
+    "roadAccessRef": "S4_XL_R1"
+  },
+  {
+    "id": "FAC_S4_FIRE",
+    "name": "镜湾消防救援站",
+    "shortName": "镜湾消防",
+    "layer": "fac_safety",
+    "phase": 3,
+    "color": "#f97316",
+    "notes": "出口接知行路和镜湾环湖路。先验证至学府谷两端的路网到达时间；杏林园随桥路条件阶段补点。",
+    "coords": [
+      [
+        536,
+        1166
+      ]
+    ],
+    "accessRef": "CO_S4_LINK_W",
+    "roadAccessRef": "CO_S4_LINK_W"
+  },
+  {
+    "id": "FAC_S4_PORT",
+    "name": "宣彤港·南洋集装箱港区",
+    "shortName": "南洋集装箱港",
+    "layer": "fac_freight",
+    "phase": 3,
+    "color": "#f59e0b",
+    "notes": "优先核对外海南洋航线靠泊和码头资产。港门由南洋疏港大道接南洋港立交，禁止借学府谷生活道路绕行。",
+    "coords": [
+      [
+        395,
+        1292
+      ]
+    ],
+    "accessRef": "AR_S4_PORT",
+    "roadAccessRef": "AR_S4_PORT",
+    "accessStatus": "港门与南洋外海靠泊先试摆"
+  },
+  {
+    "id": "FAC_S4_PORT_RAIL",
+    "name": "南洋港铁联运站",
+    "shortName": "南洋港铁联运",
+    "layer": "fac_freight",
+    "phase": 3,
+    "color": "#f59e0b",
+    "notes": "接西津货运线南端。堆场闸口、装卸线和内部卡车环在陆侧同时试摆，避免短线回堵。",
+    "coords": [
+      [
+        377,
+        1274
+      ]
+    ],
+    "accessRef": "RL_FRT_W",
+    "roadAccessRef": "AR_S4_PORT",
+    "accessStatus": "核站门、铁路喉部和专用货车接入"
+  },
+  {
+    "id": "FAC_S4_PORT_FIRE",
+    "name": "南洋港专职消防站",
+    "shortName": "南洋港消防",
+    "layer": "fac_safety",
+    "phase": 3,
+    "color": "#f97316",
+    "notes": "临南洋疏港大道，独立门禁，危险品堆场启用前同步配置专职应急与事故水收集。",
+    "coords": [
+      [
+        356,
+        1259
+      ]
+    ],
+    "accessRef": "AR_S4_PORT",
+    "roadAccessRef": "AR_S4_PORT"
+  },
+  {
+    "id": "FAC_S4_PARK",
+    "name": "镜湾学府谷滨水公园入口",
+    "shortName": "学府谷滨水园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "沿绿道串接课堂、宿舍和环湖公园。入口位于陆侧台地，内湾禁设排污口。",
+    "coords": [
+      [
+        568,
+        1199
+      ]
+    ],
+    "accessRef": "GWY_S4_FJORD",
+    "roadAccessRef": "CO_S4_CAMPUS"
+  },
+  {
+    "id": "FAC_S4_XINGLIN_PARK",
+    "name": "杏林园半岛公园入口",
+    "shortName": "杏林园入口",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "从杏林半岛路侧步行进公园。滨水低地以生态和休闲为主，保持连续步行。",
+    "coords": [
+      [
+        636,
+        1304
+      ]
+    ],
+    "accessRef": "CO_S4_SOUTH",
+    "roadAccessRef": "CO_S4_SOUTH"
+  },
+  {
+    "id": "FAC_S4_WEST_CLINIC",
+    "name": "博学街社区卫生服务站",
+    "shortName": "博学街卫生",
+    "layer": "fac_health",
+    "phase": 3,
+    "color": "#f472b6",
+    "notes": "服务学府谷西段住区和学生宿舍，和社区药房共用入口。专科转诊至杏林医院。",
+    "coords": [
+      [
+        587,
+        1101
+      ]
+    ],
+    "accessRef": "S4_VLY_C20",
+    "roadAccessRef": "S4_VLY_C20"
+  },
+  {
+    "id": "FAC_S4_WEST_GREEN",
+    "name": "博学街社区公园入口",
+    "shortName": "博学街社区园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "先在西段商住街坊预留小游园与室外活动地，居民过街就能到，南向步道串接环湖公园。",
+    "coords": [
+      [
+        579,
+        1111
+      ]
+    ],
+    "accessRef": "S4_VLY_C20",
+    "roadAccessRef": "S4_VLY_C20"
+  },
+  {
+    "id": "FAC_S4_XINGLIN_BUS",
+    "name": "杏林园公交站",
+    "shortName": "杏林园公交",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "公交走杏林半岛路和环湖路，联系宣彤南站、校区西门和医院，候车点与急救出入口错开。",
+    "coords": [
+      [
+        724,
+        1241
+      ]
+    ],
+    "accessRef": "S4_XL_R1",
+    "roadAccessRef": "S4_XL_R1"
+  },
+  {
+    "id": "FAC_S4_XINGLIN_SCHOOL",
+    "name": "镜湾第二小学",
+    "shortName": "镜湾二小",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "杏林园住宅建设时预留小学及托育场地，校门沿杏林坊路布置，学生不需横穿疏港道路。",
+    "coords": [
+      [
+        710,
+        1236
+      ]
+    ],
+    "accessRef": "S4_XL_R1",
+    "roadAccessRef": "S4_XL_R1"
+  },
+  {
+    "id": "FAC_S4_XINGLIN_LOCAL_GREEN",
+    "name": "杏林园社区游园",
+    "shortName": "杏林街游园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "杏林园排屋外缘安排小游园，利用台地与步行入口连片，半岛绿道继续服务较长休闲路线。",
+    "coords": [
+      [
+        716,
+        1274
+      ]
+    ],
+    "accessRef": "CO_S4_SOUTH",
+    "roadAccessRef": "CO_S4_SOUTH"
+  },
+  {
+    "id": "FAC_S4_SECONDARY",
+    "name": "镜湾第一中学",
+    "shortName": "镜湾一中",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "服务学府谷和杏林园，由公交、电车联接。教学入口设在博学街静段，运动场远离快速路。",
+    "coords": [
+      [
+        816,
+        1139
+      ]
+    ],
+    "accessRef": "S4_VLY_C21",
+    "roadAccessRef": "S4_VLY_C21"
+  },
+  {
+    "id": "FAC_S5_HUB",
+    "name": "晴澜湾换乘中心",
+    "shortName": "晴澜湾换乘",
+    "layer": "fac_hub",
+    "phase": 3,
+    "color": "#60a5fa",
+    "notes": "P3 接门户公交及电车 T5。P4 按 4号线晴澜湾预留站口，站厅与公交停靠区通过同侧人行道连接。",
+    "coords": [
+      [
+        1278,
+        1385
+      ]
+    ],
+    "accessRef": "TR_T5",
+    "roadAccessRef": "CO_S5_LINK"
+  },
+  {
+    "id": "FAC_S5_WEST_STOP",
+    "name": "白沙洲电车站",
+    "shortName": "白沙洲",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "在湿地东侧观光路停靠 T5，乘客从陆侧步行到公园入口。前期从晴澜门户独立接入。",
+    "coords": [
+      [
+        1135,
+        1360
+      ]
+    ],
+    "accessRef": "TR_T5",
+    "roadAccessRef": "AR_S5_SUN"
+  },
+  {
+    "id": "FAC_S5_EAST_STOP",
+    "name": "晴澜门户公交首末站",
+    "shortName": "晴澜门户公交",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "门户附近设小型首末站和旅游大巴落客，车场从观光路侧进入。保留延长公交至听涛街住宅的条件。",
+    "coords": [
+      [
+        1376,
+        1380
+      ]
+    ],
+    "accessRef": "CO_S5_LAGOON",
+    "roadAccessRef": "CO_S5_LAGOON"
+  },
+  {
+    "id": "FAC_S5_SCHOOL",
+    "name": "晴澜第一小学",
+    "shortName": "晴澜一小",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "住宅一期同步预留小学和托育，校门接白沙坊路，步行过街和车行落客空间分开。",
+    "coords": [
+      [
+        1223,
+        1400
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S5_CLINIC",
+    "name": "晴澜社区卫生服务中心",
+    "shortName": "晴澜卫生",
+    "layer": "fac_health",
+    "phase": 3,
+    "color": "#f472b6",
+    "notes": "珊瑚路接社区门诊，平时服务住区和度假区，随人口与节假日客流配急救转运。",
+    "coords": [
+      [
+        1282,
+        1421
+      ]
+    ],
+    "accessRef": "CO_S5_LINK",
+    "roadAccessRef": "CO_S5_LINK"
+  },
+  {
+    "id": "FAC_S5_SERVICE",
+    "name": "听涛街社区服务中心",
+    "shortName": "听涛邻里",
+    "layer": "fac_gov",
+    "phase": 3,
+    "color": "#a78bfa",
+    "notes": "在听涛街提供日间照料和社区活动，东翼住宅入住时投用。",
+    "coords": [
+      [
+        1408,
+        1417
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S5_FIRE",
+    "name": "晴澜消防救援站",
+    "shortName": "晴澜消防",
+    "layer": "fac_safety",
+    "phase": 3,
+    "color": "#f97316",
+    "notes": "消防车从观光路经晴澜滨海大道驶向门户和西侧社区，留侧街出动口，保证无桥情况下也能覆盖本区。",
+    "coords": [
+      [
+        1363,
+        1397
+      ]
+    ],
+    "accessRef": "CO_S5_LAGOON",
+    "roadAccessRef": "CO_S5_LAGOON"
+  },
+  {
+    "id": "FAC_S5_PARK",
+    "name": "晴澜湾海滨公园入口",
+    "shortName": "晴澜海滨园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "从珊瑚路和白沙洲观光路接公园，把海滨步道与湿地外围观鸟点串联。",
+    "coords": [
+      [
+        1280,
+        1453
+      ]
+    ],
+    "accessRef": "GWY_S5_WETLAND",
+    "roadAccessRef": "CO_S5_LAGOON"
+  },
+  {
+    "id": "FAC_S5_WETLAND",
+    "name": "白沙洲东缘观鸟入口",
+    "shortName": "白沙洲观鸟",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "售票、厕所和停车在红线外陆地布置。湿地内部仅依保护范围、现地鸟类活动和水位核定最小游线。",
+    "coords": [
+      [
+        1123,
+        1404
+      ]
+    ],
+    "accessRef": "GWY_S5_WETLAND",
+    "roadAccessRef": "CO_S5_LAGOON"
+  },
+  {
+    "id": "FAC_S5_UTILITY",
+    "name": "晴澜再生水与泵站预留",
+    "shortName": "晴澜泵站",
+    "layer": "fac_utility",
+    "phase": 3,
+    "color": "#fde047",
+    "notes": "住区开工时随路预铺分流管网，接市政污水处理系统。湿地、镜湾及宣湾禁排，低点泵站需核验洪水位。",
+    "coords": [
+      [
+        1430,
+        1402
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S5_EAST_PARK",
+    "name": "听涛社区公园入口",
+    "shortName": "听涛社区园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "东段住区步行入口靠听涛街，面向住宅过街，保留街角绿荫与安静活动。",
+    "coords": [
+      [
+        1427,
+        1424
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S5_WEST_PARK",
+    "name": "白沙坊社区游园",
+    "shortName": "白沙坊游园",
+    "layer": "fac_green",
+    "phase": 3,
+    "color": "#34d399",
+    "notes": "随白沙坊住宅一期落位，先服务就近日常活动，再步行串接晴澜湾海滨公园。",
+    "coords": [
+      [
+        1225,
+        1414
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S5_EAST_SCHOOL",
+    "name": "晴澜第二小学",
+    "shortName": "晴澜二小",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "东翼住宅放量前留出小学及托育地块，沿白沙坊路进出，避开晴澜高速和车站落客。",
+    "coords": [
+      [
+        1410,
+        1389
+      ]
+    ],
+    "accessRef": "S5_VLY_L10",
+    "roadAccessRef": "S5_VLY_L10"
+  },
+  {
+    "id": "FAC_S5_EAST_HEALTH",
+    "name": "听涛街社区卫生服务站",
+    "shortName": "听涛卫生",
+    "layer": "fac_health",
+    "phase": 3,
+    "color": "#f472b6",
+    "notes": "门诊和登记由听涛街接入，补东翼日常服务，急诊仍由卫生服务中心或区外转运。",
+    "coords": [
+      [
+        1420,
+        1420
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S5_SECONDARY",
+    "name": "晴澜第一中学",
+    "shortName": "晴澜一中",
+    "layer": "fac_edu",
+    "phase": 3,
+    "color": "#38bdf8",
+    "notes": "服务度假区的常住家庭，与两所小学由公交串联；在居民区一侧同步落实运动场。",
+    "coords": [
+      [
+        1338,
+        1414
+      ]
+    ],
+    "accessRef": "S5_VLY_C14",
+    "roadAccessRef": "S5_VLY_C14"
+  },
+  {
+    "id": "FAC_S6_HUB",
+    "name": "宣彤东站",
+    "shortName": "宣彤东站",
+    "layer": "fac_hub",
+    "phase": 4,
+    "color": "#60a5fa",
+    "notes": "P4 先开宣铁 S1 线东西贯通与 1号线、4号线、电车 T4。F2 走陆侧换乘步道到独立码头。3号线站厅预留到 P5 启用。",
+    "coords": [
+      [
+        1127,
+        828
+      ]
+    ],
+    "accessRef": "RL_S1",
+    "roadAccessRef": "AR_S6_RIVER"
+  },
+  {
+    "id": "FAC_S6_FERRY",
+    "name": "澄江宣渡 F2 换乘入口",
+    "shortName": "澄江水巴入口",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "标记宣彤东站旁的陆侧入口。浮码头沿东峡水道试摆，按水深与桥净空确认停靠，站房步行连接。",
+    "coords": [
+      [
+        1127,
+        819
+      ]
+    ],
+    "accessRef": "AR_S6_RIVER",
+    "roadAccessRef": "AR_S6_RIVER"
+  },
+  {
+    "id": "FAC_S6_ISLAND_HUB",
+    "name": "东屿岛桥头换乘站",
+    "shortName": "东屿岛换乘",
+    "layer": "fac_hub",
+    "phase": 4,
+    "color": "#60a5fa",
+    "notes": "东屿大桥东岸落地利用陆侧台地预留 T4 和公交折返，接 1号线、4号线北端方向。桥头附近高差由缓坡步道连接。",
+    "coords": [
+      [
+        1103,
+        510
+      ]
+    ],
+    "accessRef": "AR_S6_NORTH_BRG",
+    "roadAccessRef": "CO_S6_NORTH",
+    "accessStatus": "北屿滨海路、桥头换乘与跨桥接驳验收"
+  },
+  {
+    "id": "FAC_S6_EAST_STOP",
+    "name": "东门枢轴公交换乘站",
+    "shortName": "东门枢轴",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "东门环谷路服务新都东翼，P4 公交换乘，P5 按 3号线东门枢轴预留站口。",
+    "coords": [
+      [
+        1368,
+        780
+      ]
+    ],
+    "accessRef": "CO_S6_LINK",
+    "roadAccessRef": "CO_S6_LINK"
+  },
+  {
+    "id": "FAC_S6_SCHOOL",
+    "name": "东峡第一小学",
+    "shortName": "东峡一小",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "校门开澄江街，服务东门以北住区。北麓小学布点独立于高速和后续货运线。",
+    "coords": [
+      [
+        1331,
+        755
+      ]
+    ],
+    "accessRef": "S6_VLY_C13",
+    "roadAccessRef": "S6_VLY_C13"
+  },
+  {
+    "id": "FAC_S6_SCHOOL_W",
+    "name": "东峡第二小学",
+    "shortName": "东峡二小",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "布在东峡北麓路西侧社区，随住宅入住开放。家长步行方向与站前主客流分开。",
+    "coords": [
+      [
+        1165,
+        768
+      ]
+    ],
+    "accessRef": "CO_S6_BASIN",
+    "roadAccessRef": "CO_S6_BASIN"
+  },
+  {
+    "id": "FAC_S6_HOSPITAL",
+    "name": "宣彤市东峡医院",
+    "shortName": "东峡医院",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "医院从东峡大道生活侧接急救路线，避开东峡立交流量。后续为工业急救指定转诊通道。",
+    "coords": [
+      [
+        1204,
+        863
+      ]
+    ],
+    "accessRef": "S6_VLY_L3",
+    "roadAccessRef": "S6_VLY_L3"
+  },
+  {
+    "id": "FAC_S6_COMMUNITY",
+    "name": "东门社区服务中心",
+    "shortName": "东门邻里",
+    "layer": "fac_gov",
+    "phase": 4,
+    "color": "#a78bfa",
+    "notes": "东侧住区配托育、老年照料和基层健康服务，预留与支路绿化空间连通。",
+    "coords": [
+      [
+        1384,
+        776
+      ]
+    ],
+    "accessRef": "CO_S6_LINK",
+    "roadAccessRef": "CO_S6_LINK"
+  },
+  {
+    "id": "FAC_S6_FIRE",
+    "name": "东峡消防救援站",
+    "shortName": "东峡消防",
+    "layer": "fac_safety",
+    "phase": 4,
+    "color": "#f97316",
+    "notes": "临东峡大道选择可快速驶出的侧向入口，站前落客和消防车出动分别组织。",
+    "coords": [
+      [
+        1241,
+        804
+      ]
+    ],
+    "accessRef": "AR_S6_VALLEY",
+    "roadAccessRef": "AR_S6_VALLEY"
+  },
+  {
+    "id": "FAC_S6_POLICE",
+    "name": "东峡交通枢纽派出所",
+    "shortName": "东站派出所",
+    "layer": "fac_safety",
+    "phase": 4,
+    "color": "#f97316",
+    "notes": "设置于宣彤东站陆侧，从站前广场步行可达，共享站区指引与人流疏导。",
+    "coords": [
+      [
+        1144,
+        816
+      ]
+    ],
+    "accessRef": "AR_S6_VALLEY",
+    "roadAccessRef": "AR_S6_VALLEY",
+    "accessStatus": "须核对短接线、出入口和高差"
+  },
+  {
+    "id": "FAC_S6_NORTH_PARK",
+    "name": "东峡北岸台地公园入口",
+    "shortName": "东峡北岸园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "沿台地到澄江绿道。入口做小型休息场，山坡与湖湾保持透水和自然岸线。",
+    "coords": [
+      [
+        1084,
+        667
+      ]
+    ],
+    "accessRef": "S6E_VLY_C1",
+    "roadAccessRef": "S6E_VLY_C1"
+  },
+  {
+    "id": "FAC_S6_SOUTH_PARK",
+    "name": "澄江南岸公园入口",
+    "shortName": "澄江南岸园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "由跨江慢行廊道接入陆侧台地。低水位活动空间与可长期通行的高位步道并行。",
+    "coords": [
+      [
+        1090,
+        914
+      ]
+    ],
+    "accessRef": "GWY_EAST_STRAIT",
+    "roadAccessRef": "AR_S6_RIVER"
+  },
+  {
+    "id": "FAC_S6_SUBSTATION",
+    "name": "东门低噪声变电站预留",
+    "shortName": "东门变电站",
+    "layer": "fac_utility",
+    "phase": 4,
+    "color": "#fde047",
+    "notes": "站外送电接沿路管线，预留检修侧院，与住宅和公共建筑按噪声和安全要求复核。",
+    "coords": [
+      [
+        1395,
+        854
+      ]
+    ],
+    "accessRef": "S6_VLY_C14",
+    "roadAccessRef": "S6_VLY_C14",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S6_EAST_PARK",
+    "name": "东门社区公园北入口",
+    "shortName": "东门公园北",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "接澄江街住区去社区公园的安全过街口，保留小型球场和可达步道。",
+    "coords": [
+      [
+        1345,
+        762
+      ]
+    ],
+    "accessRef": "S6_VLY_C13",
+    "roadAccessRef": "S6_VLY_C13"
+  },
+  {
+    "id": "FAC_S6_EAST_GREEN",
+    "name": "东门环谷路社区游园",
+    "shortName": "东门环谷游园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "环谷路内侧留面向混合街坊的社区游园，沿街步行接东门社区公园。",
+    "coords": [
+      [
+        1377,
+        788
+      ]
+    ],
+    "accessRef": "CO_S6_LINK",
+    "roadAccessRef": "CO_S6_LINK"
+  },
+  {
+    "id": "FAC_S6_EAST_CLINIC",
+    "name": "东门社区卫生服务中心",
+    "shortName": "东门卫生",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "补东翼基层诊疗和老年日常健康服务，重症向东峡医院转运。",
+    "coords": [
+      [
+        1352,
+        775
+      ]
+    ],
+    "accessRef": "CO_S6_LINK",
+    "roadAccessRef": "CO_S6_LINK"
+  },
+  {
+    "id": "FAC_S6_SECONDARY",
+    "name": "东峡第一中学",
+    "shortName": "东峡一中",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "河口新都两岸公交快线接入，澄江街独立设置校门。新都东翼入住前按学位复核扩建用地。",
+    "coords": [
+      [
+        1301,
+        762
+      ]
+    ],
+    "accessRef": "S6_VLY_C13",
+    "roadAccessRef": "S6_VLY_C13"
+  },
+  {
+    "id": "FAC_S7_EXPO_HUB",
+    "name": "北环会展城换乘站",
+    "shortName": "北环会展城",
+    "layer": "fac_hub",
+    "phase": 4,
+    "color": "#60a5fa",
+    "notes": "1号线与 T3 接会展入口，无障碍通道连站口与展馆。大型活动用公交加班和远端停车。",
+    "coords": [
+      [
+        472,
+        379
+      ]
+    ],
+    "accessRef": "TR_T3",
+    "roadAccessRef": "AR_S7_SUN"
+  },
+  {
+    "id": "FAC_S7_FERRY",
+    "name": "月牙湾宣渡 F1 陆侧换乘中心",
+    "shortName": "月牙湾换乘",
+    "layer": "fac_hub",
+    "phase": 4,
+    "color": "#60a5fa",
+    "notes": "接 1、2号线及电车 T3，陆侧沿月牙湾堤岸路步行至 F1 水上码头。游艇和公交轮渡分泊。",
+    "coords": [
+      [
+        591,
+        380
+      ]
+    ],
+    "accessRef": "CO_S7_MARINA",
+    "roadAccessRef": "CO_S7_MARINA"
+  },
+  {
+    "id": "FAC_S7_HILL_PR",
+    "name": "苍岭半山换乘停车场",
+    "shortName": "苍岭换乘",
+    "layer": "fac_hub",
+    "phase": 4,
+    "color": "#60a5fa",
+    "notes": "靠山脚接半山小巴；优先用现有道路低峰折返。停车落客和通行车辆用独立口，离山阳东立交留出排队空间。",
+    "coords": [
+      [
+        674,
+        332
+      ]
+    ],
+    "accessRef": "CO_S7_HILL",
+    "roadAccessRef": "CO_S7_HILL"
+  },
+  {
+    "id": "FAC_S7_EAST_TRAM",
+    "name": "向阳街电车站",
+    "shortName": "向阳街",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "服务东段住区与跨东屿方向，步道接向阳街社区公园及低坡社区。",
+    "coords": [
+      [
+        815,
+        433
+      ]
+    ],
+    "accessRef": "TR_T3",
+    "roadAccessRef": "CO_S7_HILL"
+  },
+  {
+    "id": "FAC_S7_EXPO",
+    "name": "北环会展中心",
+    "shortName": "北环会展中心",
+    "layer": "fac_gov",
+    "phase": 4,
+    "color": "#a78bfa",
+    "notes": "展馆向 1号线与 T3 站前广场开公众入口，后勤展车从侧街出入。",
+    "coords": [
+      [
+        498,
+        384
+      ]
+    ],
+    "accessRef": "S7_ORG_L4",
+    "roadAccessRef": "S7_ORG_L4",
+    "accessStatus": "须核对短接线、出入口和高差"
+  },
+  {
+    "id": "FAC_S7_SCHOOL",
+    "name": "山阳第一小学",
+    "shortName": "山阳一小",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "服务月牙湾和山脚生活街坊，校门接步行支路，避让展会车流和北环快速路。",
+    "coords": [
+      [
+        719,
+        431
+      ]
+    ],
+    "accessRef": "S7_ORG_R9",
+    "roadAccessRef": "S7_ORG_R9"
+  },
+  {
+    "id": "FAC_S7_SCHOOL_E",
+    "name": "山阳第二小学",
+    "shortName": "山阳二小",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "为东段住区留教学与室外运动场，校门接晴海坊路，靠近绿道的入口采用慢行组织。",
+    "coords": [
+      [
+        869,
+        474
+      ]
+    ],
+    "accessRef": "S7_ORG_R4",
+    "roadAccessRef": "S7_ORG_R4"
+  },
+  {
+    "id": "FAC_S7_CLINIC",
+    "name": "月牙湾社区卫生服务中心",
+    "shortName": "月牙湾卫生",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "服务湾区居住与游客，急救转运至东峡医院或宣彤市中心医院，通道远离码头集中上下船区域。",
+    "coords": [
+      [
+        741,
+        426
+      ]
+    ],
+    "accessRef": "S7_ORG_R7",
+    "roadAccessRef": "S7_ORG_R7"
+  },
+  {
+    "id": "FAC_S7_HEALTH_W",
+    "name": "北环社区卫生服务中心",
+    "shortName": "北环卫生",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "服务会展西区、晴海路及沿岸街坊。先设社区诊疗，再按实际人流增设急救转运位。",
+    "coords": [
+      [
+        423,
+        405
+      ]
+    ],
+    "accessRef": "S7_ORG_R14",
+    "roadAccessRef": "S7_ORG_R14"
+  },
+  {
+    "id": "FAC_S7_COMMUNITY",
+    "name": "向阳街社区服务中心",
+    "shortName": "向阳邻里",
+    "layer": "fac_gov",
+    "phase": 4,
+    "color": "#a78bfa",
+    "notes": "与社区公园共享活动步道，设置日间照料、文体活动和托育。",
+    "coords": [
+      [
+        797,
+        461
+      ]
+    ],
+    "accessRef": "S7_ORG_R6",
+    "roadAccessRef": "S7_ORG_R6"
+  },
+  {
+    "id": "FAC_S7_FIRE",
+    "name": "山阳消防救援站",
+    "shortName": "山阳消防",
+    "layer": "fac_safety",
+    "phase": 4,
+    "color": "#f97316",
+    "notes": "快速出动接山阳滨海大道，核验至半山居民点的道路时间。海底隧道预留期间按现有双跨水路计算。",
+    "coords": [
+      [
+        555,
+        378
+      ]
+    ],
+    "accessRef": "AR_S7_SUN",
+    "roadAccessRef": "AR_S7_SUN"
+  },
+  {
+    "id": "FAC_S7_PARK",
+    "name": "月牙湾滨水公园入口",
+    "shortName": "月牙湾滨水园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "湾岸低地保留自然坡岸，入口沿堤岸路布置行人安全过街。",
+    "coords": [
+      [
+        537,
+        405
+      ]
+    ],
+    "accessRef": "CO_S7_MARINA",
+    "roadAccessRef": "CO_S7_MARINA"
+  },
+  {
+    "id": "FAC_S7_EAST_PARK",
+    "name": "向阳街社区公园入口",
+    "shortName": "向阳社区园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "接北岸滨海绿道，为附近住区布置小型活动场和遮阴空间。",
+    "coords": [
+      [
+        814,
+        478
+      ]
+    ],
+    "accessRef": "GWY_NORTH_SHORE",
+    "roadAccessRef": "S7_ORG_L2"
+  },
+  {
+    "id": "FAC_S7_HILL_BUS",
+    "name": "苍岭半山小巴站",
+    "shortName": "苍岭半山公交",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "接苍岭半山换乘停车场和山阳滨海大道电车，下坡换乘优先小巴。站址按道路坡度现场复核。",
+    "coords": [
+      [
+        757,
+        340
+      ]
+    ],
+    "accessRef": "CO_S7_HILL",
+    "roadAccessRef": "CO_S7_HILL"
+  },
+  {
+    "id": "FAC_S7_HILL_GREEN",
+    "name": "苍岭半山社区游园",
+    "shortName": "苍岭半山游园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "靠近山脚步行和接驳线，选择林缘缓坡，林地与苍岭红线内保留原状。",
+    "coords": [
+      [
+        791,
+        361
+      ]
+    ],
+    "accessRef": "CO_S7_HILL",
+    "roadAccessRef": "S7_ORG_L11"
+  },
+  {
+    "id": "FAC_S7_MARINA_STOP",
+    "name": "月牙湾东公交站",
+    "shortName": "月牙湾东",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "水街东段接驳月牙湾枢纽和东段电车，公交车站设在落客街，保证水街步行优先。",
+    "coords": [
+      [
+        720,
+        412
+      ]
+    ],
+    "accessRef": "S7_ORG_R9",
+    "roadAccessRef": "S7_ORG_R9"
+  },
+  {
+    "id": "FAC_S7_MARINA_GREEN",
+    "name": "月牙湾东社区游园",
+    "shortName": "月牙湾东游园",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "供水街日常活动，入口从向阳街步行到达，向南接山阳滨海绿道。",
+    "coords": [
+      [
+        713,
+        450
+      ]
+    ],
+    "accessRef": "GWY_NORTH_SHORE",
+    "roadAccessRef": "S7_ORG_L6"
+  },
+  {
+    "id": "FAC_S7_SECONDARY",
+    "name": "山阳第一中学",
+    "shortName": "山阳一中",
+    "layer": "fac_edu",
+    "phase": 4,
+    "color": "#38bdf8",
+    "notes": "服务月牙湾至北环副中心的常住家庭，同步建设运动场和电车公交接驳。",
+    "coords": [
+      [
+        730,
+        468
+      ]
+    ],
+    "accessRef": "S7_ORG_R7",
+    "roadAccessRef": "S7_ORG_R7"
+  },
+  {
+    "id": "FAC_S8_AIRPORT",
+    "name": "宣彤云翼国际机场",
+    "shortName": "云翼机场",
+    "layer": "fac_hub",
+    "phase": 5,
+    "color": "#60a5fa",
+    "notes": "该点对应航站楼陆侧候选入口。按跑道及航站楼资产全宽检查净空、飞机噪声、地形和鸟击风险后再落地。",
+    "coords": [
+      [
+        211,
+        1230
+      ]
+    ],
+    "accessRef": "EX_AIR",
+    "roadAccessRef": "AR_S8_AIR",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_RAIL",
+    "name": "宣彤机场站",
+    "shortName": "宣彤机场站",
+    "layer": "fac_hub",
+    "phase": 5,
+    "color": "#60a5fa",
+    "notes": "宣铁 S2 线延长和 3号线同站换乘。先核对机场资产完整用地，再定位站体、航站楼步行连接与短停环。",
+    "coords": [
+      [
+        231,
+        1221
+      ]
+    ],
+    "accessRef": "RL_S2",
+    "roadAccessRef": "AR_S8_AIR",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_BUS",
+    "name": "云翼航站楼公交首末站",
+    "shortName": "云翼机场公交",
+    "layer": "fac_stop",
+    "phase": 5,
+    "color": "#2dd4bf",
+    "notes": "映心湖大道分流公交，预留联络机场站的遮雨走廊。沿途货车由空港物流区口进出。",
+    "coords": [
+      [
+        201,
+        1212
+      ]
+    ],
+    "accessRef": "AR_S8_AIR",
+    "roadAccessRef": "AR_S8_AIR",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_CARGO",
+    "name": "云翼空港货运场站",
+    "shortName": "云翼空港货站",
+    "layer": "fac_freight",
+    "phase": 5,
+    "color": "#f59e0b",
+    "notes": "机场仓库与卡车在陆侧物流区落位，优先核对进场急弯和转弯半径，避免进入旅客落客区。",
+    "coords": [
+      [
+        215,
+        1172
+      ]
+    ],
+    "accessRef": "S8_VLY_C9",
+    "roadAccessRef": "S8_VLY_L7",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_FIRE",
+    "name": "云翼机场专职消防站",
+    "shortName": "云翼机场消防",
+    "layer": "fac_safety",
+    "phase": 5,
+    "color": "#f97316",
+    "notes": "点位随空侧场界试摆复核，救援车直达飞行区。跑道通航前按机场应急要求确认点位和到达时间。",
+    "coords": [
+      [
+        232,
+        1231
+      ]
+    ],
+    "accessRef": "EX_AIR",
+    "roadAccessRef": "AR_S8_AIR",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_HEALTH",
+    "name": "云翼机场急救点",
+    "shortName": "云翼机场急救",
+    "layer": "fac_health",
+    "phase": 5,
+    "color": "#f472b6",
+    "notes": "航站楼内部预留旅客急救和员工应急医疗位，外部转运走机场快速路与指定医院。",
+    "coords": [
+      [
+        218,
+        1223
+      ]
+    ],
+    "accessRef": "AR_S8_AIR",
+    "roadAccessRef": "AR_S8_AIR",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S8_FARM",
+    "name": "映心湖农庄集配点",
+    "shortName": "映心湖农庄",
+    "layer": "fac_utility",
+    "phase": 5,
+    "color": "#fde047",
+    "notes": "农资与冷链从云翼街接入，不绕行航站楼落客区。机场周边采用低鸟诱集的种植管理，按净空核定设施。",
+    "coords": [
+      [
+        143,
+        1141
+      ]
+    ],
+    "accessRef": "S8_VLY_C10",
+    "roadAccessRef": "S8_VLY_C10",
+    "accessStatus": "机场资产及净空、客货和救援通行联合复核"
+  },
+  {
+    "id": "FAC_S9_FREIGHT",
+    "name": "东溟重载编组站",
+    "shortName": "东溟编组站",
+    "layer": "fac_freight",
+    "phase": 5,
+    "color": "#f59e0b",
+    "notes": "按东溟重载编组站既有锚点。先开专用货铁接东北门户，卡车走东溟集疏环路排队，不进东峡生活街坊。",
+    "coords": [
+      [
+        1388,
+        285
+      ]
+    ],
+    "accessRef": "CO_S9_FRT_LINK",
+    "roadAccessRef": "CO_S9_FRT_LINK"
+  },
+  {
+    "id": "FAC_S9_GATE",
+    "name": "东溟货运查验与待车区",
+    "shortName": "东溟货运查验",
+    "layer": "fac_freight",
+    "phase": 5,
+    "color": "#f59e0b",
+    "notes": "从东溟立交进入园内待车区和闸口；门楣、称重和排队布在厂区内，车辆不占匝道。",
+    "coords": [
+      [
+        1422,
+        308
+      ]
+    ],
+    "accessRef": "CO_S9_FRT_LINK",
+    "roadAccessRef": "CO_S9_FRT_LINK"
+  },
+  {
+    "id": "FAC_S9_PORT",
+    "name": "宣彤港·东溟能源港区",
+    "shortName": "东溟能源港预留",
+    "layer": "fac_freight",
+    "phase": 5,
+    "color": "#f59e0b",
+    "notes": "陆侧候选点。先确认独立航线可出东溟外海、靠泊水域与事故应急条件，再深化至双镜环湖大道的货运专用联络支路。",
+    "coords": [
+      [
+        1470,
+        449
+      ]
+    ],
+    "accessRef": "AR_S9_RING",
+    "roadAccessRef": "CO_S9_SOUTH",
+    "accessStatus": "陆侧已接东溟南港路，港航与闸口待核"
+  },
+  {
+    "id": "FAC_S9_SHUTTLE",
+    "name": "双镜湖职工通勤公交站",
+    "shortName": "双镜湖通勤",
+    "layer": "fac_stop",
+    "phase": 5,
+    "color": "#2dd4bf",
+    "notes": "在园区西侧门岗布职工通勤点。通勤车辆与重卡用独立门，工人步行不穿装卸区。",
+    "coords": [
+      [
+        1328,
+        229
+      ]
+    ],
+    "accessRef": "AR_S9_RING",
+    "roadAccessRef": "AR_S9_RING"
+  },
+  {
+    "id": "FAC_S9_FIRE",
+    "name": "东溟工业特勤消防站",
+    "shortName": "东溟消防",
+    "layer": "fac_safety",
+    "phase": 5,
+    "color": "#f97316",
+    "notes": "与主要危险源分开选址，独立出动口接双镜环湖大道。投产前核实危险工艺、事故水和与园区专职队的联合响应。",
+    "coords": [
+      [
+        1466,
+        308
+      ]
+    ],
+    "accessRef": "AR_S9_RING",
+    "roadAccessRef": "AR_S9_RING"
+  },
+  {
+    "id": "FAC_S9_HEALTH",
+    "name": "东溟职业健康急救点",
+    "shortName": "东溟职业急救",
+    "layer": "fac_health",
+    "phase": 5,
+    "color": "#f472b6",
+    "notes": "服务园区职工，用园区西侧通勤口接入和转诊。地块与生产装卸区分别管理。",
+    "coords": [
+      [
+        1337,
+        238
+      ]
+    ],
+    "accessRef": "AR_S9_RING",
+    "roadAccessRef": "AR_S9_RING"
+  },
+  {
+    "id": "FAC_S9_WATER",
+    "name": "东溟工业污水预处理站",
+    "shortName": "东溟污水预处理",
+    "layer": "fac_utility",
+    "phase": 5,
+    "color": "#fde047",
+    "notes": "分质预处理、回用和事故池随项目投产。双镜湖与宣湾禁排，余量去向须由专项处理方案明确。",
+    "coords": [
+      [
+        1470,
+        346
+      ]
+    ],
+    "accessRef": "S9_VLY_L10",
+    "roadAccessRef": "S9_VLY_L10"
+  },
+  {
+    "id": "FAC_S9_POWER",
+    "name": "东溟工业变电站预留",
+    "shortName": "东溟工业变电站",
+    "layer": "fac_utility",
+    "phase": 5,
+    "color": "#fde047",
+    "notes": "由外侧环路接检修，保留电力扩容和安全间距。工业区分段送电，先保障消防和事故设施。",
+    "coords": [
+      [
+        1471,
+        222
+      ]
+    ],
+    "accessRef": "AR_S9_RING",
+    "roadAccessRef": "AR_S9_RING",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S2_NWC_PARK",
+    "name": "北涧北岸公园入口",
+    "shortName": "北涧北岸公园入口",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "先完成区域退工和污染场地修复验收。",
+    "coords": [
+      [
+        237,
+        257
+      ]
+    ],
+    "accessRef": "CO_S2_NW_COAST",
+    "roadAccessRef": "CO_S2_NW_COAST"
+  },
+  {
+    "id": "FAC_S4_XINGLIN_S_BUS",
+    "name": "杏林南岸公交站",
+    "shortName": "杏林南岸公交站",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "串接杏林园及教学医院。",
+    "coords": [
+      [
+        779,
+        1341
+      ]
+    ],
+    "accessRef": "CO_S4_XINGLIN_S",
+    "roadAccessRef": "CO_S4_XINGLIN_S"
+  },
+  {
+    "id": "FAC_S4_SOUTH_CLINIC",
+    "name": "镜南半岛社区卫生服务站",
+    "shortName": "镜南半岛社区卫生服务站",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "跨海大道、应急出路和排水落实后开放。",
+    "coords": [
+      [
+        629,
+        1490
+      ]
+    ],
+    "accessRef": "CO_S4_ISLAND",
+    "roadAccessRef": "CO_S4_ISLAND"
+  },
+  {
+    "id": "FAC_S4_SOUTH_CIVIC",
+    "name": "镜南半岛社区服务点",
+    "shortName": "镜南半岛社区服务点",
+    "layer": "fac_gov",
+    "phase": 4,
+    "color": "#a78bfa",
+    "notes": "先留托育、邻里服务及社区应急空间。",
+    "coords": [
+      [
+        707,
+        1481
+      ]
+    ],
+    "accessRef": "S4_IS_R2",
+    "roadAccessRef": "S4_IS_R2"
+  },
+  {
+    "id": "FAC_S5_EAST_BUS",
+    "name": "晴澜东谷公交站",
+    "shortName": "晴澜东谷公交站",
+    "layer": "fac_stop",
+    "phase": 3,
+    "color": "#2dd4bf",
+    "notes": "接晴澜门户公交与 T5。",
+    "coords": [
+      [
+        1403,
+        1390
+      ]
+    ],
+    "accessRef": "CO_S5_EAST",
+    "roadAccessRef": "CO_S5_EAST"
+  },
+  {
+    "id": "FAC_S6_BEIYU_STOP",
+    "name": "北屿社区公交站",
+    "shortName": "北屿社区公交站",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "接东屿大桥与区内公交，现场核验山地接驳线。",
+    "coords": [
+      [
+        1238,
+        320
+      ]
+    ],
+    "accessRef": "CO_S6_NORTH",
+    "roadAccessRef": "CO_S6_NORTH"
+  },
+  {
+    "id": "FAC_S6_BEIYU_CLINIC",
+    "name": "北屿社区卫生服务站",
+    "shortName": "北屿社区卫生服务站",
+    "layer": "fac_health",
+    "phase": 4,
+    "color": "#f472b6",
+    "notes": "岛上基层门诊和应急联络，重症经澄江方向转诊。",
+    "coords": [
+      [
+        1198,
+        445
+      ]
+    ],
+    "accessRef": "S6_NB_L2",
+    "roadAccessRef": "S6_NB_L2"
+  },
+  {
+    "id": "FAC_S6_SOUTHLAKE_PARK",
+    "name": "东峡南湖公园入口",
+    "shortName": "东峡南湖公园入口",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "链接湖岸步道，启用前核对水位和步道标高。",
+    "coords": [
+      [
+        1345,
+        980
+      ]
+    ],
+    "accessRef": "CO_S6_LAKE",
+    "roadAccessRef": "CO_S6_LAKE"
+  },
+  {
+    "id": "FAC_S7_WEST_CIVIC",
+    "name": "西津半岛社区服务点",
+    "shortName": "西津半岛社区服务点",
+    "layer": "fac_gov",
+    "phase": 4,
+    "color": "#a78bfa",
+    "notes": "邻里服务与应急点，P4 开放前落实西北退工。",
+    "coords": [
+      [
+        343,
+        453
+      ]
+    ],
+    "accessRef": "S7_WP_L2",
+    "roadAccessRef": "S7_WP_L2"
+  },
+  {
+    "id": "FAC_S7_CAPE_PARK",
+    "name": "月牙岬岸线公园入口",
+    "shortName": "月牙岬岸线公园入口",
+    "layer": "fac_green",
+    "phase": 4,
+    "color": "#34d399",
+    "notes": "与月牙湾公共步行系统衔接。",
+    "coords": [
+      [
+        587,
+        515
+      ]
+    ],
+    "accessRef": "CO_S7_CAPE",
+    "roadAccessRef": "CO_S7_CAPE"
+  },
+  {
+    "id": "FAC_S7_EAST_BUS",
+    "name": "东峡北角公交站",
+    "shortName": "东峡北角公交站",
+    "layer": "fac_stop",
+    "phase": 4,
+    "color": "#2dd4bf",
+    "notes": "为山阳东翼与电车换乘接驳。",
+    "coords": [
+      [
+        968,
+        596
+      ]
+    ],
+    "accessRef": "CO_S7_EAST_CAPE",
+    "roadAccessRef": "CO_S7_EAST_CAPE"
+  },
+  {
+    "id": "FAC_S2_POWER_LINK",
+    "name": "西津门户外电接入预留",
+    "shortName": "西津门户外电接入预留",
+    "phase": 3,
+    "layer": "fac_utility",
+    "color": "#fde047",
+    "notes": "电网容量和备用电源完成联调后，接替北涧燃气机组。",
+    "coords": [
+      [
+        201,
+        803
+      ]
+    ],
+    "accessRef": "CO_W_TRUCK",
+    "roadAccessRef": "CO_W_TRUCK",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S2_WASTE_LINK",
+    "name": "西津门户封闭环卫转运预留",
+    "shortName": "西津门户封闭环卫转运预留",
+    "phase": 3,
+    "layer": "fac_utility",
+    "color": "#fde047",
+    "notes": "区域接纳与封闭转运验收后接替焚烧。环卫车辆走西津集疏环路。",
+    "coords": [
+      [
+        244,
+        777
+      ]
+    ],
+    "accessRef": "CO_W_TRUCK",
+    "roadAccessRef": "CO_W_TRUCK",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S2_SEWER_LINK",
+    "name": "西津门户污水外输泵站预留",
+    "shortName": "西津门户污水外输泵站预留",
+    "phase": 3,
+    "layer": "fac_utility",
+    "color": "#fde047",
+    "notes": "外输管线、接纳能力及应急储存验收后，关闭北涧旧厂。",
+    "coords": [
+      [
+        242,
+        816
+      ]
+    ],
+    "accessRef": "CO_W_TRUCK",
+    "roadAccessRef": "CO_W_TRUCK",
+    "accessStatus": "设施联调或需求通过后启用"
+  },
+  {
+    "id": "FAC_S1_CAPE_ENTRY",
+    "name": "彤湾岬角公园入口",
+    "shortName": "岬角公园入口",
+    "phase": 1,
+    "layer": "fac_green",
+    "color": "#34d399",
+    "coords": [
+      [
+        606,
+        637
+      ]
+    ],
+    "accessRef": "CO_S1_CAPE",
+    "roadAccessRef": "CO_S1_CAPE",
+    "notes": "从彤湾岬角路转步行进入老港湾滨海公园北端，保持透水步道，岬尖和两侧自然岸坡保留。",
+    "accessStatus": "P1 核对岸坡安全及入口步行衔接"
+  }
+]
