@@ -14,6 +14,10 @@ try {
     python tools/build.py --check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+    Write-Host "==> UI contract unit test"
+    node tools/contract_test.cjs
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     if (-not (Test-Path "node_modules\typescript")) {
         Write-Host "==> installing web dependencies (one time)"
         npm install

@@ -100,4 +100,19 @@ export class Camera {
       y: ((clientY - r.top) / r.height) * this.size,
     };
   }
+
+  /** Map-space rectangle currently visible through the viewport, with padding. */
+  visibleBounds(paddingPx = 10): { x0: number; y0: number; x1: number; y1: number } {
+    const pad = paddingPx / this.zoom;
+    const left = -this.panX / this.zoom;
+    const top = -this.panY / this.zoom;
+    const right = (this.viewport.clientWidth - this.panX) / this.zoom;
+    const bottom = (this.viewport.clientHeight - this.panY) / this.zoom;
+    return {
+      x0: Math.max(0, left + pad),
+      y0: Math.max(0, top + pad),
+      x1: Math.min(this.size, right - pad),
+      y1: Math.min(this.size, bottom - pad),
+    };
+  }
 }

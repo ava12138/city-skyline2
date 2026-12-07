@@ -1,0 +1,90 @@
+﻿/* Design tokens: 宣彤市长期规划工作台
+ * Light  = 规划图册纸面（A 的配色）
+ * Dark   = 战役沙盘暖黑（B 的结构，A 的朱红/苔绿/赭黄）
+ * The map keeps its original photo colors in both themes.
+ */
+
+:root {
+  --font-sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --font-serif: "FangSong", "STFangsong", "Songti SC", "SimSun", serif;
+  --font-mono: "Bahnschrift", "Cascadia Mono", "Consolas", monospace;
+
+  --radius-sm: 2px;
+  --radius-md: 5px;
+  --shadow-soft: 0 10px 24px rgba(60, 45, 20, .10);
+  --shadow-panel: 0 16px 34px rgba(60, 45, 20, .16);
+
+  --map-label-stroke: rgba(12, 16, 13, .9);
+}
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f3ecdf;
+  --bg-deep: #ece3d3;
+  --bg-sunk: #e5dac7;
+  --panel: #faf6ee;
+  --panel-2: #f1e9da;
+  --panel-3: #e8ddca;
+
+  --ink: #1f2a26;
+  --ink-2: #45524b;
+  --muted: #596156;
+  --dim: #5f6659;
+
+  --line: #b9ac94;
+  --line-2: #d6cab5;
+
+  --accent: #ad3f26;
+  --accent-2: #8f3220;
+  --accent-soft: rgba(184, 68, 42, .10);
+  --accent-ink: #fff8ee;
+  --on-accent-soft: #8f3621;
+
+  --moss: #4f6b4a;
+  --ochre: #94691f;
+  --danger: #a33a2a;
+
+  --map-bg: #e7ddca;
+  --map-frame: #fbf7ee;
+  --scrim: rgba(31, 42, 38, .55);
+  --shadow: rgba(60, 45, 20, .14);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #17130f;
+  --bg-deep: #110e0a;
+  --bg-sunk: #0c0a07;
+  --panel: #201a14;
+  --panel-2: #271f17;
+  --panel-3: #2e251b;
+
+  --ink: #f0e6d2;
+  --ink-2: #cdbfa5;
+  --muted: #b0a28b;
+  --dim: #978a75;
+
+  --line: #3a2f23;
+  --line-2: #2a2218;
+
+  --accent: #d9763d;
+  --accent-2: #e58b52;
+  --accent-soft: rgba(217, 118, 61, .14);
+  --accent-ink: #1a110a;
+  --on-accent-soft: #e8a071;
+
+  --moss: #7b997f;
+  --ochre: #e0a84e;
+  --danger: #cf6a52;
+
+  --map-bg: #0b0906;
+  --map-frame: #0b0906;
+  --scrim: rgba(8, 6, 4, .72);
+  --shadow: rgba(0, 0, 0, .46);
+  --shadow-soft: 0 10px 24px rgba(0, 0, 0, .34);
+  --shadow-panel: 0 16px 34px rgba(0, 0, 0, .45);
+  --map-label-stroke: rgba(8, 6, 4, .92);
+}

@@ -16,6 +16,8 @@ GENERATED_DIR = os.path.join(BASE_DIR, "generated")
 APPLY = "--apply" in sys.argv
 OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
+sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
+from enrich_ui_contract import enrich_traffic
 
 # 1. Load master map and build clean water & buildable terrain masks (AGENTS.md §2)
 im = np.array(Image.open(os.path.join(BASE_DIR, "assets", "map-master.jpg")), dtype=float)
@@ -1105,6 +1107,19 @@ traffic_obj = {
     ],
     "features": traffic_feats
 }
+
+existing_traffic = os.path.join(CONTENT_DIR, "traffic.json")
+if os.path.exists(existing_traffic):
+    with open(existing_traffic, "r", encoding="utf-8") as f:
+        old_traffic = json.load(f)
+    old_meta = old_traffic.get("meta", {})
+    if old_meta.get("ui"):
+        traffic_obj["meta"].setdefault("ui", old_meta["ui"])
+    if old_traffic.get("shoreClasses"):
+        traffic_obj.setdefault("shoreClasses", old_traffic["shoreClasses"])
+    if old_traffic.get("shorelines"):
+        traffic_obj.setdefault("shorelines", old_traffic["shorelines"])
+traffic_obj = enrich_traffic(traffic_obj)
 
 with open(os.path.join(OUT_DIR, "traffic.json"), "w", encoding="utf-8") as f:
     json.dump(traffic_obj, f, ensure_ascii=False, indent=2)

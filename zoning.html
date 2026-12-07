@@ -3,165 +3,181 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>③ 区域建设与公共设施专精 v3.0 (有机弧形街坊 · P1-P2) — 天际线2城市规划台</title>
-<style>
-  :root { --bg:#0b1120; --panel:#111827; --panel-alt:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-bg:rgba(56,189,248,0.16); }
-  * { box-sizing:border-box; }
-  html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:"Microsoft YaHei","Segoe UI",sans-serif; font-size:13px; overflow:hidden; user-select:none; }
-  .app { display:grid; grid-template-rows:52px 1fr 26px; grid-template-columns:330px 1fr 295px; height:100vh; width:100vw; }
-  .topbar { grid-column:1/-1; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:7px; padding:0 12px; overflow-x:auto; white-space:nowrap; }
-  .nav-tabs { display:inline-flex; background:#090e1a; border:1px solid var(--border); border-radius:7px; padding:2px; gap:3px; }
-  .nav-tab { text-decoration:none; color:var(--muted); padding:4px 10px; border-radius:5px; font-size:12px; font-weight:600; }
-  .nav-tab:hover { color:var(--text); background:var(--panel-alt); }
-  .nav-tab.active { background:#0284c7; color:#fff; }
-  .sep { width:1px; height:24px; background:var(--border); flex-shrink:0; }
-  .btn-group { display:inline-flex; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:2px; gap:2px; }
-  button { background:transparent; color:var(--text); border:1px solid transparent; border-radius:5px; padding:4px 8px; font-size:12px; cursor:pointer; font-family:inherit; transition:0.12s; }
-  button:hover { background:var(--panel-alt); }
-  button.active { background:var(--accent-bg); color:var(--accent); border-color:rgba(56,189,248,0.45); font-weight:600; }
-  button.primary { background:#0284c7; color:#fff; }
-  button.primary:hover { background:#0369a1; }
-  button.danger { color:#fca5a5; border-color:rgba(239,68,68,0.3); }
-  .sidebar-left, .sidebar-right { background:var(--panel); display:flex; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; }
-  .sidebar-left { border-right:1px solid var(--border); }
-  .sidebar-right { border-left:1px solid var(--border); }
-  .card { background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:10px; }
-  .card-title { font-weight:700; font-size:12px; color:var(--accent); margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
-  .zone-row { display:flex; align-items:center; gap:7px; padding:3px 4px; cursor:pointer; font-size:12px; color:#cbd5e1; }
-  .zone-row:hover { background:rgba(255,255,255,0.04); border-radius:4px; }
-  .swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; border:1px solid rgba(255,255,255,0.4); }
-  .slider-row { display:flex; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:12px; }
-  .slider-row input { flex:1; accent-color:var(--accent); }
-  .tip-item { padding:5px 0; border-bottom:1px dashed rgba(148,163,184,0.16); font-size:12px; line-height:1.5; color:#cbd5e1; }
-  .tip-item:last-child { border-bottom:none; }
-  .viewport { position:relative; overflow:hidden; background:#050811; cursor:grab; }
-  .viewport.tool-draw { cursor:crosshair; }
-  .viewport.panning { cursor:grabbing; }
-  #stage { position:absolute; top:0; left:0; width:1600px; height:1600px; transform-origin:0 0; }
-  #img-master { display:block; width:1600px; height:1600px; pointer-events:none; filter:brightness(0.72); }
-  #svg-main { position:absolute; top:0; left:0; width:1600px; height:1600px; overflow:visible; }
-  .hud-compass { position:absolute; top:12px; right:12px; z-index:20; pointer-events:none; background:rgba(15,23,42,0.88); border:1px solid rgba(56,189,248,0.5); border-radius:8px; padding:7px 12px; line-height:1.5; font-size:12px; }
-  .feat-shape { cursor:pointer; transition:filter 0.1s; }
-  .feat-shape:hover { filter:brightness(1.24); }
-  .feat-label { font-size:10px; font-weight:700; fill:#fff; paint-order:stroke; stroke:rgba(15,23,42,0.94); stroke-width:3px; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
-  .fac-label { font-size:9.5px; font-weight:700; fill:#fef08a; paint-order:stroke; stroke:rgba(15,23,42,0.95); stroke-width:3px; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
-  .vertex-handle { fill:#fff; stroke:#0284c7; stroke-width:2px; cursor:move; }
-  .vertex-handle:hover { fill:#facc15; r:7; }
-  .mid-handle { fill:rgba(56,189,248,0.45); stroke:#fff; stroke-width:1px; cursor:copy; }
-  .field { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
-  .field label { font-size:11px; color:var(--muted); }
-  .field input, .field select, .field textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 8px; font-size:12px; font-family:inherit; }
-  .field textarea { min-height:76px; resize:vertical; line-height:1.45; }
-  .statusbar { grid-column:1/-1; background:#090e1a; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:11px; color:var(--muted); }
-  .pill { background:var(--panel-alt); padding:1px 7px; border-radius:4px; color:var(--text); }
-  #tooltip { position:fixed; pointer-events:none; z-index:99; display:none; background:rgba(15,23,42,0.95); border:1px solid var(--accent); border-radius:6px; padding:7px 10px; max-width:300px; font-size:12px; line-height:1.45; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
-</style>
+<meta name="color-scheme" content="light dark" />
+<title>宣彤市 · 区域设施 — 长期规划工作台</title>
+<script>
+  try {
+    var q = new URLSearchParams(location.search).get("theme");
+    var stored = localStorage.getItem("cs2_ui_v2:theme");
+    var theme = q === "light" || q === "dark"
+      ? q
+      : (stored === "light" || stored === "dark"
+        ? stored
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    document.documentElement.dataset.theme = theme;
+  } catch (e) { /* theme defaults to light */ }
+</script>
 </head>
 <body>
 <div class="app">
+
   <header class="topbar">
-    <nav class="nav-tabs">
-      <a class="nav-tab" href="./index.html">① 阶段策略总览</a>
-      <a class="nav-tab" href="./traffic.html">② 路网与交通专精</a>
-      <a class="nav-tab active" href="./zoning.html">③ 区域与设施专精(P1-P2)</a>
+    <a class="brand" href="./index.html" aria-label="宣彤市长期规划工作台首页">
+      <span class="brand-mark">宣</span>
+      <span class="brand-text">
+        <b>宣彤市</b>
+        <small>XUANTONG PLANNING DESK</small>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="规划工作台页面">
+      <a href="./index.html"><i>01</i>发展阶段</a>
+      <a href="./traffic.html"><i>02</i>路网交通</a>
+      <a class="active" href="./zoning.html"><i>03</i>区域设施</a>
     </nav>
-    <div class="sep"></div>
-    <div class="btn-group" id="bm-group">
-      <button data-bm="p1">P1双山湾老城</button>
-      <button data-bm="p12" class="active">P1-P2双翼全景</button>
-      <button data-bm="cbd">S2南岸主CBD</button>
-      <button data-bm="east">S3东湾半岛</button>
-      <button data-bm="west">西门户&西北重工</button>
+    <div class="top-meta">
+      <span class="sync"><i></i>已同步 <b id="build-id">--</b></span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换亮暗主题" title="切换亮暗主题">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
     </div>
-    <div class="sep"></div>
-    <div class="btn-group" id="phase-group">
-      <button data-phase="1">仅看 P1 起步期</button>
-      <button data-phase="2" class="active">P1+P2 完整展开</button>
-    </div>
-    <div class="sep"></div>
-    <div class="btn-group" id="tool-group">
-      <button data-tool="select" class="active">↖ 查看</button>
-      <button data-tool="edit">✎ 调整弧形边界</button>
-      <button data-tool="add_fac">+ 标设施</button>
-    </div>
-    <button id="btn-undo">↶ 撤销</button>
-    <div class="sep"></div>
-    <button id="btn-import">📂 导入</button>
-    <input type="file" id="file-input" accept=".json" style="display:none;" />
-    <button id="btn-export-json" class="primary">💾 导出 zoning.json</button>
-    <button id="btn-export-js">📦 data.js</button>
-    <button id="btn-export-png">🖼️ 导出PNG</button>
-    <button id="btn-reset" class="danger">↺ 重置</button>
   </header>
 
-  <aside class="sidebar-left">
-    <div class="card">
-      <div class="card-title"><span>城市分区色卡 (天际线2标准 · 11类)</span><button id="btn-all-zones" style="padding:1px 6px;font-size:11px;">全选/关</button></div>
-      <div id="zone-controls"></div>
+  <section class="campaign" aria-label="阶段视图">
+    <div class="campaign-title">
+      <span class="eyebrow">Districts / 03</span>
+      <b>区域设施</b>
+      <small>有机弧形街坊 · 公共设施</small>
     </div>
+    <div class="phase-track" id="phase-group" role="tablist" aria-label="阶段筛选"></div>
+    <div class="campaign-stat">
+      <span>阶段 / Phase</span>
+      <b id="campaign-code">P1 + P2</b>
+      <small id="campaign-meta">完整展开</small>
+    </div>
+  </section>
 
-    <div class="card">
-      <div class="card-title"><span>政府职能与公共设施 (26座)</span><button id="btn-all-fac" style="padding:1px 6px;font-size:11px;">全选/关</button></div>
-      <div id="fac-controls"></div>
-      <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
-        <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.3 五级逐级降级路网与立交预留圈</span>
-      </label>
-      <label class="zone-row">
-        <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
-      </label>
-      <label class="zone-row">
-        <input type="checkbox" id="chk-labels" checked /><span>显示街区与设施简称标签</span>
-      </label>
-      <div class="slider-row"><span>色块透明</span><input type="range" id="op-slider" min="25" max="100" value="84" /><span id="op-val">84%</span></div>
-      <div class="slider-row"><span>底图亮度</span><input type="range" id="br-slider" min="30" max="115" value="72" /><span id="br-val">72%</span></div>
+  <section class="commandbar" aria-label="区域工具">
+    <span class="cmd-label">编辑模式</span>
+    <div class="btn-group" id="tool-group">
+      <button data-tool="select" class="active">查看</button>
+      <button data-tool="edit">调整弧形边界</button>
+      <button data-tool="add_fac">标设施</button>
     </div>
+    <button id="btn-undo">撤销</button>
+    <span class="cmd-spacer"></span>
+    <button id="btn-import">导入</button>
+    <input type="file" id="file-input" accept=".json" style="display:none;" />
+    <button id="btn-export-json" class="export-btn">导出 zoning.json</button>
+    <button id="btn-export-js">导出 data.js</button>
+    <button id="btn-export-png">导出 PNG</button>
+    <button id="btn-reset" class="danger">重置</button>
+  </section>
 
-    <div class="card">
-      <div class="card-title">玩家必读：有机弧形街区涂色铁律</div>
-      <div id="tips-box"></div>
-    </div>
-  </aside>
+  <div class="workspace">
 
-  <main class="viewport" id="viewport">
-    <div class="hud-compass">
-      <div style="font-weight:700;">N ↑ 上北下南 · 主导风：西南风 (↙ → ↗)</div>
-      <div style="font-weight:700;color:#fbbf24;" id="phase-hud">当前：P1+P2 完整展开（含老城工业洗白 + 东湾半岛 S3）</div>
-    </div>
-    <div id="stage">
-      <img id="img-master" src="/assets/map-master.jpg" alt="正北底图" />
-      <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
-    </div>
-  </main>
-
-  <aside class="sidebar-right">
-    <div class="card" id="insp-empty">
-      <div class="card-title">v3.0 有机街坊与设施说明</div>
-      <div style="color:var(--muted);line-height:1.6;">
-        本页已与 <b>v3.3 五级逐级降级路网</b> 100% 对齐：所有街坊色块严格贴合海湾弧线大道、放射支路与半山等高线 S 弯，<b>0% 入水、0% 侵占双山与生态红线</b>，并完整补齐 <b>P2 东湾山海半岛 (S3)</b>。<br><br>
-        <b>快捷操作：</b><br>
-        • 点击任意<b>弧形涂色街坊</b>或<b>圆形设施图标</b>，查看游戏内选哪个图标涂、为什么放这儿<br>
-        • 切到 <b>✎ 调整弧形边界</b>：拖白点微调轮廓，点边中点 <b>+</b> 插点，右键白点删点<br>
-        • 点顶部 <b>P1 起步期 / P1+P2 完整展开</b> 可直观对比东北角临时工厂洗白过程！
+    <aside class="rail rail-left" aria-label="区域视图与图层">
+      <div class="rail-head">
+        <span class="eyebrow">Views / 视图</span>
+        <b>区域设施</b>
       </div>
+
+      <div class="card">
+        <div class="card-title">地图视图</div>
+        <div class="view-list" id="bm-group"></div>
+        <div class="phase-summary" id="phase-summary"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>分区色卡 · 11 类</span>
+          <button id="btn-all-zones">全选 / 关</button>
+        </div>
+        <div id="zone-controls"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>公共设施 · 26</span>
+          <button id="btn-all-fac">全选 / 关</button>
+        </div>
+        <div id="fac-controls"></div>
+        <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
+          <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.3 五级路网与立交预留圈</span>
+        </label>
+        <label class="zone-row">
+          <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
+        </label>
+        <label class="zone-row">
+          <input type="checkbox" id="chk-labels" checked /><span>显示街区与设施简称标签</span>
+        </label>
+        <div class="slider-row">
+          <span>色块透明</span>
+          <input type="range" id="op-slider" min="25" max="100" value="84" />
+          <span id="op-val">84%</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="viewport" id="viewport" aria-label="宣彤市区域与设施地图">
+      <div class="map-decor" aria-hidden="true">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <span class="map-stamp">原始底图 · 未加滤镜</span>
+      </div>
+      <div class="hud-compass">
+        <b>N ↑ · 西南风 ↙ → ↗</b>
+        <span class="hud-accent" id="phase-hud">P1 + P2 完整展开</span>
+      </div>
+      <div id="stage">
+        <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
+        <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
+      </div>
+    </main>
+
+    <aside class="rail rail-right" aria-label="街区与设施详情">
+      <div class="card" id="insp-empty">
+      <div class="card-title" id="guide-title">区域工作台使用指南</div>
+      <div id="guide-body"></div>
     </div>
+
     <div class="card" id="insp-form" style="display:none;">
-      <div class="card-title"><span>编辑街区 / 设施</span><button id="btn-del" class="danger" style="padding:2px 7px;">删除</button></div>
-      <div class="field"><label>完整名称</label><input id="f-name" /></div>
-      <div class="field"><label>地图简称 (4-6字)</label><input id="f-short" /></div>
-      <div class="field" id="wrap-zt"><label>用地类型</label><select id="f-zt"></select></div>
-      <div class="field" id="wrap-fl" style="display:none;"><label>设施分类</label><select id="f-fl"></select></div>
-      <div class="field"><label>阶段</label><select id="f-phase"><option value="1">P1 起步期</option><option value="2">P2 双翼展开</option></select></div>
-      <div class="field"><label>玩家实战说明</label><textarea id="f-notes"></textarea></div>
-    </div>
-  </aside>
+        <div class="card-title">
+          <span>编辑街区 / 设施</span>
+          <button id="btn-del" class="danger">删除</button>
+        </div>
+        <div class="field"><label>完整名称</label><input id="f-name" /></div>
+        <div class="field"><label>地图简称（4–6 字）</label><input id="f-short" /></div>
+        <div class="field" id="wrap-zt"><label>用地类型</label><select id="f-zt"></select></div>
+        <div class="field" id="wrap-fl" style="display:none;"><label>设施分类</label><select id="f-fl"></select></div>
+        <div class="field"><label>阶段</label>
+          <select id="f-phase"></select>
+        </div>
+        <div class="field"><label>玩家实战说明</label><textarea id="f-notes"></textarea></div>
+      </div>
+
+      <details class="rail-details" open>
+        <summary>涂色铁律 · 展开</summary>
+        <div id="tips-box"></div>
+      </details>
+    </aside>
+
+  </div>
 
   <footer class="statusbar">
-    <div>坐标: <span class="pill" id="coord-readout">(--, --)</span> <span class="pill" id="metric-readout">-- km</span> <span id="count-readout" style="margin-left:8px;"></span></div>
-    <div>缩放: <span class="pill" id="zoom-readout">100%</span> <span id="save-status" style="margin-left:8px;">已同步 v3.0</span><span class="pill" id="build-id" style="margin-left:8px;">--</span></div>
+    <div class="status-left">
+      <span>坐标 <b id="coord-readout">(--, --)</b></span>
+      <span>里程 <b id="metric-readout">-- km</b></span>
+      <span id="count-readout"></span>
+    </div>
+    <div class="status-right">
+      <span>缩放 <b id="zoom-readout">100%</b></span>
+      <span id="save-status">已同步 v3.0</span>
+      <span class="pill">本地只读 API · v3.0</span>
+    </div>
   </footer>
+
 </div>
 <div id="tooltip"></div>
-
 <script type="module" src="/src/pages/zoning/main.ts"></script>
 </body>
 </html>

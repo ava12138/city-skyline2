@@ -3,263 +3,261 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>② 宣彤市·路网与综合交通专精 v3.3（高速不穿城 · 五级逐级降级分流 · 东湾镜湾直连） — 天际线2城市规划台</title>
-<style>
-  :root { --bg:#0b1120; --panel:#111827; --panel-alt:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-bg:rgba(56,189,248,0.16); --warn:#facc15; --emerald:#10b981; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:"Microsoft YaHei","Segoe UI",sans-serif; font-size:13px; overflow:hidden; user-select:none; }
-  .app { display:grid; grid-template-rows:52px 1fr 26px; grid-template-columns:340px 1fr 315px; height:100vh; width:100vw; }
-  .topbar { grid-column:1/-1; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; padding:0 10px; overflow-x:auto; white-space:nowrap; }
-  .nav-tabs { display:inline-flex; background:#090e1a; border:1px solid var(--border); border-radius:7px; padding:2px; gap:3px; }
-  .nav-tab { text-decoration:none; color:var(--muted); padding:4px 9px; border-radius:5px; font-size:12px; font-weight:600; }
-  .nav-tab:hover { color:var(--text); background:var(--panel-alt); }
-  .nav-tab.active { background:#0284c7; color:#fff; }
-  .sep { width:1px; height:24px; background:var(--border); flex-shrink:0; }
-  .btn-group { display:inline-flex; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:2px; gap:2px; }
-  button { background:transparent; color:var(--text); border:1px solid transparent; border-radius:5px; padding:4px 8px; font-size:12px; cursor:pointer; font-family:inherit; transition:0.12s; }
-  button:hover { background:var(--panel-alt); }
-  button.active { background:var(--accent-bg); color:var(--accent); border-color:rgba(56,189,248,0.45); font-weight:600; }
-  button.warn-active { background:rgba(250,204,21,0.18); color:#fde047; border-color:rgba(250,204,21,0.65); font-weight:700; }
-  button.shore-active { background:rgba(16,185,129,0.2); color:#34d399; border-color:rgba(52,211,153,0.7); font-weight:700; }
-  button.primary { background:#0284c7; color:#fff; }
-  button.primary:hover { background:#0369a1; }
-  button.gallery-btn { background:linear-gradient(135deg,#0284c7,#7c3aed); color:#fff; font-weight:700; border:1px solid rgba(255,255,255,0.2); }
-  button.gallery-btn:hover { filter:brightness(1.15); }
-  button.danger { color:#fca5a5; border-color:rgba(239,68,68,0.3); }
-  .sidebar-left, .sidebar-right { background:var(--panel); display:flex; flex-direction:column; overflow-y:auto; padding:10px; gap:10px; }
-  .sidebar-left { border-right:1px solid var(--border); }
-  .sidebar-right { border-left:1px solid var(--border); }
-  .card { background:var(--panel-alt); border:1px solid var(--border); border-radius:8px; padding:10px; }
-  .card-title { font-weight:700; font-size:12px; color:var(--accent); margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
-  .cat-header { display:flex; align-items:center; justify-content:space-between; padding:5px 6px; background:#0f172a; border-radius:5px; margin-top:6px; font-weight:700; font-size:12px; }
-  .sub-row { display:flex; align-items:center; gap:7px; padding:3px 6px; cursor:pointer; font-size:12px; color:#cbd5e1; }
-  .sub-row:hover { background:rgba(255,255,255,0.04); border-radius:4px; }
-  .line-swatch { width:18px; height:4px; border-radius:2px; flex-shrink:0; }
-  .slider-row { display:flex; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:12px; }
-  .slider-row input { flex:1; accent-color:var(--accent); }
-  .tip-item { padding:5px 0; border-bottom:1px dashed rgba(148,163,184,0.16); font-size:12px; line-height:1.5; color:#cbd5e1; }
-  .tip-item:last-child { border-bottom:none; }
-  .viewport { position:relative; overflow:hidden; background:#050811; cursor:grab; }
-  .viewport.tool-draw { cursor:crosshair; }
-  .viewport.panning { cursor:grabbing; }
-  #stage { position:absolute; top:0; left:0; width:1600px; height:1600px; transform-origin:0 0; }
-  #img-master { display:block; width:1600px; height:1600px; pointer-events:none; filter:brightness(0.62); }
-  #svg-main { position:absolute; top:0; left:0; width:1600px; height:1600px; overflow:visible; }
-  .hud-compass { position:absolute; top:12px; right:12px; z-index:20; pointer-events:none; background:rgba(15,23,42,0.88); border:1px solid rgba(56,189,248,0.5); border-radius:8px; padding:7px 12px; line-height:1.5; font-size:12px; max-width:440px; }
-  .hud-shore-legend { position:absolute; bottom:12px; left:12px; z-index:20; display:none; background:rgba(15,23,42,0.94); border:1px solid rgba(52,211,153,0.65); border-radius:8px; padding:10px 12px; max-width:340px; font-size:12px; line-height:1.55; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
-  .feat-shape { cursor:pointer; transition:filter 0.1s; }
-  .feat-shape:hover { filter:brightness(1.28); }
-  .feat-label { font-size:10.5px; font-weight:700; fill:#fff; paint-order:stroke; stroke:rgba(15,23,42,0.94); stroke-width:3px; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
-  .ic-pin-label { font-size:9.5px; font-weight:800; fill:#ffffff; pointer-events:none; text-anchor:middle; dominant-baseline:central; }
-  .gw-label { font-size:12px; font-weight:700; fill:#38bdf8; paint-order:stroke; stroke:rgba(15,23,42,0.95); stroke-width:3.5px; pointer-events:none; text-anchor:middle; }
-  .reserve-glow { filter:drop-shadow(0 0 6px #fde047) drop-shadow(0 0 12px #facc15); }
-  .shore-quay-glow { filter:drop-shadow(0 0 6px #00e5ff); }
-  .shore-nat-glow { filter:drop-shadow(0 0 6px #34d399); }
-  .shore-mix-glow { filter:drop-shadow(0 0 6px #fbbf24); }
-  .ic-pulse { filter:drop-shadow(0 0 6px #fb923c) drop-shadow(0 0 12px #fde047); }
-  .vertex-handle { fill:#fff; stroke:#0284c7; stroke-width:2px; cursor:move; }
-  .vertex-handle:hover { fill:#facc15; r:7; }
-  .mid-handle { fill:rgba(56,189,248,0.45); stroke:#fff; stroke-width:1px; cursor:copy; }
-  .field { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
-  .field label { font-size:11px; color:var(--muted); }
-  .field input, .field select, .field textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 8px; font-size:12px; font-family:inherit; }
-  .field textarea { min-height:70px; resize:vertical; line-height:1.45; }
-  .ic-preview-box { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:8px; margin-bottom:10px; }
-  .ic-preview-thumb { width:100%; height:148px; object-fit:cover; border-radius:6px; cursor:pointer; display:block; border:1px solid var(--border); transition:0.15s; }
-  .ic-preview-thumb:hover { transform:scale(1.015); border-color:#38bdf8; }
-  .ic-badge { display:inline-block; padding:2px 7px; border-radius:4px; font-size:11px; font-weight:700; background:rgba(249,115,22,0.2); color:#fdba74; border:1px solid rgba(249,115,22,0.45); margin-bottom:5px; }
-  .shore-badge-box { background:#0f172a; border-radius:7px; padding:8px; margin-bottom:9px; font-size:12px; line-height:1.5; }
-  .statusbar { grid-column:1/-1; background:#090e1a; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:11px; color:var(--muted); }
-  .pill { background:var(--panel-alt); padding:1px 7px; border-radius:4px; color:var(--text); }
-  #tooltip { position:fixed; pointer-events:none; z-index:99; display:none; background:rgba(15,23,42,0.96); border:1px solid var(--accent); border-radius:6px; padding:7px 10px; max-width:320px; font-size:12px; line-height:1.45; box-shadow:0 8px 24px rgba(0,0,0,0.55); }
-
-  /* Interactive Interchange Real-Photo Modal */
-  #ic-modal-backdrop { position:fixed; inset:0; z-index:200; background:rgba(2,6,23,0.82); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:20px; }
-  .ic-modal { background:#0f172a; border:1px solid rgba(56,189,248,0.55); border-radius:12px; width:min(940px, 95vw); max-height:92vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,0.75); }
-  .ic-modal-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#111827; border-bottom:1px solid var(--border); }
-  .ic-modal-tabs { display:flex; gap:6px; padding:10px 16px; background:#0b1120; border-bottom:1px solid var(--border); overflow-x:auto; }
-  .ic-tab { padding:5px 11px; border-radius:6px; font-size:12px; font-weight:600; background:#1e293b; color:#cbd5e1; border:1px solid var(--border); cursor:pointer; white-space:nowrap; }
-  .ic-tab.active { background:#0284c7; color:#fff; border-color:#38bdf8; }
-  .ic-modal-body { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; padding:16px; overflow-y:auto; }
-  @media (max-width:780px) { .ic-modal-body { grid-template-columns:1fr; } }
-  .ic-photo-wrap { position:relative; border-radius:8px; overflow:hidden; border:1px solid var(--border); background:#020617; }
-  .ic-photo-wrap img { width:100%; height:360px; object-fit:cover; display:block; }
-  .ic-photo-cap { padding:7px 10px; font-size:11px; color:var(--muted); background:#090e1a; border-top:1px solid var(--border); }
-  .ic-info-col { display:flex; flex-direction:column; gap:10px; }
-  .ic-info-block { background:#1e293b; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:12px; line-height:1.55; }
-  .ic-info-block h4 { margin:0 0 5px 0; font-size:12px; color:#38bdf8; }
-  .ic-node-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .ic-node-chip { background:#0f172a; border:1px solid rgba(56,189,248,0.45); color:#e2e8f0; border-radius:5px; padding:3px 8px; font-size:11px; cursor:pointer; }
-  .ic-node-chip:hover { background:#0284c7; color:#fff; }
-</style>
+<meta name="color-scheme" content="light dark" />
+<title>宣彤市 · 路网交通 — 长期规划工作台</title>
+<script>
+  try {
+    var q = new URLSearchParams(location.search).get("theme");
+    var stored = localStorage.getItem("cs2_ui_v2:theme");
+    var theme = q === "light" || q === "dark"
+      ? q
+      : (stored === "light" || stored === "dark"
+        ? stored
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    document.documentElement.dataset.theme = theme;
+  } catch (e) { /* theme defaults to light */ }
+</script>
 </head>
 <body>
 <div class="app">
+
   <header class="topbar">
-    <nav class="nav-tabs">
-      <a class="nav-tab" href="./index.html">① 阶段策略总览</a>
-      <a class="nav-tab active" href="./traffic.html">② 路网与交通专精</a>
-      <a class="nav-tab" href="./zoning.html">③ 区域与设施专精(P1-P2)</a>
+    <a class="brand" href="./index.html" aria-label="宣彤市长期规划工作台首页">
+      <span class="brand-mark">宣</span>
+      <span class="brand-text">
+        <b>宣彤市</b>
+        <small>XUANTONG PLANNING DESK</small>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="规划工作台页面">
+      <a href="./index.html"><i>01</i>发展阶段</a>
+      <a class="active" href="./traffic.html"><i>02</i>路网交通</a>
+      <a href="./zoning.html"><i>03</i>区域设施</a>
     </nav>
-    <div class="sep"></div>
-    <div class="btn-group" id="bm-group">
-      <button data-bm="all">宣彤全图</button>
-      <button data-bm="p12" class="active">P1-P2彤湾&宣中&东湾</button>
-      <button data-bm="nw">西津水道&大桥</button>
-      <button data-bm="south">P3镜湾&晴澜</button>
-      <button data-bm="east">P4东峡&山阳</button>
-      <button data-bm="ne">P5东溟重工</button>
+    <div class="top-meta">
+      <span class="sync"><i></i>已同步 <b id="build-id">--</b></span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换亮暗主题" title="切换亮暗主题">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
     </div>
-    <div class="sep"></div>
-    <div class="btn-group" id="phase-group">
-      <button data-phase="1">P1彤湾</button>
-      <button data-phase="2">P2宣中东湾</button>
-      <button data-phase="3">P3镜湾晴澜</button>
-      <button data-phase="4">P4东峡山阳</button>
-      <button data-phase="5" class="active">P5全网</button>
-    </div>
-    <button id="btn-phase-only" title="查看累积生长或仅看本阶段新增道路">模式：累积</button>
-    <button id="btn-reserve" title="高亮所有前期留空地、后期原地升级不拆房的廊道与立交圈">⭐ 不拆路预留</button>
-    <button id="btn-shore" title="高亮临海道路三类岸线标准：硬质都市堤岸(Quay) vs 原生态自然海岸 vs 分段过渡">🌊 堤岸/自然岸线</button>
-    <button id="btn-ic-gallery" class="gallery-btn" title="浏览6大现代立交真实航拍示例图与游戏铺法">📐 6大立交实景图谱</button>
-    <div class="sep"></div>
-    <div class="btn-group" id="tool-group">
-      <button data-tool="select" class="active">↖ 查看</button>
-      <button data-tool="edit">✎ 改曲线</button>
-      <button data-tool="draw_line">+ 画路</button>
-      <button data-tool="draw_point">+ 标点</button>
-    </div>
-    <button id="btn-finish" class="primary" style="display:none;">完成(Enter)</button>
-    <button id="btn-undo">↶ 撤销</button>
-    <div class="sep"></div>
-    <button id="btn-import">📂 导入</button>
-    <input type="file" id="file-input" accept=".json" style="display:none;" />
-    <button id="btn-export-json" class="primary">💾 导出JSON</button>
-    <button id="btn-export-js">📦 data.js</button>
-    <button id="btn-export-png">🖼️ PNG</button>
-    <button id="btn-reset" class="danger">↺ 重置</button>
   </header>
 
-  <aside class="sidebar-left">
-    <div class="card">
-      <div class="card-title">宣彤市四大交通 · 五级路网 · 20 处立交 & 绿道</div>
-      <div id="cat-controls"></div>
-      <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
-        <input type="checkbox" id="chk-strategy-ref" checked /><span>显示宣彤市 9 大行政区与 6 大边界门户</span>
-      </label>
-      <label class="sub-row">
-        <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
-      </label>
-      <div class="slider-row"><span>线网透明</span><input type="range" id="op-slider" min="25" max="100" value="95" /><span id="op-val">95%</span></div>
-      <div class="slider-row"><span>底图亮度</span><input type="range" id="br-slider" min="25" max="115" value="62" /><span id="br-val">62%</span></div>
+  <section class="campaign" aria-label="阶段视图">
+    <div class="campaign-title">
+      <span class="eyebrow">Network / 02</span>
+      <b>路网交通</b>
+      <small>五级降级分流 · 20 处立交</small>
     </div>
+    <div class="phase-track" id="phase-group" role="tablist" aria-label="阶段筛选"></div>
+    <div class="campaign-stat">
+      <span>阶段 / Phase</span>
+      <b id="campaign-code">P5</b>
+      <small id="campaign-meta">全网</small>
+    </div>
+  </section>
 
-    <div class="card">
-      <div class="card-title">宣彤市 v3.3 逐级降级分流铁律</div>
-      <div id="tips-box"></div>
+  <section class="commandbar" aria-label="路网工具">
+    <span class="cmd-label">编辑模式</span>
+    <div class="btn-group" id="tool-group">
+      <button data-tool="select" class="active">查看</button>
+      <button data-tool="edit">改曲线</button>
+      <button data-tool="draw_line">画路</button>
+      <button data-tool="draw_point">标点</button>
     </div>
-  </aside>
+    <button id="btn-finish" class="primary" style="display:none;">完成 (Enter)</button>
+    <button id="btn-undo">撤销</button>
+    <button id="btn-clear-sel">返回全景</button>
+    <span class="cmd-label">视图</span>
+    <div class="btn-group">
+      <button id="btn-phase-only">累积 · 仅新增</button>
+      <button id="btn-reserve">不拆路预留</button>
+      <button id="btn-shore">堤岸 / 自然岸线</button>
+    </div>
+    <button id="btn-ic-gallery" class="gallery-btn">6 大立交实景图谱</button>
+    <span class="cmd-spacer"></span>
+    <button id="btn-import">导入</button>
+    <input type="file" id="file-input" accept=".json" style="display:none;" />
+    <button id="btn-export-json" class="export-btn">导出 JSON</button>
+    <button id="btn-export-js">导出 data.js</button>
+    <button id="btn-export-png">导出 PNG</button>
+    <button id="btn-reset" class="danger">重置</button>
+  </section>
 
-  <main class="viewport" id="viewport">
-    <div class="hud-compass">
-      <div style="font-weight:700;">宣彤市 · N ↑ 上北下南 · 左西右东（西南风 ↙ → ↗）</div>
-      <div style="font-weight:700;color:#fbbf24;" id="phase-hud">当前：P5 全网竣工</div>
-      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">💡 点击地图任意 <b style="color:#fdba74;">菱形立交枢纽标</b> 即可查看真实航拍示例图与铺法！</div>
-    </div>
-    <div class="hud-shore-legend" id="hud-shore-legend">
-      <div style="font-weight:700;color:#34d399;margin-bottom:5px;">🌊 宣彤市临海道路三类岸线标准（已精确贴合真实水线）</div>
-      <div><span style="display:inline-block;width:14px;height:4px;background:#00e5ff;vertical-align:middle;margin-right:6px;"></span><b>硬质都市/工业堤岸 (Quay)</b>：中环滨海堤岸路、澄江滨江大道、月牙湾堤岸路、南洋/西津港区。高出水面 5–7.5m 贴岸画连续曲线自动生护壁。</div>
-      <div style="margin-top:4px;"><span style="display:inline-block;width:14px;height:4px;background:#34d399;vertical-align:middle;margin-right:6px;"></span><b>原生态自然海岸 (零堤岸)</b>：白沙洲湿地与晴澜海滩、镜湾环湖路、东湾大道礁石岸。退离水线 4–6 格开“贴合地形”，严禁拉水泥墙。</div>
-      <div style="margin-top:4px;"><span style="display:inline-block;width:14px;height:4px;background:#fbbf24;vertical-align:middle;margin-right:6px;"></span><b>过渡分段岸线</b>：老港滨海路西段石砌堤岸、东段留滩；山阳滨海大道西段亲水护岸、东段苍岭自然山海岸。</div>
-    </div>
-    <div id="stage">
-      <img id="img-master" src="/assets/map-master.jpg" alt="正北无缝底图" />
-      <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
-    </div>
-  </main>
+  <div class="workspace">
 
-  <aside class="sidebar-right">
-    <div class="card" id="insp-empty">
-      <div class="card-title">宣彤市 v3.3 交通工作台使用指南</div>
-      <div style="color:var(--muted);line-height:1.6;">
-        本版严格遵循<b>现代城市道路五级逐级降级分流规范（CJJ 37）</b>：<br>
-        • <b style="color:#f97316;">① 城际高速不穿城</b>：仅走外围与疏港外环，在<b>橙色涡轮/喇叭立交</b>降级为城内<b>② 城市快速路</b>（游戏内用公路资产修建）；<br>
-        • <b style="color:#fb7185;">② 快速路→③ 主干道</b>：只在<b>珊瑚红 DDI/SPUI 立交</b>降级分流至<b>③ XX大道</b>（新增<b>东镜立交 + 东镜大道</b>强力打通东湾区↔镜湾区！）；<br>
-        • <b style="color:#38bdf8;">③ 主干道↔④ 支道 100% 闭环交汇</b>：零悬空蓝线，所有支道两端均实体汇入大道；<br>
-        • ⑤ 普通道路围绕大道与支道生态展开（已按要求去除小巷，留由玩家自由发挥）。<br><br>
-        <b>超实用交互：</b>单击/双击任意菱形立交标看<b>现实航拍实景图</b>；点顶栏 <b>🌊 堤岸/自然岸线</b> 看精准贴岸 Quay 分级！
+    <aside class="rail rail-left" aria-label="交通视图与图层">
+      <div class="rail-head">
+        <span class="eyebrow">Views / 视图</span>
+        <b>路网交通</b>
       </div>
+
+      <div class="card">
+        <div class="card-title">地图视图</div>
+        <div class="view-list" id="bm-group"></div>
+      </div>
+
+      <div class="card reading-card">
+        <div class="card-title">路网读法</div>
+        <div class="segmented" id="read-mode-group" role="group" aria-label="路网读法">
+          <button type="button" data-read="skeleton" class="active">骨架</button>
+          <button type="button" data-read="full">全量</button>
+        </div>
+        <p class="rail-note" id="read-mode-note">骨架：突出高速、快速、主干、立交与轨道，支路压成城市底纹。</p>
+        <div class="phase-summary" id="phase-summary"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">路线分类</div>
+        <div id="cat-controls"></div>
+        <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
+          <input type="checkbox" id="chk-strategy-ref" checked /><span>叠加 9 大行政区与 6 大门户</span>
+        </label>
+        <label class="sub-row">
+          <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
+        </label>
+        <div class="slider-row">
+          <span>线网透明</span>
+          <input type="range" id="op-slider" min="25" max="100" value="95" />
+          <span id="op-val">95%</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="viewport" id="viewport" aria-label="宣彤市路网地图">
+      <div class="map-decor" aria-hidden="true">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <span class="map-stamp">原始底图 · 未加滤镜</span>
+      </div>
+      <div class="hud-compass">
+        <b>N ↑ · 西南风 ↙ → ↗</b>
+        <span class="hud-accent" id="phase-hud">查看：P5 全网</span>
+      </div>
+      <div class="hud-shore-legend" id="hud-shore-legend">
+        <b>真实海岸堤岸 · <span id="shore-legend-count">0</span> 段</b>
+        <div id="shore-legend-body"></div>
+      </div>
+      <div id="stage">
+        <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
+        <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
+      </div>
+    </main>
+
+    <aside class="rail rail-right" aria-label="交通要素与使用指南">
+      <div class="card" id="insp-empty">
+      <div class="card-title" id="guide-title">交通工作台使用指南</div>
+      <div id="guide-body"></div>
     </div>
 
     <div class="card" id="insp-form" style="display:none;">
-      <div class="card-title"><span id="insp-title">交通要素详情</span><button id="btn-del" class="danger" style="padding:2px 7px;">删除</button></div>
-
-      <!-- Dynamic Interchange Preview Card -->
-      <div id="ic-preview-card" class="ic-preview-box" style="display:none;">
-        <div class="ic-badge" id="ic-card-badge">立交型式</div>
-        <img id="ic-card-thumb" class="ic-preview-thumb" src="" alt="现实立交航拍示例" title="点击放大查看高清实景图与游戏铺法" />
-        <div style="margin-top:7px;font-size:12px;line-height:1.5;color:#e2e8f0;">
-          <div><b style="color:#38bdf8;">衔接等级：</b><span id="ic-card-fromto"></span></div>
-          <div style="margin-top:3px;"><b style="color:#fde047;">不拆路升级：</b><span id="ic-card-upgrade"></span></div>
-          <div style="margin-top:3px;"><b style="color:#fb7185;">匝道与重卡：</b><span id="ic-card-ramp"></span></div>
+        <div class="card-title">
+          <span id="insp-title">交通要素详情</span>
+          <button id="btn-del" class="danger">删除</button>
         </div>
-        <button id="btn-open-ic-modal" class="gallery-btn" style="width:100%;margin-top:8px;padding:6px 10px;">📐 查看现实立交示例大图 & 游戏铺法</button>
+
+        <div id="ic-preview-card" class="ic-preview-box" style="display:none;">
+          <div class="ic-badge" id="ic-card-badge">立交型式</div>
+          <img id="ic-card-thumb" class="ic-preview-thumb" src="/assets/interchanges/turbine.jpg" alt="现实立交航拍示例" title="点击放大查看高清实景图与游戏铺法" />
+          <div class="ic-meta">
+            <div><b>衔接等级</b><span id="ic-card-fromto"></span></div>
+            <div><b>不拆路升级</b><span id="ic-card-upgrade"></span></div>
+            <div><b>匝道与重卡</b><span id="ic-card-ramp"></span></div>
+          </div>
+          <button id="btn-open-ic-modal" class="gallery-btn" style="width:100%;margin-top:8px;">查看现实立交示例大图</button>
+        </div>
+
+        <div id="shore-info-card" class="shore-badge-box" style="display:none;"></div>
+
+        <div class="field"><label>名称</label><input id="f-name" /></div>
+        <div class="field"><label>分级类别</label><select id="f-sub"></select></div>
+        <div class="field"><label>建成阶段</label>
+          <select id="f-phase"></select>
+        </div>
+        <div class="field"><label>线型样式</label>
+          <select id="f-style">
+            <option value="solid">地面实线</option>
+            <option value="bridge">高速 / 跨海桥双边</option>
+            <option value="tunnel">地下快速环 / 隧道虚线</option>
+            <option value="rail">铁轨虚实线</option>
+            <option value="dashed">航道 / 公交点划线</option>
+            <option value="greenway">慢行步行 / 天桥绿道</option>
+          </select>
+        </div>
+        <div class="field"><label>玩家大白话说明</label><textarea id="f-notes"></textarea></div>
       </div>
 
-      <!-- Dynamic Coastal Shore Classification Card -->
-      <div id="shore-info-card" class="shore-badge-box" style="display:none;"></div>
+      <div class="card" id="shore-form" style="display:none;">
+        <div class="card-title">
+          <span>海岸堤岸详情</span>
+          <button id="btn-close-shore" class="danger">关闭</button>
+        </div>
+        <div class="field"><label>名称</label><input id="sf-name" readonly /></div>
+        <div class="field"><label>岸线类型</label><input id="sf-class" readonly /></div>
+        <div class="field"><label>分区 / 阶段</label><input id="sf-zone" readonly /></div>
+        <div class="shore-stats">
+          <div><span>长度</span><b id="sf-length">--</b></div>
+          <div><span>护壁高程</span><b id="sf-elev">--</b></div>
+          <div><span>道路退线</span><b id="sf-setback">--</b></div>
+        </div>
+        <div class="field"><label>关联滨水道路</label><input id="sf-road" readonly /></div>
+        <div class="field"><label>《天际线 2》实操</label><textarea id="sf-cs2" readonly></textarea></div>
+        <div class="field"><label>说明</label><textarea id="sf-notes" readonly></textarea></div>
+      </div>
 
-      <div class="field"><label>名称</label><input id="f-name" /></div>
-      <div class="field"><label>分级类别</label><select id="f-sub"></select></div>
-      <div class="field"><label>建成阶段</label>
-        <select id="f-phase"><option value="1">P1 彤湾区</option><option value="2">P2 宣中&东湾</option><option value="3">P3 镜湾&晴澜</option><option value="4">P4 东峡&山阳</option><option value="5">P5 西原&东溟</option></select>
-      </div>
-      <div class="field"><label>线型样式</label>
-        <select id="f-style"><option value="solid">地面实线</option><option value="bridge">高速/跨海桥双边</option><option value="tunnel">地下快速环/隧道虚线</option><option value="rail">铁轨虚实线</option><option value="dashed">航道/公交点划线</option><option value="greenway">慢行步行/天桥绿道</option></select>
-      </div>
-      <div class="field"><label>玩家大白话说明</label><textarea id="f-notes"></textarea></div>
-    </div>
-  </aside>
+      <details class="rail-details" open>
+        <summary>交通铁律 · 展开</summary>
+        <div id="tips-box"></div>
+      </details>
+    </aside>
+
+  </div>
 
   <footer class="statusbar">
-    <div>坐标: <span class="pill" id="coord-readout">(--, --)</span> <span class="pill" id="metric-readout">-- km</span> <span style="margin-left:8px;" id="count-readout"></span></div>
-    <div>缩放: <span class="pill" id="zoom-readout">100%</span> <span id="save-status" style="margin-left:8px;">已同步 v3.3 五级降级版</span><span class="pill" id="build-id" style="margin-left:8px;">--</span></div>
+    <div class="status-left">
+      <span>坐标 <b id="coord-readout">(--, --)</b></span>
+      <span>里程 <b id="metric-readout">-- km</b></span>
+      <span id="count-readout"></span>
+    </div>
+    <div class="status-right">
+      <span>缩放 <b id="zoom-readout">100%</b></span>
+      <span id="save-status">已同步 v3.3</span>
+      <span class="pill">本地只读 API · v3.3</span>
+    </div>
   </footer>
-</div>
 
+</div>
 <div id="tooltip"></div>
 
-<!-- Interactive Real-World Interchange Photo Reference Modal -->
-<div id="ic-modal-backdrop">
+<div id="ic-modal-backdrop" class="ic-modal-backdrop" role="dialog" aria-modal="true" aria-label="现代立交实景示例">
   <div class="ic-modal">
     <div class="ic-modal-head">
       <div>
-        <div style="font-weight:800;font-size:15px;color:#fff;" id="modal-ic-title">现代立交实景示例图谱</div>
-        <div style="font-size:12px;color:#38bdf8;margin-top:2px;" id="modal-ic-level"></div>
+        <b id="modal-ic-title">现代立交实景示例图谱</b>
+        <small id="modal-ic-level"></small>
       </div>
-      <button id="btn-close-modal" style="font-size:15px;padding:4px 10px;background:#1e293b;border:1px solid var(--border);">✕ 关闭 (Esc)</button>
+      <button id="btn-close-modal" type="button">关闭 (Esc)</button>
     </div>
     <div class="ic-modal-tabs" id="modal-ic-tabs"></div>
     <div class="ic-modal-body">
       <div class="ic-photo-wrap">
-        <img id="modal-ic-img" src="" alt="现实世界立交航拍实景" />
-        <div class="ic-photo-cap" id="modal-ic-cap">现实世界航拍工程实景参考（已本地离线缓存，断网秒开）</div>
+        <img id="modal-ic-img" src="/assets/interchanges/turbine.jpg" alt="现实世界立交航拍实景" />
+        <div class="ic-photo-cap" id="modal-ic-cap">现实世界航拍工程实景参考（本地离线缓存）</div>
       </div>
       <div class="ic-info-col">
         <div class="ic-info-block">
-          <h4>✨ 为什么选这种立交？（核心优势）</h4>
+          <h4>为什么选这种立交</h4>
           <div id="modal-ic-pros"></div>
         </div>
         <div class="ic-info-block">
-          <h4>🛠️ 《天际线2》游戏内怎么铺？</h4>
+          <h4>《天际线 2》游戏内怎么铺</h4>
           <div id="modal-ic-cs2"></div>
         </div>
         <div class="ic-info-block">
-          <h4>🚛 匝道蓄车段与重卡分流规范</h4>
+          <h4>匝道蓄车段与重卡分流</h4>
           <div id="modal-ic-ramp"></div>
         </div>
         <div class="ic-info-block" id="modal-ic-nodes-box">
-          <h4>📍 本图采用该立交的所有枢纽（点击直接飞往定位）</h4>
+          <h4>本图采用该立交的枢纽</h4>
           <div class="ic-node-chips" id="modal-ic-nodes"></div>
         </div>
       </div>

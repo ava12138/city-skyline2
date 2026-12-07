@@ -12,9 +12,10 @@
     "start": "node tools/serve.mjs --open",
     "verify:content": "python tools/validate.py && python tools/build.py --check",
     "verify:web": "tsc --noEmit",
-    "verify": "npm run verify:content && npm run verify:web",
+    "verify": "npm run verify:content && npm run test:contract && npm run verify:web",
     "build:web": "tsc --noEmit && vite build",
-    "smoke": "node tools/smoke.mjs"
+    "smoke": "node tools/smoke.mjs",
+    "test:contract": "node tools/contract_test.cjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

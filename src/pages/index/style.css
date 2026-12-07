@@ -1,0 +1,51 @@
+/* Stage strategy page: mission panel readable within the right rail. */
+
+/* Readable overview labels at the fitted zoom. */
+.feat-label { font-size: 22px; }
+.gw-label { font-size: 18px; }
+
+.mission-head b {
+  max-width: 250px;
+  letter-spacing: .06em;
+}
+
+.mission-tips .tip-item b {
+  display: inline-block;
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--accent);
+}
+
+.mission-tips .tip-item .tip-note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.principles-box .tip-item {
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+#insp-form .card-title { color: var(--accent); }
+
+/* When a district is selected, the editor replaces the principles block. */
+#insp-form { animation: rise .18s ease-out; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Narrow desktop: fitted-zoom labels need a larger map-space size. */
+@media (max-width: 1360px) {
+  .feat-label { font-size: 26px; }
+  .gw-label { font-size: 21px; }
+}
+@media (max-width: 1180px) {
+  .feat-label { font-size: 32px; }
+  .gw-label { font-size: 24px; }
+}

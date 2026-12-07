@@ -1,12 +1,22 @@
 // @ts-nocheck
+import "../../styles/tokens.css";
+import "../../styles/shell.css";
+import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
 import { $, downloadJSON, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
 import { clearDraft, loadDraft, loadUI, saveDraft, saveUI } from "../../shared/storage";
+import { initShell, setBuildBadge, setCampaign, showFatal } from "../../shared/shell";
+import { appendSelectionTag } from "../../shared/labels";
+import { renderPhaseButtons } from "../../shared/ui";
+import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
+import { clampPhase, readSharedPhase, writeSharedPhase } from "../../shared/phase";
 import type { StrategyData } from "../../shared/types";
 
+initShell();
+
 const workbench = await loadWorkbenchState().catch((error) => {
-  document.body.innerHTML = `<pre style="padding:24px;color:#fca5a5;background:#0b1120;font:14px/1.6 'Microsoft YaHei'">无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat</pre>`;
+  showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
   throw error;
 });
 const STRATEGY = workbench.strategy as StrategyData;
@@ -14,15 +24,21 @@ const CONTENT_HASH: string = workbench.manifest.contentHash;
 const BUILD_ID: string = workbench.manifest.buildId;
 const BASE = STRATEGY;
 const draft = loadDraft<StrategyData>("index", CONTENT_HASH);
-const ui = loadUI<any>("index", { phase: 0, op: 0.85, br: 0.95, vis: null });
+const ui = loadUI<any>("index", { phase: 0, op: 0.85, vis: null });
+setBuildBadge(BUILD_ID);
 
 let data: StrategyData = draft ?? clone(BASE);
+const UI = data.meta.ui || {};
+const initialPhase = clampPhase(
+  readSharedPhase(typeof ui.phase === "number" ? ui.phase : UI.defaultPhase ?? 0),
+  0,
+  5
+);
 const state = {
-  phase: typeof ui.phase === "number" ? ui.phase : 0,
+  phase: initialPhase,
   tool: "select",
   selectedId: null,
   op: typeof ui.op === "number" ? ui.op : 0.85,
-  br: typeof ui.br === "number" ? ui.br : 0.95,
   vis: {} as Record<string, boolean>,
 };
 data.layers.forEach((l) => {
@@ -30,8 +46,6 @@ data.layers.forEach((l) => {
 });
 
 const viewport = $("viewport");
-const buildBadge = document.getElementById("build-id");
-if (buildBadge) buildBadge.textContent = BUILD_ID;
 const stage = $("stage");
 const svg = $("svg-main");
 const tooltip = $("tooltip");
@@ -43,6 +57,15 @@ const camera = new Camera(viewport, stage, {
     $("zoom-readout").textContent = Math.round(camera.zoom * 100) + "%";
   },
 });
+const allBtn = document.getElementById("btn-all-phases");
+if (allBtn) {
+  allBtn.textContent = UI.allPhase?.label || "全周期总览";
+  allBtn.title = UI.allPhase?.meta || "";
+}
+const guideTitle = document.getElementById("strategy-guide-title");
+if (guideTitle) guideTitle.textContent = UI.copy?.emptyTitle || "宣彤市 v3.1 核心策略";
+renderPhaseButtons(document.getElementById("phase-group"), data.phases, state.phase, setPhase);
+showContractWarnings(validateWorkbenchContracts(workbench));
 
 $("wind-summary").textContent = data.meta.windSummary;
 if (data.meta.designPrinciples) {
@@ -53,7 +76,7 @@ if (data.meta.designPrinciples) {
 
 function save() {
   saveDraft("index", data, CONTENT_HASH);
-  saveUI("index", { phase: state.phase, op: state.op, br: state.br, vis: state.vis });
+  saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
   $("save-status").textContent = "草稿已暂存 " + new Date().toLocaleTimeString();
 }
 
@@ -173,6 +196,24 @@ function render() {
       });
     }
   }
+
+  const selectedFeature = data.features.find((x) => x.id === state.selectedId);
+  if (selectedFeature) {
+    const coords = selectedFeature.coords;
+    const anchor = selectedFeature.type === "point"
+      ? coords[0]
+      : [
+          coords.reduce((sum, p) => sum + p[0], 0) / coords.length,
+          coords.reduce((sum, p) => sum + p[1], 0) / coords.length,
+        ];
+    appendSelectionTag(
+      svg,
+      `${String(selectedFeature.name).split(" (")[0].split("（")[0]} · P${selectedFeature.phase}`,
+      anchor[0],
+      anchor[1],
+      { bounds: camera.visibleBounds(14), zoom: camera.zoom }
+    );
+  }
   renderTips();
   renderInsp();
 }
@@ -187,7 +228,7 @@ function bindFeat(el, f) {
     tooltip.style.display = "block";
     tooltip.style.left = e.clientX + 12 + "px";
     tooltip.style.top = e.clientY + 12 + "px";
-    tooltip.innerHTML = `<b>${f.name}</b><br><span style="color:#cbd5e1">${f.notes}</span>`;
+    tooltip.innerHTML = `<b>${f.name}</b><span class="tip-note">${f.notes}</span>`;
   };
   el.onmouseleave = () => {
     tooltip.style.display = "none";
@@ -198,17 +239,26 @@ function renderTips() {
   const tEl = $("phase-title");
   const pEl = $("phase-pop");
   const box = $("phase-tips");
+  const hud = document.getElementById("phase-hud");
   if (state.phase === 0) {
     tEl.textContent = "五阶段全周期总览";
     pEl.textContent = "0 → 30万+人";
     box.innerHTML = data.phases
-      .map((p) => `<div class="tip-item"><b style="color:#38bdf8;">${p.code} ${p.name}</b> (${p.pop})</div>`)
+      .map(
+        (p) =>
+          `<div class="tip-item"><b>${p.code} ${String(p.name).split("：")[0]}</b><span class="tip-note">${p.pop}</span></div>`
+      )
       .join("");
+    if (hud) hud.textContent = "全周期 · 5 阶段";
+    setCampaign("全周期", "P1 – P5 · 0 → 300,000+ 人");
   } else {
     const p = data.phases.find((x) => x.id === state.phase);
-    tEl.textContent = `${p.code} ${p.name}`;
+    const short = String(p.name).split("：")[0];
+    tEl.textContent = `${p.code} ${short}`;
     pEl.textContent = p.pop;
     box.innerHTML = p.tips.map((t) => `<div class="tip-item">${t}</div>`).join("");
+    if (hud) hud.textContent = `${p.code} · ${p.pop}`;
+    setCampaign(`${p.code} ${short}`, p.pop);
   }
 }
 
@@ -241,20 +291,31 @@ data.layers.forEach((l) => {
   lbl.innerHTML = `<input type="checkbox" ${state.vis[l.id] ? "checked" : ""}/><span>${l.name}</span>`;
   lbl.querySelector("input").onchange = (e) => {
     state.vis[l.id] = e.target.checked;
-    saveUI("index", { phase: state.phase, op: state.op, br: state.br, vis: state.vis });
+    saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
     render();
   };
   lc.appendChild(lbl);
 });
 
+function setPhase(phase: number) {
+  state.phase = phase;
+  writeSharedPhase(phase);
+  document.querySelectorAll("#phase-group button").forEach((x) => {
+    x.classList.toggle("active", parseInt(x.dataset.phase, 10) === phase);
+  });
+  document.getElementById("phase-group")?.classList.toggle("all", phase === 0);
+  document.getElementById("btn-all-phases")?.classList.toggle("active", phase === 0);
+  saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
+  render();
+  svg.classList.remove("phase-in");
+  void svg.getBoundingClientRect();
+  svg.classList.add("phase-in");
+}
+
 document.querySelectorAll("#phase-group button").forEach((b) => {
-  b.onclick = () => {
-    state.phase = parseInt(b.dataset.phase, 10);
-    document.querySelectorAll("#phase-group button").forEach((x) => x.classList.toggle("active", x === b));
-    saveUI("index", { phase: state.phase, op: state.op, br: state.br, vis: state.vis });
-    render();
-  };
+  b.onclick = () => setPhase(parseInt(b.dataset.phase, 10));
 });
+document.getElementById("btn-all-phases").onclick = () => setPhase(0);
 document.querySelectorAll("#tool-group button").forEach((b) => {
   b.onclick = () => {
     state.tool = b.dataset.tool;
@@ -266,20 +327,11 @@ document.querySelectorAll("#tool-group button").forEach((b) => {
 $("btn-fit").onclick = () => camera.fit();
 $("op-slider").value = String(Math.round(state.op * 100));
 $("op-val").textContent = Math.round(state.op * 100) + "%";
-$("br-slider").value = String(Math.round(state.br * 100));
-$("br-val").textContent = Math.round(state.br * 100) + "%";
-$("img-master").style.filter = `brightness(${state.br})`;
 $("op-slider").oninput = (e) => {
   state.op = e.target.value / 100;
   $("op-val").textContent = e.target.value + "%";
-  saveUI("index", { phase: state.phase, op: state.op, br: state.br, vis: state.vis });
+  saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
   render();
-};
-$("br-slider").oninput = (e) => {
-  state.br = e.target.value / 100;
-  $("br-val").textContent = e.target.value + "%";
-  $("img-master").style.filter = `brightness(${state.br})`;
-  saveUI("index", { phase: state.phase, op: state.op, br: state.br, vis: state.vis });
 };
 
 viewport.onwheel = (e) => {
@@ -298,9 +350,7 @@ $("btn-export-png").onclick = () => {
   c.width = 1600;
   c.height = 1600;
   const ctx = c.getContext("2d");
-  ctx.filter = `brightness(${state.br})`;
   ctx.drawImage($("img-master"), 0, 0, 1600, 1600);
-  ctx.filter = "none";
   const img = new Image();
   img.onload = () => {
     ctx.globalAlpha = state.op;
@@ -320,5 +370,10 @@ $("btn-reset").onclick = () => {
 };
 
 window.onresize = () => camera.fit();
+document.querySelectorAll("#phase-group button").forEach((b) => {
+  b.classList.toggle("active", parseInt(b.dataset.phase, 10) === state.phase);
+});
+document.getElementById("phase-group")?.classList.toggle("all", state.phase === 0);
+document.getElementById("btn-all-phases")?.classList.toggle("active", state.phase === 0);
 camera.fit();
 render();

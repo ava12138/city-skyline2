@@ -140,6 +140,44 @@ python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop
 - 源图归档到 `assets/maps/<timestamp>/source.*`，和 `content/map.json` 一起提交，否则校验会报 source missing；
 - 导入新图后，旧坐标必须重新规划。
 
+## 5.1 UI 契约（展示约定收回数据）
+
+前端不再用硬编码的阶段按钮、视口 `BMS`、岸线 if/else、指南文案。各数据集的 `meta.ui` 提供稳定展示契约：
+
+```json
+{
+  "meta": {
+    "ui": {
+      "views": [{ "id": "p12", "label": "P1-P2 主城", "bbox": [75, 415, 1075, 1100] }],
+      "defaultView": "p12",
+      "defaultPhase": 5,
+      "copy": {
+        "guideTitle": "交通工作台使用指南",
+        "emptyTitle": "交通工作台使用指南",
+        "guide": [{ "title": "高速不穿城。", "body": "..." }]
+      }
+    }
+  }
+}
+```
+
+同时从代码搬到数据的字段：
+
+- `phases[].label` / `meta` / `disabled`：阶段轴由 `data.phases` 生成，不再手写 P1–P5；
+- `subTypes[].order` / `shortName` / `labelPriority` / `defaultVisible`：渲染顺序、侧栏短名、标签优先级、默认图层；
+- `shoreClasses[].pattern` / `lineWidth` / `underlayWidth` / `dash` / `tickSpacing` / `tickLength`：岸线制图规则；
+- `Feature.deferred: boolean`：替代“名称/备注正则猜预留”；
+- `meta.ui.views` / `defaultView`：视口预设，替代前端 `BMS`；
+- `meta.ui.copy`：右侧指南、空状态、岸线图例说明。
+
+运行时契约检查在 [src/shared/contract.ts](src/shared/contract.ts)：
+
+- `shorelines[].shoreClass` 未注册：保留降级样式，同时页面底部黄色提示条 + console warning；
+- `linkedRoadId` / `linkedShoreId` 找不到：不崩溃，提示数据引用异常；
+- `features.length` 与 `manifest.counts` 不一致：黄色提示条。
+
+后端 [tools/validate.py](tools/validate.py) 同步校验上述字段；[tools/contract_test.cjs](tools/contract_test.cjs) 覆盖未知岸线、断引用、计数不一致三种告警。
+
 ## 6. 前端/后端边界
 
 前端**可以做**：

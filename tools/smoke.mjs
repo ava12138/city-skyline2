@@ -8,7 +8,7 @@
  * Set CHROME_PATH to override the browser executable.
  */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -61,7 +61,11 @@ class Cdp {
         return;
       }
       if (msg.method === "Runtime.exceptionThrown") {
-        this.errors.push("exception: " + (msg.params.exceptionDetails?.text || "unknown"));
+        const d = msg.params.exceptionDetails || {};
+        this.errors.push(
+          "exception: " + (d.exception?.description || d.text || "unknown") +
+          (d.url ? ` @ ${d.url}:${d.lineNumber ?? "?"}` : "")
+        );
       }
       if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
         this.errors.push("console.error: " + msg.params.args.map((a) => a.value ?? a.description ?? "").join(" "));
@@ -83,7 +87,10 @@ class Cdp {
       returnByValue: true,
       awaitPromise: true,
     });
-    if (result.exceptionDetails) throw new Error("eval failed: " + expression);
+    if (result.exceptionDetails) {
+      const d = result.exceptionDetails;
+      throw new Error("eval failed: " + (d.exception?.description || d.text || expression));
+    }
     return result.result.value;
   }
 
@@ -146,6 +153,10 @@ async function main() {
     await cdp.send("Runtime.enable");
     await cdp.send("Page.enable");
 
+    const manifest = JSON.parse(readFileSync(join(process.cwd(), "manifest.json"), "utf8"));
+    const expectedTrafficCount = String(manifest.counts?.trafficFeatures ?? 277);
+    const expectedFacilityCount = String(manifest.counts?.zoningFacilities ?? 26);
+
     const pages = [
       {
         name: "index",
@@ -154,6 +165,8 @@ async function main() {
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
           ["phase tips", "document.getElementById('phase-tips').innerText.length > 0"],
+          ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
+          ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["P1 phase switch", "(document.querySelector('#phase-group button[data-phase=\\\"1\\\"]')?.click(), true)"],
           ["P1 title", "document.getElementById('phase-title').innerText.includes('P1')"],
           [
@@ -165,9 +178,17 @@ async function main() {
       {
         name: "traffic",
         url: BASE + "/traffic.html",
-        ready: "document.querySelectorAll('#svg-main polyline').length > 100",
+        ready: "document.querySelectorAll('#svg-main path, #svg-main polyline').length > 10",
         checks: [
-          ["feature count", "document.getElementById('count-readout').innerText.includes('277')"],
+          ["feature count", `document.getElementById('count-readout').innerText.includes('${expectedTrafficCount}')`],
+          ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
+          ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
+          ["view axis", "document.querySelectorAll('#bm-group button[data-bm]').length >= 5"],
+          ["guide copy", "document.getElementById('guide-body').innerText.length > 20"],
+          ["P5 switch", "(document.querySelector('#phase-group button[data-phase=\\\"5\\\"]')?.click(), true)"],
+          ["full mode", "(document.querySelector('#read-mode-group button[data-read=\"full\"]')?.click(), true)"],
+          ["full polylines", "document.querySelectorAll('#svg-main polyline').length > 100"],
+          ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["gallery opens", "(document.getElementById('btn-ic-gallery').click(), document.getElementById('ic-modal-backdrop').style.display === 'flex')"],
           ["gallery image", "(async()=>{await new Promise(r=>setTimeout(r,400));return document.getElementById('modal-ic-img').naturalWidth>0;})()"],
           ["gallery closes", "(document.getElementById('btn-close-modal').click(), document.getElementById('ic-modal-backdrop').style.display !== 'flex')"],
@@ -179,7 +200,11 @@ async function main() {
         ready: "document.querySelectorAll('#svg-main polygon').length > 10",
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
-          ["facility count", "document.getElementById('count-readout').innerText.includes('26')"],
+          ["facility count", `document.getElementById('count-readout').innerText.includes('${expectedFacilityCount}')`],
+          ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
+          ["view axis", "document.querySelectorAll('#bm-group button[data-bm]').length >= 5"],
+          ["guide copy", "document.getElementById('guide-body').innerText.length > 20"],
+          ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["P1 switch", "(document.querySelector('#phase-group button[data-phase=\\\"1\\\"]')?.click(), true)"],
           ["P1 count", "document.getElementById('count-readout').innerText.includes('11')"],
         ],
@@ -188,7 +213,16 @@ async function main() {
 
     for (const page of pages) {
       await cdp.send("Page.navigate", { url: page.url });
-      await cdp.waitFor(page.ready);
+      try {
+        await cdp.waitFor(page.ready);
+      } catch (error) {
+        for (const e of cdp.errors) console.error(`[FAIL] ${page.name}: ${e}`);
+        try {
+          const counts = await cdp.eval("(()=>{const s=document.getElementById('svg-main');return {html:s.innerHTML.length,children:s.children.length,tags:Array.from(s.querySelectorAll('*')).reduce((a,e)=>(a[e.tagName]=(a[e.tagName]||0)+1,a),{})};})()");
+          console.error(`[DEBUG] ${page.name}: ${JSON.stringify(counts)}`);
+        } catch (e) { console.error("[DEBUG] failed", e.message); }
+        throw error;
+      }
       for (const [label, expression] of page.checks) {
         try {
           const result = await cdp.eval(expression);

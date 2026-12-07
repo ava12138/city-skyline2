@@ -37,5 +37,8 @@ jobs:
       - name: Check page entries and generated payloads
         run: node tools/check_html_js.cjs
 
+      - name: UI contract unit test
+        run: node tools/contract_test.cjs
+
       - name: Type-check and build web workbench
         run: npm run build:web

@@ -21,6 +21,8 @@ GENERATED_DIR = os.path.join(BASE_DIR, "generated")
 APPLY = "--apply" in sys.argv
 OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
+sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
+from enrich_ui_contract import enrich_zoning
 
 # ==============================================================================
 # 1. Load master terrain masks (exact AGENTS.md §2 benchmarks) + strategy + traffic
@@ -833,6 +835,15 @@ if APPLY and "--force" not in sys.argv:
             print(f"[ABORT] preview has {len(all_overlaps)} block overlap(s): {all_overlaps}")
             print("        Review generated/zoning.json, then use --apply --force only if the change is intentional.")
             sys.exit(2)
+
+existing_zoning = os.path.join(CONTENT_DIR, "zoning.json")
+if os.path.exists(existing_zoning):
+    with open(existing_zoning, "r", encoding="utf-8") as f:
+        old_zoning = json.load(f)
+    old_meta = old_zoning.get("meta", {})
+    if old_meta.get("ui"):
+        zoning_obj["meta"].setdefault("ui", old_meta["ui"])
+zoning_obj = enrich_zoning(zoning_obj)
 
 with open(os.path.join(OUT_DIR, "zoning.json"), "w", encoding="utf-8") as f:
     json.dump(zoning_obj, f, ensure_ascii=False, indent=2)

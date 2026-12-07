@@ -45,7 +45,7 @@ MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.json")
 
 DATASETS = {
     "strategy": ["features"],
-    "traffic": ["features"],
+    "traffic": ["features", "shorelines"],
     "zoning": ["blocks", "facilities"],
 }
 
@@ -129,21 +129,22 @@ def find_item(dataset, collection, item_id):
 
 
 def collection_for(dataset_name, dataset, op):
-    """Resolve a collection; for zoning updates/removes search both lists."""
+    """Resolve a collection; for multi-collection datasets search all lists."""
     requested = op.get("collection")
     if requested:
         if requested not in DATASETS[dataset_name]:
             raise ValueError("dataset %s has no collection %s" % (dataset_name, requested))
         return requested
-    if dataset_name != "zoning":
-        return "features"
+    cols = DATASETS[dataset_name]
+    if len(cols) == 1:
+        return cols[0]
     item_id = op.get("id")
-    hits = [c for c in DATASETS[dataset_name] if find_item(dataset, c, item_id)]
+    hits = [c for c in cols if find_item(dataset, c, item_id)]
     if len(hits) == 1:
         return hits[0]
     if not hits:
-        raise ValueError("zoning id not found: %s (specify collection)" % item_id)
-    raise ValueError("zoning id %s is ambiguous across %s" % (item_id, hits))
+        raise ValueError("%s id not found: %s (specify collection)" % (dataset_name, item_id))
+    raise ValueError("%s id %s is ambiguous across %s" % (dataset_name, item_id, hits))
 
 
 def apply_operations(base, operations):
@@ -260,6 +261,7 @@ def cmd_status(args):
             "trafficFeatures": len(content["traffic"].get("features", [])),
             "trafficCollectors": sum(1 for f in content["traffic"].get("features", []) if f.get("subType") == "road_collector"),
             "trafficInterchanges": sum(1 for f in content["traffic"].get("features", []) if f.get("subType") == "road_interchange"),
+            "trafficShorelines": len(content["traffic"].get("shorelines", [])),
             "zoningBlocks": len(content["zoning"].get("blocks", [])),
             "zoningFacilities": len(content["zoning"].get("facilities", [])),
         },

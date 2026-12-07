@@ -1,0 +1,86 @@
+﻿/* Zoning page: readable street/facility labels and the two-step range track. */
+
+.feat-label { font-size: 11.5px; }
+.fac-label { font-size: 11px; }
+
+.phase-track.two .phase-node { max-width: none; }
+
+#zone-controls .zone-row,
+#fac-controls .zone-row {
+  padding: 4px 2px;
+}
+
+#zone-controls .swatch { width: 10px; height: 10px; }
+
+.zone-row > span:last-child { min-width: 0; }
+/* Narrow desktop: labels stay readable at the fitted zoom. */
+@media (max-width: 1360px) {
+  .feat-label { font-size: 13px; }
+  .fac-label { font-size: 12.5px; }
+}
+@media (max-width: 1180px) {
+  .feat-label { font-size: 18px; }
+  .fac-label { font-size: 17px; }
+}
+/* 1024: two-column zone chips keep the facility controls in reach. */
+@media (max-width: 1024px) {
+  #zone-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4px;
+  }
+  #zone-controls .zone-row {
+    gap: 4px;
+    padding: 3px 0;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  #zone-controls .swatch {
+    width: 8px;
+    height: 8px;
+  }
+  #zone-controls .zone-row input { flex-shrink: 0; }
+}
+/* Grouped land-use legend */
+.zone-group-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 2px 3px;
+  border-top: 1px solid var(--line-2);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.zone-group-title:first-child { margin-top: 0; border-top: 0; }
+.zone-group-title b { color: var(--muted); font-size: 11px; font-weight: 600; }
+
+.fac-pin { cursor: pointer; }
+
+.phase-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.phase-summary b {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.phase-summary span { color: var(--ink-2); }
+.phase-summary small { color: var(--muted); font-size: 11px; }
+.phase-summary .phase-new-note { color: var(--ochre); }
+
+@media (max-width: 1024px) {
+  .zone-group-title { grid-column: 1 / -1; }
+}

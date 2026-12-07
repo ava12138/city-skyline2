@@ -95,6 +95,7 @@ def counts(datasets):
         "localRoads": sum(1 for f in tf if f["subType"] == "road_local"),
         "interchanges": sum(1 for f in tf if f["subType"] == "road_interchange"),
         "greenways": sum(1 for f in tf if f["subType"] == "road_greenway"),
+        "shorelines": len(traffic.get("shorelines", [])),
         "zoningBlocks": len(zoning["blocks"]),
         "zoningFacilities": len(zoning["facilities"]),
     }

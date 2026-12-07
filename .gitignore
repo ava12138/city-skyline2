@@ -18,3 +18,9 @@ dist/
 Thumbs.db
 .tmp/
 *.log
+
+# UI design tooling outputs (not part of the app)
+.oil-ui/
+explore/
+shots/
+style-explorer.html

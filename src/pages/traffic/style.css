@@ -1,0 +1,270 @@
+﻿/* Traffic page: street-map typography and interchange cards. */
+
+.feat-label { font-size: 14px; }
+.gw-label { font-size: 13px; }
+.ic-pin-label { font-size: 11px; }
+
+.ic-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.ic-meta b {
+  margin-right: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.shore-badge-box {
+  background: #1b1610;
+  color: #f0e6d2;
+}
+
+.shore-title {
+  margin-bottom: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.shore-note { color: #e6dcc8; line-height: 1.65; }
+
+.shore-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.shore-swatch.quay { background: #00e5ff; }
+.shore-swatch.natural { background: #34d399; }
+.shore-swatch.mixed { background: #fbbf24; }
+
+.hud-shore-legend .shore-swatch { flex-shrink: 0; }
+/* Narrow desktop: keep map codes legible at the fitted zoom. */
+@media (max-width: 1180px) {
+  .feat-label { font-size: 14px; }
+  .gw-label { font-size: 15px; }
+  .ic-pin-label { font-size: 13px; }
+}
+/* Real shoreline layer */
+.shore-underlay {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.shore-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.shore-ticks line,
+.shore-bollards line {
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.shore-hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.shore-group.is-linked .shore-line,
+.shore-group.is-selected .shore-line,
+.shore-group.is-hover-linked .shore-line {
+  filter: drop-shadow(0 0 5px #ffd166) drop-shadow(0 0 10px rgba(255, 209, 102, .55));
+}
+
+.feat-shape.is-hover-linked,
+.feat-shape.is-linked {
+  filter: drop-shadow(0 0 5px #ffd166) drop-shadow(0 0 10px rgba(255, 209, 102, .45));
+}
+
+.reserve-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ochre);
+  paint-order: stroke;
+  stroke: var(--map-label-stroke);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* Dynamic shore legend */
+#shore-legend-body { margin-top: 6px; }
+
+.shore-legend-row {
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--line-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.shore-legend-row:last-of-type { border-bottom: 0; }
+.shore-legend-key {
+  width: 11px;
+  height: 11px;
+  background: var(--c);
+  border: 1px solid rgba(0, 0, 0, .25);
+}
+.shore-legend-row b { min-width: 0; color: var(--ink); font-weight: 600; }
+.shore-legend-row span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.shore-legend-note { margin-top: 5px; font-size: 11px; color: var(--muted); }
+
+/* Shore inspector */
+.shore-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.shore-stats > div {
+  padding-left: 7px;
+  border-left: 2px solid var(--accent);
+}
+.shore-stats span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.shore-stats b {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+#shore-form { animation: panelIn .18s ease-out; }
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reserve-badge-bg {
+  fill: var(--panel);
+  stroke: var(--ochre);
+  stroke-width: 1;
+}
+.reserve-badge-text {
+  fill: var(--ochre);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.shore-group.is-emphasis .shore-line { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .65)); }
+
+.shore-anchor { cursor: pointer; }
+
+#shore-legend-body { margin-top: 6px; }
+.hud-shore-legend {
+  max-height: 52vh;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.shore-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+.shore-chip {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.shore-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.shore-chip.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+/* Reading modes and phase summary */
+.reading-card .card-title { margin-bottom: 7px; }
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.segmented button {
+  padding: 5px 8px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.segmented button:last-child { border-right: 0; }
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.rail-note {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.phase-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.phase-summary b {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.phase-summary span { color: var(--ink-2); }
+.phase-summary small { color: var(--muted); font-size: 11px; }
+
+.ic-glyph { cursor: pointer; }

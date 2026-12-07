@@ -1,16 +1,16 @@
 {
   "file": "02_交通专精_P1至P2有机路网细部图.png",
-  "sha256": "e32b8446809743646b38aea5ec7d0bd60ffe05b1c64b57f45c01f603e35dae00",
-  "title": "02｜宣彤市交通专精 v3.3 (P1-P2细部)：高速不穿城 · 五级逐级降级 · 闭环支道",
+  "sha256": "df930b6feedf11df28058ba3083ac8b561da5b9d2d71d006be2a7036ecff70a3",
+  "title": "02｜宣彤市交通专精 v3.6 (P1-P2细部)：P1永久接外 · S2北贯边界 · 双山东菱形",
   "subtitle": "对应交互网页：traffic.html (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
-  "sideHeading": "v3.3 五级逐级降级分流体系",
+  "sideHeading": "v3.6 P1-P2 施工落地要点",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
     "strategy": "3.1",
-    "traffic": "3.3",
+    "traffic": "3.6",
     "zoning": "3.0"
   },
-  "contentHash": "9b897f4ff1c256072b747d2016d99c469f5e56c1329c1399207a295edb962d2c",
-  "buildId": "9b897f4ff1c2"
+  "contentHash": "a11f15897ab3fd47614cc0bc64ab7207571f99c75e1c1322f3c00882fd17e8d4",
+  "buildId": "a11f15897ab3"
 }

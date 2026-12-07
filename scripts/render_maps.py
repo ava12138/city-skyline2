@@ -220,6 +220,32 @@ def save_out(canvas, ov, title, subtitle, side_heading, items, fname):
     print("Generated:", out, total.size)
 
 
+def draw_shorelines_layer(ov, shorelines, scale, offset, max_phase=5):
+    if not shorelines:
+        return
+    d = ImageDraw.Draw(ov, "RGBA")
+    style_map = {
+        "quay_urban": ((250, 204, 21, 235), False, 4),
+        "quay_port": ((249, 115, 22, 235), False, 5),
+        "quay_mixed": ((56, 189, 248, 225), False, 4),
+        "natural_shore": ((52, 211, 153, 210), True, 3),
+    }
+    for sh in shorelines:
+        if sh.get("phase", 5) > max_phase:
+            continue
+        pts = tx_pts(sh.get("coords", []), scale, offset)
+        if len(pts) < 2:
+            continue
+        col, is_dash, base_w = style_map.get(sh.get("shoreClass"), ((56, 189, 248, 210), False, 3))
+        w = max(2, int(round(base_w * min(1.3, scale * 0.72))))
+        for i in range(len(pts) - 1):
+            if is_dash:
+                draw_dashed(d, pts[i], pts[i + 1], col, width=w, dash=8, gap=6)
+            else:
+                d.line([pts[i], pts[i + 1]], fill=(15, 23, 42, 200), width=w + 2)
+                d.line([pts[i], pts[i + 1]], fill=col, width=w)
+
+
 def draw_traffic_layer(ov, feats, sub_map, scale, offset, max_phase=5, label_major=True, dim_lines=False):
     d = ImageDraw.Draw(ov, "RGBA")
     placed = []
@@ -317,9 +343,9 @@ def main():
     draw_chrome(ov1, (0, 0, 1600, 1600), sc1, of1, show_wind=True)
     save_out(
         c1, Image.alpha_composite(ov1, badges1),
-        "01｜宣彤市宏观发展策略 v3.1：九大行政区与六大门户总图",
+        "01｜宣彤市宏观发展策略 v3.1：九大行政区与八大门户总图",
         "对应交互网页：index.html | 宣湾、东峡水道、镜湾、西津水道 | 西原区空港与东溟区重工",
-        "宣彤市九大行政区与六大门户",
+        "宣彤市九大行政区与八大门户",
         [
             ("#f59e0b", "S1 彤湾区 (P1起步老城)", "双山坊/老港湾；拆默认高速顺宣湾建弧形老城，云屏山脊插风机。"),
             ("#3b82f6", "S2/S3 宣中区 & 东湾区 (P2)", "宣中建主CBD与北涧过渡工业；东湾区顺岸展开补齐东翼空白。"),
@@ -327,35 +353,39 @@ def main():
             ("#10b981", "S6/S7 东峡区 & 山阳区 (P4)", "跨东峡建河口新都与东屿岛；山阳区建北环会展城、月牙游艇湾与苍岭半山。"),
             ("#8b5cf6", "S8 西原区 (P5上风空港极)", "宣彤云翼国际机场 + 映心湖农庄，起降完全避开市区高楼。"),
             ("#ef4444", "S9 东溟区 (P5下风重工极)", "双镜湖重工园 + 东溟能源港，接 GW_NE，黑烟 1km 内直出地图外。"),
-            ("#38bdf8", "GW_* 自建 6 大边界门户", "西津、西津北航、南洋航、晴澜、东峡、东溟货运门户全图协同。")
+            ("#38bdf8", "GW_* 自建 8 大边界门户", "西津、西津北高速、西津北航、南洋南高速、南洋航、晴澜、东峡、东溟货运门户全图协同。")
         ],
         "01_宏观策略_五阶段扩张与风向总图.png"
     )
 
-    # 02: Organic Traffic v3.3 P1-P2 Fine Detail (5-Tier Step-Down Hierarchy + Connected Collectors + Exact Quay!)
+    # 02: Organic Traffic v3.4 P1-P2 Fine Detail
     crop2 = (75, 420, 1065, 1085)
     c2, sc2, of2 = prepare_crop(im_4k, crop2, out_w=1560, brightness=0.64)
     ov2 = Image.new("RGBA", c2.size, (0, 0, 0, 0))
+    draw_shorelines_layer(ov2, traffic.get("shorelines", []), sc2, of2, max_phase=2)
     draw_traffic_layer(ov2, traffic["features"], sub_map, sc2, of2, max_phase=2, label_major=True)
     draw_chrome(ov2, crop2, sc2, of2, show_wind=False)
+    tver = traffic.get("meta", {}).get("version", "3.6")
     save_out(
         c2, ov2,
-        "02｜宣彤市交通专精 v3.3 (P1-P2细部)：高速不穿城 · 五级逐级降级 · 闭环支道",
+        f"02｜宣彤市交通专精 v{tver} (P1-P2细部)：P1永久接外 · S2北贯边界 · 双山东菱形",
         "对应交互网页：traffic.html (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
-        "v3.3 五级逐级降级分流体系",
+        f"v{tver} P1-P2 施工落地要点",
         [
-            ("#f97316", "① 外围城际高速 (严禁穿城！)", "S1宣西/S2西津仅走外围与疏港外环，在橙菱形【西津涡轮立交】降级入城，重卡零进主城。"),
-            ("#fb7185", "② 城内城市快速路 (含地下内环)", "南岸山前快速路、东湾快速路与中环地下快速路(蓝虚)，在红菱形 DDI/SPUI 降级入大道。"),
-            ("#facc15", "③ 主干道 (明黄 · 专用“XX大道”)", "宣彤大道/双山大道/宣彤站前大道/西津大道/东湾大道，承接快速路车流并预留电车 T1。"),
-            ("#38bdf8", "④ 支道/次干道 (100%闭环交汇大道)", "中环堤岸路/老港滨海路/望霞麓路/海晏路/松涛山道全部两端实体交汇大道，零悬空蓝线！"),
-            ("#e2e8f0", "⑤ 普通道路 (银白 · 生态有机街坊)", "围绕大道与支道自然展开，车流先汇支道再上大道（已去除小巷，留由玩家游戏内自由发挥）。"),
-            ("#10b981", "[超级绿道+精准贴岸Quay]", "中环滨海堤岸路精确贴水线(45m)；老港西石砌东留滩；东湾大道退岸保礁石，配宣湾绿道。"),
-            ("#818cf8", "[西津轻货港区] P2北向海运分流", "宣彤港·西津轻货港区仅经西津水道直出西津北航门 GW_NW_SEA，绝不拐入宣湾。")
+            ("#f97316", "① P1 沿最终走廊接西津门户", "从西津门户 (82,780) 经 (165,805)、云屏 (445,872) 先铺双车道接双山大道，P2 原位拓宽与升立交。"),
+            ("#fb7185", "② 双山东 (680,852) 贯通主线+菱形", "P1 低速平交留地；P2 南岸山前直延东湾快速路，双山大道偏西设小型菱形立交，中环地下东端退出。"),
+            ("#facc15", "③ 双山大道与望霞麓路绕避东彤山", "双山大道改走东彤山西南侧接 (680,852)；望霞麓路仅留西段接 (632,810)，东侧街坊从宣彤大道接入。"),
+            ("#38bdf8", "④ 西津货站专用联络路 (P2)", "西津疏港高速北段 (148,735) 跨货铁立交直连西津集疏环路 (192,768)；中环滨海堤岸路陆侧退线留步道。"),
+            ("#e2e8f0", "⑤ 普通道路 (银白 · 生态有机街坊)", "围绕大道与支道自然展开，已清空双山东 (680,852) 立交预留区冲突小街，学校诊所入口放样后再定。"),
+            ("#10b981", "[超级绿道+水岸退线]", "中环堤岸 (479,712)–(508,707) 向陆侧退线留给步道；老港西石砌东留滩；东湾大道退岸保礁石。"),
+            ("#818cf8", "[西津轻货港区] P2北向海运分流", "宣彤港·西津轻货港区经西津疏港高速北段转港区接线，航道直出西津北航门 GW_NW_SEA。")
         ],
         "02_交通专精_P1至P2有机路网细部图.png"
     )
 
-    # 03: Organic Traffic v3.3 P1-P5 Full Multimodal (5-Tier Step-Down + S3<->S4 Corridor + 20 Interchanges!)
+    # 03: Organic Traffic v3.4 P1-P5 Full Multimodal
+    collector_cnt = sum(1 for f in traffic["features"] if f.get("subType") == "road_collector")
+    ic_cnt = sum(1 for f in traffic["features"] if f.get("subType") == "road_interchange")
     c3, sc3, of3 = prepare_crop(im_4k, (0, 0, 1600, 1600), out_w=1560, brightness=0.52)
     ov3 = Image.new("RGBA", c3.size, (0, 0, 0, 0))
     d3_gw = ImageDraw.Draw(ov3, "RGBA")
@@ -366,20 +396,21 @@ def main():
             py = max(20, min(ov3.height - 20, py))
             d3_gw.ellipse([px - 11, py - 11, px + 11, py + 11], fill=(15, 23, 42, 235), outline=hex_to_rgba(gf["color"], 255), width=3)
             draw_badge(d3_gw, max(65, min(ov3.width - 65, px - 28)), py - 20, gf["id"], (15, 23, 42, 235), text_rgba=hex_to_rgba(gf["color"], 255), font=get_font(14, bold=True))
+    draw_shorelines_layer(ov3, traffic.get("shorelines", []), sc3, of3, max_phase=5)
     draw_traffic_layer(ov3, traffic["features"], sub_map, sc3, of3, max_phase=5, label_major=True)
     draw_chrome(ov3, (0, 0, 1600, 1600), sc3, of3, show_wind=True)
     save_out(
         c3, ov3,
-        "03｜宣彤市交通专精 v3.3 (P1-P5全景)：五级逐级降级 · 东湾镜湾直连 · 20立交",
-        "对应交互网页：traffic.html (高速不穿城 · 支道100%闭环交汇大道 · 精准贴岸堤岸 · 去除小巷)",
-        "宣彤市现代综合交通体系 (v3.3)",
+        f"03｜宣彤市交通专精 v{tver} (P1-P5全景)：零断头S2外环 · 晴峡直连 · {ic_cnt}立交",
+        "对应交互网页：traffic.html (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
+        f"宣彤市现代综合交通体系 (v{tver})",
         [
-            ("#f97316", "[高速不穿城+20降级立交] 三色分层", "橙菱形=高速降快路(西津/东峡/晴澜等)；红菱形=快路降大道(宣中/东镜/镜湾北等)；黄=环岛。"),
-            ("#facc15", "[东湾—镜湾三重直连] 彻底打破割裂", "东湾快速路走东镜平谷设【东镜立交DDI】+【东镜大道】直连学府大道，松涛山道直通镜湾环湖路！"),
-            ("#38bdf8", "[支道闭环+精准贴岸Quay] 零悬空蓝线", "全城 23 条支道全部两端实体交汇主干道；中环/澄江/月牙湾堤岸路精确贴合真实水线。"),
-            ("#2563eb", "[宣铁与货铁] 宣铁S1/S2 + 西津/东溟货铁", "宣铁S1贯通西津—宣彤站—宣彤东站—GW_E；西津与东溟重载货铁立体分离零进主城。"),
-            ("#06b6d4", "[纯数字地铁+电车] 1/2/3/4号线 & T1-T5", "1号线宣湾环线、2号线南北科创、3号线东西空港、4号线东峡晴澜；T1线南延直通镜湾学府谷！"),
-            ("#c084fc", "[云翼机场+四水航运] 西津北出+宣渡F1-F3", "云翼机场04/22逆风双跑道；邮轮南洋进—东峡—宣湾—西津北出；南洋/西津双货港+宣渡F1-F3。")
+            ("#f97316", f"[高速不穿城+{ic_cnt}降级立交] 分期落地", "双山东改 (680,852) 小型菱形；东镜立交先留地按车流再建；西津/东溟均配货站专用联络路。"),
+            ("#facc15", "[P3 东镜先行 · 晴澜门户起步]", "P3 先通东镜大道与云屏山隧道；晴澜先由晴澜门户独立起步，白沙洲大桥按避让双红线跨峡方案预留。"),
+            ("#38bdf8", f"[全城 {collector_cnt} 条支道 · 滨水退线]", "中环堤岸与澄江滨江大道退至干燥内侧台地（0 处入水）；西津与东溟新增货站专用联络路。"),
+            ("#2563eb", "[P4 东西双跨水优先 · 隧道预留]", "先开东峡门户/东峡大桥与西津大桥，北环分段合龙；宣湾海底隧道留待跨湾通勤持续排队后启用。"),
+            ("#06b6d4", "[纯数字地铁+电车] 1/2/3/4号线 & T1-T5", "1/2/3/4号线与 T1–T5 覆盖全城；宣铁 S2 晴澜段经湿地另行复核，晴澜开区无需等待铁路。"),
+            ("#c084fc", "[云翼机场+东溟独立运转]", "空港快速路短桥避水、航站楼与机场站退离跑道中心线至 (225,1215) 试摆；东溟可先依赖东溟门户独立运转。")
         ],
         "03_交通专精_P1至P5全图综合交通图.png"
     )
@@ -405,8 +436,10 @@ def main():
 
         # 2. Road underlay + P1->P2 IC_P1_TRUMPET interchange reserve ring
         draw_traffic_layer(ovz, [r for r in traffic["features"] if r["category"] == "road"], sub_map, scz, ofz, max_phase=phase, label_major=False, dim_lines=True)
-        ic_x, ic_y = tx_pts([[715, 846]], scz, ofz)[0]
-        ic_r = 20.0 * scz
+        ic_p1 = next((f for f in traffic["features"] if f.get("id") == "IC_P1_TRUMPET"), None)
+        ic_pt = ic_p1["coords"][0] if ic_p1 and ic_p1.get("coords") else [680, 852]
+        ic_x, ic_y = tx_pts([ic_pt], scz, ofz)[0]
+        ic_r = 22.0 * scz
         if 0 <= ic_x <= ovz.width and 0 <= ic_y <= ovz.height:
             dz.ellipse([ic_x - ic_r, ic_y - ic_r, ic_x + ic_r, ic_y + ic_r], fill=(249, 115, 22, 32), outline=(251, 146, 60, 220), width=3)
 

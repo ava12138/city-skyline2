@@ -1,12 +1,22 @@
 // @ts-nocheck
+import "../../styles/tokens.css";
+import "../../styles/shell.css";
+import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
 import { downloadJSON, downloadText, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
 import { clearDraft, loadDraft, saveDraft } from "../../shared/storage";
+import { initShell, setBuildBadge, setCampaign, showFatal, shortPhaseName } from "../../shared/shell";
+import { appendPriorityLabels, appendSelectionTag, type LabelCandidate } from "../../shared/labels";
+import { populatePhaseSelect, renderGuide, renderPhaseButtons, renderViewButtons, findView } from "../../shared/ui";
+import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
+import { readSharedPhase, writeSharedPhase } from "../../shared/phase";
 import type { TrafficData } from "../../shared/types";
 
+initShell();
+
 const workbench = await loadWorkbenchState().catch((error) => {
-  document.body.innerHTML = `<pre style="padding:24px;color:#fca5a5;background:#0b1120;font:14px/1.6 'Microsoft YaHei'">无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat</pre>`;
+  showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
   throw error;
 });
 const CONTENT_HASH: string = workbench.manifest.contentHash;
@@ -15,37 +25,301 @@ const draftData = loadDraft<TrafficData>("traffic", CONTENT_HASH);
 let data: TrafficData = draftData ?? clone(workbench.traffic);
 const strat = workbench.strategy;
 const icCatalog = data.interchangeCatalog || {};
+setBuildBadge(BUILD_ID);
 
+  const UI = data.meta.ui || {};
+  const VIEWS = UI.views?.length ? UI.views : [{id:"all",label:"全图",bbox:[0,0,1600,1600]}];
+  const DEFAULT_VIEW = findView(VIEWS, UI.defaultView) || VIEWS[0];
+  const defaultPhase = typeof UI.defaultPhase === "number" ? UI.defaultPhase : 5;
+  const sharedPhase = readSharedPhase(defaultPhase);
+  const initialPhase = sharedPhase >= 1 && sharedPhase <= 5 ? sharedPhase : defaultPhase;
   const state = {
-    phase:5, phaseOnly:false, highlightReserve:false, highlightShore:false, highlightIcType:null,
+    phase: initialPhase, phaseOnly:false, highlightReserve:false, highlightShore:false, highlightIcType:null,
+    readMode:"skeleton",
     showStratRef:true, showLabels:true,
-    tool:"select", selectedId:null, op:0.95, br:0.62, visSub:{},
+    tool:"select", selectedId:null, selectedShoreId:null, op:0.95, visSub:{},
     drawing:null, undoStack:[]
   };
-  data.subTypes.forEach(s => state.visSub[s.id] = true);
+  data.subTypes.forEach(s => state.visSub[s.id] = s.defaultVisible !== false);
   const subMap = Object.fromEntries(data.subTypes.map(s => [s.id, s]));
 
   const viewport = document.getElementById("viewport"), stage = document.getElementById("stage"), svg = document.getElementById("svg-main"), tooltip = document.getElementById("tooltip");
-  const buildBadge = document.getElementById("build-id");
-  if (buildBadge) buildBadge.textContent = BUILD_ID;
   const camera = new Camera(viewport, stage, { size:1600, minZoom:0.25, maxZoom:4.2, onChange: () => { document.getElementById("zoom-readout").textContent = Math.round(camera.zoom*100)+"%"; } });
   function focusBox(x0,y0,x1,y1){ camera.focusBox(x0,y0,x1,y1); }
+  function focusView(id) { const v = findView(VIEWS, id) || DEFAULT_VIEW; focusBox(...v.bbox); }
   document.getElementById("tips-box").innerHTML = data.meta.noRebuildTips.map(t=>`<div class="tip-item">${t}</div>`).join("");
+  renderGuide(document.getElementById("guide-title"), document.getElementById("guide-body"), UI.copy, "交通工作台使用指南");
+  renderPhaseButtons(document.getElementById("phase-group"), data.phases, state.phase, setPhase);
+  renderViewButtons(document.getElementById("bm-group"), VIEWS, DEFAULT_VIEW.id, v => focusBox(...v.bbox));
+  populatePhaseSelect(document.getElementById("f-phase"), data.phases, false);
+  showContractWarnings(validateWorkbenchContracts(workbench));
 
   function pushUndo() { state.undoStack.push(JSON.stringify(data)); if (state.undoStack.length > 25) state.undoStack.shift(); }
   function save() { try { saveDraft("traffic", data, CONTENT_HASH); document.getElementById("save-status").textContent="草稿已暂存 " + new Date().toLocaleTimeString(); } catch(e){} }
-  const BMS = {
-    all:[0,0,1600,1600],
-    p12:[75,415,1075,1100],
-    nw:[70,70,560,720],
-    south:[220,910,1520,1520],
-    east:[220,160,1520,1010],
-    ne:[1060,70,1540,560]
-  };
-
   function isReservedFeature(f) {
     return f.subType === "road_arterial" || f.subType === "road_interchange" || f.subType === "transit_metro" || f.subType === "transit_tram" || f.subType === "transit_bus" || f.id.startsWith("TN_") || f.style === "tunnel";
   }
+
+  function labelPriority(f) {
+    return subMap[f.subType]?.labelPriority ?? 30;
+  }
+
+  function isContextFeature(f) {
+    return ["road_local", "road_alley", "road_collector", "road_greenway", "transit_bus"].includes(f.subType);
+  }
+
+  function displayLabel(f) {
+    const raw = String(f.name || "").split(/[（(:：]/)[0].trim();
+    const name = f.shortName || raw;
+    const max = f.type === "polyline" ? 15 : 12;
+    return name.length > max ? name.slice(0, max) + "…" : name;
+  }
+
+  const IC_GLYPH_COLORS = {
+    turbine: "#f97316",
+    trumpet: "#fbbf24",
+    ddi: "#38bdf8",
+    spui: "#a78bfa",
+    directional_y: "#34d399",
+    roundabout_asym: "#f472b6"
+  };
+
+  function drawInterchangeGlyph(g, f, px, py, sz, sel) {
+    const type = f.icType || "ddi";
+    const color = IC_GLYPH_COLORS[type] || f.color || "#f97316";
+    if (sel) {
+      g.appendChild(svgEl("circle", { cx: px, cy: py, r: sz + 6, fill: "none", stroke: "#ff8a5c", "stroke-width": 2.5, "pointer-events": "none" }));
+    }
+    g.appendChild(svgEl("circle", {
+      cx: px, cy: py, r: sz + 1.5,
+      fill: "rgba(15,23,42,0.94)", stroke: color, "stroke-width": sel ? 3 : 2.2
+    }));
+    const stroke = sel ? "#fff4cf" : "#ffffff";
+    const sw = sel ? 2.2 : 1.8;
+    const line = (x1, y1, x2, y2) => g.appendChild(svgEl("line", {
+      x1: px + x1, y1: py + y1, x2: px + x2, y2: py + y2,
+      stroke, "stroke-width": sw, "stroke-linecap": "round"
+    }));
+    const s = sz * 0.56;
+
+    if (type === "turbine") {
+      g.appendChild(svgEl("circle", { cx: px, cy: py, r: s * 0.9, fill: "none", stroke, "stroke-width": sw }));
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        line(dx * s * 0.7, dy * s * 0.7, dx * s * 1.35, dy * s * 1.35);
+      }
+    } else if (type === "trumpet") {
+      g.appendChild(svgEl("path", {
+        d: `M ${px - s} ${py + s * 0.55} C ${px - s * 0.2} ${py + s * 0.4}, ${px - s * 0.25} ${py - s * 0.65}, ${px + s * 0.85} ${py - s * 0.6} L ${px + s} ${py + s * 0.35}`,
+        fill: "none", stroke, "stroke-width": sw, "stroke-linecap": "round", "stroke-linejoin": "round"
+      }));
+      g.appendChild(svgEl("circle", { cx: px - s * 0.25, cy: py + s * 0.55, r: s * 0.22, fill: "none", stroke, "stroke-width": sw }));
+    } else if (type === "ddi" || type === "spui") {
+      line(-s, 0, s, 0);
+      line(0, -s, 0, s);
+      line(-s * 0.75, -s * 0.75, s * 0.75, s * 0.75);
+      line(-s * 0.75, s * 0.75, s * 0.75, -s * 0.75);
+      if (type === "spui") {
+        g.appendChild(svgEl("circle", { cx: px, cy: py, r: s * 0.42, fill: "none", stroke, "stroke-width": sw }));
+      }
+    } else if (type === "directional_y") {
+      line(0, s * 0.75, 0, -s * 0.15);
+      line(0, -s * 0.15, -s, -s * 0.85);
+      line(0, -s * 0.15, s, -s * 0.85);
+    } else if (type === "roundabout_asym") {
+      g.appendChild(svgEl("circle", { cx: px, cy: py, r: s * 0.7, fill: "none", stroke, "stroke-width": sw }));
+      line(0, 0, -s, -s * 0.75);
+      line(0, 0, s, s * 0.75);
+      line(0, 0, s * 0.9, -s * 0.45);
+    } else {
+      const d = `${px},${py - s} ${px + s},${py} ${px},${py + s} ${px - s},${py}`;
+      g.appendChild(svgEl("polygon", { points: d, fill: "none", stroke, "stroke-width": sw }));
+    }
+  }
+
+
+  function shoreMeta(s) {
+    const meta = (data.shoreClasses || {})[s.shoreClass];
+    return meta || {
+      name: s.shoreClass,
+      short: s.shoreClass,
+      color: "#38bdf8",
+      elevationM: s.elevationM || "—",
+      cs2Build: "按后端岸线类型施工。",
+      pattern: "solid",
+      lineWidth: 3.2,
+      underlayWidth: 0,
+      dash: "",
+      tickSpacing: 0,
+      tickLength: 0
+    };
+  }
+
+  function setFeatureHover(id, on) {
+    if (!id) return;
+    svg.querySelectorAll(`[data-feature-id="${id}"]`).forEach(el => el.classList.toggle("is-hover-linked", on));
+  }
+
+  function setShoreHover(id, on) {
+    if (!id) return;
+    svg.querySelectorAll(`[data-shore-id="${id}"]`).forEach(el => el.classList.toggle("is-hover-linked", on));
+  }
+
+  function shoreTicks(group, s, color, length, spacing) {
+    const coords = s.coords || [];
+    const tg = svgEl("g", { class: "shore-ticks", "pointer-events": "none" });
+    for (let i = 0; i < coords.length - 1; i++) {
+      const [x1, y1] = coords[i], [x2, y2] = coords[i + 1];
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) continue;
+      const ux = dx / len, uy = dy / len;
+      const nx = s.waterSide === "left" ? -uy : uy;
+      const ny = s.waterSide === "left" ? ux : -ux;
+      for (let d = spacing / 2; d < len; d += spacing) {
+        const px = x1 + ux * d, py = y1 + uy * d;
+        tg.appendChild(svgEl("line", {
+          x1: px, y1: py,
+          x2: px + nx * length, y2: py + ny * length,
+          stroke: color, "stroke-width": 1.6, "stroke-linecap": "round"
+        }));
+        if (s.shoreClass === "quay_port") {
+          tg.appendChild(svgEl("circle", {
+            cx: px + nx * length, cy: py + ny * length, r: 1.7,
+            fill: color, "pointer-events": "none"
+          }));
+        }
+      }
+    }
+    group.appendChild(tg);
+  }
+
+  function renderShoreLegend(visible) {
+    const countEl = document.getElementById("shore-legend-count");
+    const body = document.getElementById("shore-legend-body");
+    if (!body) return;
+    if (countEl) countEl.textContent = String(visible.length);
+    const classes = data.shoreClasses || {};
+    const used = [...new Set(visible.map(s => s.shoreClass))];
+    const ids = Object.keys(classes);
+    used.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+    const counts = {};
+    visible.forEach(s => { counts[s.shoreClass] = (counts[s.shoreClass] || 0) + 1; });
+    body.innerHTML = ids.map(id => {
+      const m = classes[id] || shoreMeta({ shoreClass: id, elevationM: "—" });
+      const count = counts[id] ? ` · ${counts[id]} 段` : "";
+      return `<div class="shore-legend-row"><span class="shore-legend-key" style="--c:${m.color}"></span><b>${m.name}</b><span>${m.elevationM} m${count}</span></div>`;
+    }).join("") +
+      `<div class="shore-chips">${visible.map(s => {
+        const m = shoreMeta(s);
+        return `<button class="shore-chip${state.selectedShoreId === s.id ? " active" : ""}" data-select-shore="${s.id}" title="${s.name}">${s.zone} · ${m.short || s.shoreClass}</button>`;
+      }).join("")}</div>` +
+      `<div class="shore-legend-note">朝水侧短齿为挡土墙 / 码头泊位 · 点击岸线或滨水道路联动</div>`;
+    body.querySelectorAll("[data-select-shore]").forEach(btn => {
+      btn.onclick = () => {
+        state.selectedShoreId = btn.dataset.selectShore;
+        state.selectedId = null;
+        tooltip.style.display = "none";
+        render();
+      };
+    });
+  }
+
+  function drawReserveBadges(marks) {
+    marks.forEach(({ x, y }) => {
+      const g = svgEl("g", { class: "reserve-badge", "pointer-events": "none" });
+      g.appendChild(svgEl("rect", {
+        x: x - 17, y: y - 8, width: 34, height: 16, rx: 2,
+        class: "reserve-badge-bg"
+      }));
+      const t = svgEl("text", { x, y: y + 1, class: "reserve-badge-text" });
+      t.textContent = "预留";
+      g.appendChild(t);
+      svg.appendChild(g);
+    });
+  }
+
+  function renderShoreLayer(visible, linkedShoreId) {    const layer = svgEl("g", { class: "shore-layer" });
+    visible.forEach(s => {
+      const meta = shoreMeta(s);
+      const isSelected = state.selectedShoreId === s.id;
+      const isLinked = linkedShoreId === s.id;
+      const cls = `shore-group shore-${s.shoreClass}` +
+        (isLinked ? " is-linked" : "") +
+        (isSelected ? " is-selected" : "") +
+        (state.highlightShore ? " is-emphasis" : "");
+      const grp = svgEl("g", {
+        class: cls,
+        "data-shore-id": s.id,
+        "data-linked-road-id": s.linkedRoadId || ""
+      });
+      const pts = s.coords.map(p => p.join(",")).join(" ");
+      const pattern = meta.pattern || "solid";
+      const width = meta.lineWidth ?? 3.2;
+      const under = meta.underlayWidth ?? 0;
+      const dash = pattern === "dashed" ? (meta.dash || "14 6") : pattern === "dotted" ? (meta.dash || "3 6") : "";
+      const tickLen = meta.tickLength || 0;
+      const spacing = meta.tickSpacing || 20;
+
+      if (under) {
+        grp.appendChild(svgEl("polyline", {
+          class: "shore-underlay", points: pts,
+          stroke: "#0f172a", "stroke-width": under
+        }));
+      }
+      if (tickLen) shoreTicks(grp, s, meta.color, tickLen, spacing);
+      grp.appendChild(svgEl("polyline", {
+        class: "shore-line", points: pts,
+        stroke: meta.color, "stroke-width": width,
+        "stroke-dasharray": dash
+      }));
+      const hit = svgEl("polyline", {
+        class: "shore-hit", points: pts,
+        "stroke-width": Math.max(14, width + 9)
+      });
+      const selectShore = e => {
+        e.stopPropagation();
+        tooltip.style.display = "none";
+        if (state.selectedShoreId === s.id) {
+          state.selectedShoreId = null;
+        } else {
+          state.selectedShoreId = s.id;
+          state.selectedId = null;
+        }
+        render();
+      };
+      const hoverShore = e => {
+        tooltip.style.display = "block";
+        tooltip.style.left = e.clientX + 12 + "px";
+        tooltip.style.top = e.clientY + 12 + "px";
+        tooltip.innerHTML = `<b>${s.name}</b><span class="tip-accent">${meta.name} · P${s.phase}</span><span class="tip-note">${s.lengthM} m · 护壁 ${s.elevationM} · 退线 ${s.setbackM} m</span>`;
+        setFeatureHover(s.linkedRoadId, true);
+      };
+      const leaveShore = () => {
+        tooltip.style.display = "none";
+        setFeatureHover(s.linkedRoadId, false);
+      };
+      hit.onmousedown = selectShore;
+      hit.onmousemove = hoverShore;
+      hit.onmouseleave = leaveShore;
+      grp.appendChild(hit);
+
+      if (state.highlightShore || isSelected || isLinked) {
+        const mid = s.coords[Math.floor(s.coords.length / 2)];
+        const dot = svgEl("circle", {
+          cx: mid[0], cy: mid[1], r: 6,
+          fill: meta.color, stroke: "#0f172a", "stroke-width": 1.5,
+          class: "shore-anchor", "data-shore-id": s.id
+        });
+        dot.onmousedown = selectShore;
+        dot.onmousemove = hoverShore;
+        dot.onmouseleave = leaveShore;
+        grp.appendChild(dot);
+      }
+      layer.appendChild(grp);
+    });
+    svg.appendChild(layer);
+  }
+
 
   // Interchange Real-Photo Modal Controller
   const modalBg = document.getElementById("ic-modal-backdrop");
@@ -90,6 +364,7 @@ const icCatalog = data.interchangeCatalog || {};
           document.querySelectorAll("#phase-group button").forEach(x => x.classList.toggle("active", parseInt(x.dataset.phase,10) === state.phase));
         }
         state.selectedId = n.id;
+        state.selectedShoreId = null;
         const [nx, ny] = n.coords[0];
         focusBox(nx - 220, ny - 180, nx + 220, ny + 180);
         render();
@@ -118,8 +393,17 @@ const icCatalog = data.interchangeCatalog || {};
   function render() {
     svg.innerHTML = ""; svg.style.opacity = state.op;
     const pObj = data.phases.find(p=>p.id===state.phase);
-    document.getElementById("phase-hud").textContent = `当前：${pObj.code} ${pObj.name}`;
+    const pShort = shortPhaseName(pObj.name, 14);
+    document.getElementById("phase-hud").textContent = `查看：${pObj.code} ${pShort}`;
+    setCampaign(pObj.code, pShort);
+    const visibleShorelines = (data.shorelines || []).filter(s => s.phase <= state.phase);
+    if (state.selectedShoreId && !visibleShorelines.some(s => s.id === state.selectedShoreId)) {
+      state.selectedShoreId = null;
+    }
     document.getElementById("hud-shore-legend").style.display = state.highlightShore ? "block" : "none";
+    renderShoreLegend(visibleShorelines);
+    const selectedFeature = data.features.find(f => f.id === state.selectedId);
+    const selectedShore = state.selectedShoreId ? visibleShorelines.find(s => s.id === state.selectedShoreId) : null;
 
     // Optional v3.1 strategy reference outlines + 5 custom gateways
     if (state.showStratRef && strat) {
@@ -142,34 +426,57 @@ const icCatalog = data.interchangeCatalog || {};
       svg.appendChild(sg);
     }
 
-    const feats = data.features.filter(f => state.visSub[f.subType] && (state.phaseOnly ? f.phase===state.phase : f.phase<=state.phase));
-    document.getElementById("count-readout").textContent = `当前可见：${feats.length} 条宣彤五级降级交通要素 (20处降级立交)`;
+    renderShoreLayer(visibleShorelines, selectedFeature?.linkedShoreId);
 
-    const order = {road_alley:0, road_local:1, road_collector:2, road_greenway:2.5, road_arterial:3, road_express:4, road_highway:5, road_interchange:105};
-    feats.sort((a,b) => (a.type==="point"?(a.subType==="road_interchange"?105:99):(order[a.subType]??10)) - (b.type==="point"?(b.subType==="road_interchange"?105:99):(order[b.subType]??10))).forEach(f => {
+    const feats = data.features.filter(f => state.visSub[f.subType] && (state.phaseOnly ? f.phase===state.phase : f.phase<=state.phase));
+    document.getElementById("count-readout").textContent = `当前可见 ${feats.length} / ${data.features.length} 条交通要素 · ${visibleShorelines.length} 段真实岸线`;
+    const phaseNew = data.features.filter(f => f.phase === state.phase).length;
+    const phaseSummary = document.getElementById("phase-summary");
+    if (phaseSummary) {
+      phaseSummary.innerHTML = `<b>${pObj.code} ${pShort}</b><span>本阶段新增 ${phaseNew} · 累计 ${feats.length} 条要素</span>`;
+    }
+    const readNote = document.getElementById("read-mode-note");
+    if (readNote) {
+      readNote.textContent = state.readMode === "skeleton"
+        ? "骨架：突出高速、快速、主干、立交与轨道，支路压成城市底纹。"
+        : `全量：${feats.length} / ${data.features.length} 条要素，适合工程核对。`;
+    }
+
+    const orderOf = (f) => f.type==="point"
+      ? (f.subType==="road_interchange" ? 105 : 99)
+      : (subMap[f.subType]?.order ?? 10);
+    const hasSelection = !!state.selectedId;
+    const selectedShoreId = state.selectedShoreId;
+    const labels: LabelCandidate[] = [];
+    const reserveMarks = [];
+    feats.sort((a,b) => orderOf(a) - orderOf(b)).forEach(f => {
       const sel = f.id === state.selectedId;
       const meta = subMap[f.subType] || {width:3, color:f.color};
       const glowReserve = state.highlightReserve && isReservedFeature(f);
-      const isShoreHit = state.highlightShore && !!f.shoreType;
-      const dim = (state.highlightReserve && !glowReserve) || (state.highlightShore && !isShoreHit);
-      const baseOp = dim ? 0.18 : 1.0;
+      const isShoreLinked = !!(f.linkedShoreId || f.shoreType);
+      const dim = (state.highlightReserve && !glowReserve) || (state.highlightShore && !isShoreLinked);
+      const dimBySelection = hasSelection && !sel;
+      const linkedToSelectedShore = !!selectedShoreId && f.linkedShoreId === selectedShoreId;
+      const dimByShore = !!selectedShoreId && !linkedToSelectedShore;
+      const modeDim = state.readMode === "skeleton" && isContextFeature(f) && !sel && !linkedToSelectedShore;
+      const baseOp = dim ? 0.18 : modeDim ? 0.16 : dimByShore ? 0.24 : dimBySelection ? 0.32 : 1.0;
+      const deferred = f.deferred === true;
 
       if (f.type === "polyline") {
         const pts = f.coords.map(p=>p.join(",")).join(" ");
-        let strokeColor = sel ? "#ffffff" : (f.style === "tunnel" && f.subType === "road_express" ? "#38bdf8" : (f.color || meta.color));
-        let strokeW = sel ? meta.width + 2.4 : (glowReserve ? meta.width + 1.4 : meta.width);
+        let strokeColor = sel ? "#ffffff" : (linkedToSelectedShore ? "#ffd166" : (f.style === "tunnel" && f.subType === "road_express" ? "#38bdf8" : (f.color || meta.color)));
+        let strokeW = sel ? meta.width + 2.4 : (linkedToSelectedShore ? meta.width + 2 : (glowReserve ? meta.width + 1.4 : meta.width));
         let extraClass = glowReserve ? " reserve-glow" : "";
+        if (sel) extraClass += " sel-glow";
+        if (linkedToSelectedShore) extraClass += " is-linked";
+        if (deferred) extraClass += " is-deferred";
         let dash = f.style==="tunnel"?"9 6":(f.style==="dashed"?"7 5":(f.style==="rail"?"10 4":(f.style==="greenway"?"7 4 2 4":"")));
-
-        if (isShoreHit) {
-          strokeW = meta.width + 3.2;
-          if (f.shoreType === "quay") { strokeColor = "#00e5ff"; dash = ""; extraClass = " shore-quay-glow"; }
-          else if (f.shoreType === "natural") { strokeColor = "#34d399"; dash = "10 5"; extraClass = " shore-nat-glow"; }
-          else { strokeColor = "#fbbf24"; dash = "14 4 4 4"; extraClass = " shore-mix-glow"; }
-        }
 
         if (f.style==="bridge" || meta.id==="road_highway" || meta.id==="air_runway") {
           svg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#0f172a","stroke-width":strokeW+2.8,"stroke-linecap":"round","stroke-linejoin":"round",opacity:baseOp}));
+        }
+        if (sel) {
+          svg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"#ff8a5c","stroke-width":strokeW+6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.82,"pointer-events":"none"}));
         }
         const ln = svgEl("polyline",{
           points:pts, fill:"none", stroke:strokeColor, "stroke-width":strokeW,
@@ -178,37 +485,77 @@ const icCatalog = data.interchangeCatalog || {};
         });
         bindFeat(ln, f); svg.appendChild(ln);
 
-        if (state.showLabels && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && !dim) {
+        if (state.showLabels && !modeDim && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && !dim) {
           const m = f.coords[Math.floor(f.coords.length/2)];
-          const t = svgEl("text",{x:m[0],y:m[1]-8,class:"feat-label"}); t.textContent = f.id; svg.appendChild(t);
+          labels.push({ x:m[0], y:m[1]-8, text:displayLabel(f), cls:"feat-label", priority:labelPriority(f), force:sel });
+        }
+        if (deferred && state.showLabels && !modeDim && !dim) {
+          const m = f.coords[Math.floor(f.coords.length/2)];
+          reserveMarks.push({ x:m[0], y:m[1] + 18 });
         }
       } else if (f.type === "point" && f.subType === "road_interchange") {
-        // Distinct diamond badge for Modern Interchanges (click to inspect / double-click for real photo!)
         const [px,py] = f.coords[0];
-        const g = svgEl("g", {opacity:baseOp, class:"feat-shape" + (sel || glowReserve ? " ic-pulse" : "")});
-        const sz = sel ? 15 : 12.5;
-        const pts = `${px},${py-sz} ${px+sz},${py} ${px},${py+sz} ${px-sz},${py}`;
-        g.appendChild(svgEl("polygon",{points:pts, fill:f.color||"#f97316", stroke:sel?"#fde047":"#ffffff", "stroke-width":sel?3:2.2}));
-        const codeTxt = svgEl("text",{x:px, y:py+0.5, class:"ic-pin-label"});
-        codeTxt.textContent = f.icCode || "立交";
-        g.appendChild(codeTxt);
+        const sz = sel ? 14 : 11.5;
+        const g = svgEl("g", {opacity:baseOp, class:"feat-shape ic-glyph" + (sel || glowReserve ? " ic-pulse" : "") + (sel ? " sel-glow" : "") + (linkedToSelectedShore ? " is-linked" : "") + (deferred ? " is-deferred" : "")});
+        drawInterchangeGlyph(g, f, px, py, sz, sel);
         bindFeat(g, f);
         svg.appendChild(g);
-        if (state.showLabels && !dim) {
-          const t = svgEl("text",{x:px, y:py-18, class:"feat-label"}); t.textContent = f.id; svg.appendChild(t);
+        if (state.showLabels && !modeDim && !dim) {
+          labels.push({ x:px, y:py-sz-8, text:displayLabel(f), cls:"feat-label", priority:100, force:sel });
         }
+        if (deferred && state.showLabels && !modeDim && !dim) reserveMarks.push({ x:px, y:py+sz+10 });
       } else if (f.type === "point") {
         const [px,py] = f.coords[0];
         const c = svgEl("circle",{
           cx:px,cy:py,r:sel?10.5:(glowReserve?9.5:8), fill:f.color||meta.color, stroke:sel||glowReserve?"#fde047":"#fff",
-          "stroke-width":2.5, opacity:baseOp, class:"feat-shape" + (glowReserve?" reserve-glow":"")
+          "stroke-width":2.5, opacity:baseOp, class:"feat-shape" + (glowReserve?" reserve-glow":"") + (sel?" sel-glow":"") + (linkedToSelectedShore?" is-linked":"") + (deferred?" is-deferred":"")
         });
         bindFeat(c, f); svg.appendChild(c);
-        if (state.showLabels && !dim) {
-          const t = svgEl("text",{x:px,y:py-14,class:"feat-label"}); t.textContent = f.id; svg.appendChild(t);
+        if (sel) {
+          svg.appendChild(svgEl("circle",{cx:px,cy:py,r:8+5,fill:"none",stroke:"#ff8a5c","stroke-width":2.5,"pointer-events":"none"}));
         }
+        if (state.showLabels && !modeDim && !dim) {
+          labels.push({ x:px, y:py-14, text:displayLabel(f), cls:"feat-label", priority:labelPriority(f), force:sel });
+        }
+        if (deferred && state.showLabels && !modeDim && !dim) reserveMarks.push({ x:px, y:py+18 });
       }
     });
+
+    if (state.showLabels && labels.length) {
+      const compact = window.matchMedia("(max-width: 1180px)").matches;
+      const viewBounds = camera.visibleBounds(14);
+      appendPriorityLabels(svg, labels, {
+        charWidth: compact ? 10 : 8,
+        height: compact ? 20 : 15,
+        bounds: viewBounds
+      });
+    }
+    if (reserveMarks.length) drawReserveBadges(reserveMarks);
+    if (selectedShore) {
+      const anchor = selectedShore.coords[Math.floor(selectedShore.coords.length / 2)];
+      const meta = shoreMeta(selectedShore);
+      appendSelectionTag(
+        svg,
+        `${selectedShore.name} · ${meta.short || meta.name}`,
+        anchor[0],
+        anchor[1],
+        { bounds: camera.visibleBounds(14), zoom: camera.zoom }
+      );
+    } else if (state.selectedId) {
+      const selected = data.features.find(x => x.id === state.selectedId);
+      if (selected) {
+        const anchor = selected.type === "polyline"
+          ? selected.coords[Math.floor(selected.coords.length / 2)]
+          : selected.coords[0];
+        appendSelectionTag(
+          svg,
+          `${String(selected.name).split("（")[0].split(" (")[0]} · P${selected.phase}`,
+          anchor[0],
+          anchor[1],
+          { bounds: camera.visibleBounds(14), zoom: camera.zoom }
+        );
+      }
+    }
 
     // Vertex editing handles
     if (state.tool==="edit" && state.selectedId) {
@@ -248,30 +595,71 @@ const icCatalog = data.interchangeCatalog || {};
   }
 
   function bindFeat(el, f) {
+    el.dataset.featureId = f.id;
+    if (f.linkedShoreId) el.dataset.linkedShoreId = f.linkedShoreId;
     el.onmousedown = e => {
       if (state.tool.startsWith("draw_")) return;
       e.stopPropagation();
-      state.selectedId = f.id;
+      tooltip.style.display = "none";
+      if (state.selectedId === f.id && !state.selectedShoreId) {
+        state.selectedId = null;
+      } else {
+        state.selectedId = f.id;
+        state.selectedShoreId = null;
+      }
       render();
     };
     el.ondblclick = e => {
       if (f.icType) { e.stopPropagation(); openIcModal(f.icType); }
     };
+    el.onmouseenter = () => {
+      if (f.linkedShoreId) setShoreHover(f.linkedShoreId, true);
+    };
     el.onmousemove = e => {
       const meta = subMap[f.subType];
       tooltip.style.display="block"; tooltip.style.left=(e.clientX+12)+"px"; tooltip.style.top=(e.clientY+12)+"px";
       let extra = "";
-      if (f.icType) extra = `<br><span style="color:#fde047;font-weight:700;">📐 点击选中后可查看现实航拍立交示例图（双击直开）</span>`;
-      else if (f.shoreNote) extra = `<br><span style="color:#34d399;">🌊 ${f.shoreNote}</span>`;
-      tooltip.innerHTML=`<b>${f.name}</b><br><span style="color:#38bdf8;">${meta?meta.name:""} · P${f.phase}</span><br><span style="color:#cbd5e1;">${f.notes}</span>${extra}`;
+      if (f.icType) extra = `<span class="tip-warn">点击选中后可查看现实航拍立交示例图（双击直开）</span>`;
+      else if (f.linkedShoreId) extra = `<span class="tip-moss">关联岸线 ${f.linkedShoreId} · 点击查看堤岸详情</span>`;
+      else if (f.shoreNote) extra = `<span class="tip-moss">${f.shoreNote}</span>`;
+      tooltip.innerHTML=`<b>${f.name}</b><span class="tip-accent">${meta?meta.name:""} · P${f.phase} · ${f.id}</span><span class="tip-note">${f.notes}</span>${extra}`;
     };
-    el.onmouseleave = () => tooltip.style.display="none";
+    el.onmouseleave = () => {
+      tooltip.style.display = "none";
+      if (f.linkedShoreId) setShoreHover(f.linkedShoreId, false);
+    };
   }
 
   function renderInsp() {
+    const shore = state.selectedShoreId
+      ? (data.shorelines || []).find(s => s.id === state.selectedShoreId)
+      : null;
     const f = data.features.find(x=>x.id===state.selectedId);
-    document.getElementById("insp-empty").style.display = f ? "none" : "block";
-    document.getElementById("insp-form").style.display = f ? "block" : "none";
+    const hasShore = !!shore;
+    document.getElementById("insp-empty").style.display = (f || hasShore) ? "none" : "block";
+    document.getElementById("insp-form").style.display = f && !hasShore ? "block" : "none";
+    document.getElementById("shore-form").style.display = hasShore ? "block" : "none";
+
+    if (hasShore) {
+      const meta = shoreMeta(shore);
+      const road = shore.linkedRoadId ? data.features.find(x => x.id === shore.linkedRoadId) : null;
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.value = value;
+        else el.textContent = value;
+      };
+      set("sf-name", shore.name);
+      set("sf-class", `${meta.name} · ${meta.short}`);
+      set("sf-zone", `${shore.zone} · P${shore.phase}`);
+      set("sf-length", `${shore.lengthM} m`);
+      set("sf-elev", `${shore.elevationM} m`);
+      set("sf-setback", `${shore.setbackM} m`);
+      set("sf-road", shore.linkedRoadId ? `${shore.linkedRoadId}${road ? " · " + road.name : ""}` : "无");
+      set("sf-cs2", meta.cs2Build);
+      set("sf-notes", shore.notes);
+      return;
+    }
     if (!f) return;
 
     // Interchange photo card
@@ -288,13 +676,21 @@ const icCatalog = data.interchangeCatalog || {};
       icCard.style.display = "none";
     }
 
-    // Coastal shore badge
+    // Coastal shore badge (new linked shoreline first, legacy shoreType as fallback)
     const shoreCard = document.getElementById("shore-info-card");
-    if (f.shoreType && f.shoreNote) {
+    const linkedShore = f.linkedShoreId
+      ? (data.shorelines || []).find(s => s.id === f.linkedShoreId)
+      : null;
+    if (linkedShore) {
+      const meta = shoreMeta(linkedShore);
+      shoreCard.style.display = "block";
+      shoreCard.style.border = `1px solid ${meta.color}`;
+      shoreCard.innerHTML = `<div class="shore-title" style="color:${meta.color}">关联真实岸线</div><div class="shore-note">${linkedShore.name} · ${meta.name} · 退线 ${linkedShore.setbackM} m</div>`;
+    } else if (f.shoreType && f.shoreNote) {
       shoreCard.style.display = "block";
       const clr = f.shoreType==="quay" ? "#00e5ff" : (f.shoreType==="natural" ? "#34d399" : "#fbbf24");
       shoreCard.style.border = `1px solid ${clr}`;
-      shoreCard.innerHTML = `<div style="font-weight:700;color:${clr};margin-bottom:3px;">🌊 临海岸线工程标准</div><div style="color:#e2e8f0;">${f.shoreNote}</div>`;
+      shoreCard.innerHTML = `<div class="shore-title" style="color:${clr}">临海岸线工程标准</div><div class="shore-note">${f.shoreNote}</div>`;
     } else {
       shoreCard.style.display = "none";
     }
@@ -309,7 +705,9 @@ const icCatalog = data.interchangeCatalog || {};
   const cc = document.getElementById("cat-controls"), fSub = document.getElementById("f-sub");
   data.categories.forEach(cat => {
     const hdr = document.createElement("div"); hdr.className="cat-header";
-    hdr.innerHTML = `<span>${cat.name}</span><button style="padding:1px 6px;font-size:11px;">全选/关</button>`;
+    const title = cat.shortName || String(cat.name).replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "");
+    hdr.innerHTML = `<span>${title}</span><button style="padding:1px 6px;font-size:11px;">全/关</button>`;
+    hdr.title = cat.name;
     const subs = data.subTypes.filter(s=>s.category===cat.id);
     hdr.querySelector("button").onclick = () => {
       const allOn = subs.every(s=>state.visSub[s.id]);
@@ -319,7 +717,7 @@ const icCatalog = data.interchangeCatalog || {};
     cc.appendChild(hdr);
     subs.forEach(s => {
       const lbl = document.createElement("label"); lbl.className="sub-row";
-      lbl.innerHTML = `<input type="checkbox" id="chk_${s.id}" checked/><span class="line-swatch" style="background:${s.color}"></span><span>${s.name}</span>`;
+      lbl.innerHTML = `<input type="checkbox" id="chk_${s.id}" ${state.visSub[s.id] !== false ? "checked" : ""}/><span class="line-swatch" style="background:${s.color}"></span><span title="${s.name}">${s.shortName || s.name}</span>`;
       lbl.querySelector("input").onchange = e => { state.visSub[s.id]=e.target.checked; render(); };
       cc.appendChild(lbl);
       const opt = document.createElement("option"); opt.value=s.id; opt.textContent=s.name; fSub.appendChild(opt);
@@ -341,16 +739,27 @@ const icCatalog = data.interchangeCatalog || {};
     f.notes = document.getElementById("f-notes").value;
     save(); render();
   });
-  document.getElementById("btn-del").onclick = () => { pushUndo(); data.features=data.features.filter(x=>x.id!==state.selectedId); state.selectedId=null; save(); render(); };
+  document.getElementById("btn-del").onclick = () => { pushUndo(); data.features=data.features.filter(x=>x.id!==state.selectedId); state.selectedId=null; state.selectedShoreId=null; save(); render(); };
 
-  document.querySelectorAll("#bm-group button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#bm-group button").forEach(x=>x.classList.toggle("active",x===b));
-    focusBox(...BMS[b.dataset.bm]);
-  });
-  document.querySelectorAll("#phase-group button").forEach(b => b.onclick = () => {
-    state.phase = parseInt(b.dataset.phase,10);
-    document.querySelectorAll("#phase-group button").forEach(x=>x.classList.toggle("active",x===b));
+  function setPhase(phase) {
+    state.phase = phase;
+    writeSharedPhase(phase);
+    renderPhaseButtons(document.getElementById("phase-group"), data.phases, state.phase, setPhase);
     render();
+    svg.classList.remove("phase-in");
+    void svg.getBoundingClientRect();
+    svg.classList.add("phase-in");
+  }
+
+  function setReadMode(mode) {
+    state.readMode = mode === "full" ? "full" : "skeleton";
+    document.querySelectorAll("#read-mode-group button").forEach(b => {
+      b.classList.toggle("active", b.dataset.read === state.readMode);
+    });
+    render();
+  }
+  document.querySelectorAll("#read-mode-group button").forEach(b => {
+    b.onclick = () => setReadMode(b.dataset.read);
   });
   document.getElementById("btn-phase-only").onclick = e => {
     state.phaseOnly = !state.phaseOnly; e.target.textContent = state.phaseOnly?"模式：仅新增":"模式：累积"; e.target.classList.toggle("active",state.phaseOnly); render();
@@ -378,21 +787,43 @@ const icCatalog = data.interchangeCatalog || {};
     if (!state.drawing || state.drawing.length<2) return;
     pushUndo();
     const id = "RD_NEW_" + Math.floor(Math.random()*900+100);
-    data.features.push({id, name:"新增曲线道路/线路", category:"road", subType:"road_collector", phase:state.phase, type:"polyline", color:"#38bdf8", style:"solid", notes:"手动新增有机线路。", coords:state.drawing});
-    state.drawing=null; state.selectedId=id; setTool("edit"); save(); render();
+      data.features.push({id, name:"新增曲线道路/线路", category:"road", subType:"road_collector", phase:state.phase, type:"polyline", color:"#38bdf8", style:"solid", notes:"手动新增有机线路。", coords:state.drawing});
+    state.drawing=null; state.selectedId=id; state.selectedShoreId=null; setTool("edit"); save(); render();
   }
   document.getElementById("btn-finish").onclick = commitDraw;
-  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); save(); render(); };
+  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); state.selectedId=null; state.selectedShoreId=null; save(); render(); };
+
+  function clearSelection() {
+    if (!state.selectedId && !state.selectedShoreId) return;
+    state.selectedId = null;
+    state.selectedShoreId = null;
+    tooltip.style.display = "none";
+    render();
+  }
+
+  function resetToFullView() {
+    state.selectedId = null;
+    state.selectedShoreId = null;
+    state.drawing = null;
+    tooltip.style.display = "none";
+    document.querySelectorAll("#bm-group button").forEach(x => x.classList.toggle("active", x.dataset.bm === "all"));
+    focusView("all");
+    render();
+  }
+
+  document.getElementById("btn-clear-sel").onclick = resetToFullView;
+  document.getElementById("btn-close-shore").onclick = clearSelection;
+
   window.addEventListener("keydown", e => {
     if (e.key==="Escape") {
       if (modalBg.style.display==="flex") { closeIcModal(); return; }
-      if (state.drawing) { state.drawing=null; render(); }
+      if (state.drawing) { state.drawing=null; render(); return; }
+      if (state.selectedId || state.selectedShoreId) { clearSelection(); return; }
     }
     if (e.key==="Enter" && state.drawing) commitDraw();
   });
 
   document.getElementById("op-slider").oninput = e => { state.op=e.target.value/100; document.getElementById("op-val").textContent=e.target.value+"%"; render(); };
-  document.getElementById("br-slider").oninput = e => { state.br=e.target.value/100; document.getElementById("br-val").textContent=e.target.value+"%"; document.getElementById("img-master").style.filter=`brightness(${state.br})`; };
 
   viewport.onwheel = e => {
     e.preventDefault();
@@ -408,7 +839,7 @@ const icCatalog = data.interchangeCatalog || {};
       const r=svg.getBoundingClientRect(); const pt=[Math.round((e.clientX-r.left)/r.width*1600), Math.round((e.clientY-r.top)/r.height*1600)];
       pushUndo(); const id="IC_NEW_"+Math.floor(Math.random()*900+100);
       data.features.push({id, name:"新增交通枢纽/立交点", category:"road", subType:"road_interchange", phase:state.phase, type:"point", color:"#f97316", icType:"trumpet", icCode:"喇叭", fromTo:"高速 × 快速路", notes:"手动标注立交节点。", coords:[pt]});
-      state.selectedId=id; setTool("edit"); save(); render(); return;
+      state.selectedId=id; state.selectedShoreId=null; setTool("edit"); save(); render(); return;
     }
     camera.beginPan(e);
   };
@@ -419,21 +850,37 @@ const icCatalog = data.interchangeCatalog || {};
     document.getElementById("metric-readout").textContent=`东 ${((p.x-82)*0.01005).toFixed(2)}km · 北 ${((1513-p.y)*0.01005).toFixed(2)}km`;
   };
 
+  // Empty-map click clears selection; a pan (movement > 5px) does not.
+  let pointerDownAt = null;
+  window.addEventListener("mousedown", e => {
+    if (e.button === 0) pointerDownAt = { x: e.clientX, y: e.clientY };
+  }, true);
+  window.addEventListener("mouseup", e => {
+    if (!pointerDownAt || e.button !== 0) return;
+    const moved = Math.hypot(e.clientX - pointerDownAt.x, e.clientY - pointerDownAt.y) > 5;
+    pointerDownAt = null;
+    if (moved || state.tool !== "select") return;
+    const target = e.target;
+    if (!(target instanceof Node) || !viewport.contains(target)) return;
+    if (target instanceof Element && target.closest(".feat-shape, .shore-hit, .shore-anchor, .hud-shore-legend, button, a, input, select, textarea")) return;
+    if (state.selectedId || state.selectedShoreId) clearSelection();
+  });
+
   document.getElementById("btn-export-json").onclick = () => downloadJSON("traffic.json", data);
   document.getElementById("btn-export-js").onclick = () => downloadText("traffic.js", "window.CS2_TRAFFIC = " + JSON.stringify(data,null,2) + ";\n");
   document.getElementById("btn-import").onclick = () => document.getElementById("file-input").click();
   document.getElementById("file-input").onchange = e => {
     const file=e.target.files[0]; if(!file) return;
-    const rd=new FileReader(); rd.onload=ev=>{ try { const p=JSON.parse(ev.target.result); if(p.features){ pushUndo(); data=p; save(); render(); } } catch(err){ alert("JSON 格式错误"); } }; rd.readAsText(file);
+    const rd=new FileReader(); rd.onload=ev=>{ try { const p=JSON.parse(ev.target.result); if(p.features){ pushUndo(); data=p; state.selectedId=null; state.selectedShoreId=null; save(); render(); } } catch(err){ alert("JSON 格式错误"); } }; rd.readAsText(file);
   };
   document.getElementById("btn-export-png").onclick = () => {
     const c=document.createElement("canvas"); c.width=1600; c.height=1600; const ctx=c.getContext("2d");
-    ctx.filter=`brightness(${state.br})`; ctx.drawImage(document.getElementById("img-master"),0,0,1600,1600); ctx.filter="none";
+    ctx.drawImage(document.getElementById("img-master"),0,0,1600,1600);
     const img=new Image(); img.onload=()=>{ ctx.globalAlpha=state.op; ctx.drawImage(img,0,0); const a=document.createElement("a"); a.href=c.toDataURL(); a.download=`xuantong-traffic-v3.3-P${state.phase}.png`; a.click(); };
     img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
   };
-  document.getElementById("btn-reset").onclick = () => { if(!confirm("重置回默认宣彤市 v3.3 五级逐级降级路网数据？")) return; clearDraft("traffic"); data=clone(workbench.traffic); state.selectedId=null; render(); };
+  document.getElementById("btn-reset").onclick = () => { if(!confirm("重置回默认宣彤市 v3.3 五级逐级降级路网数据？")) return; clearDraft("traffic"); data=clone(workbench.traffic); state.selectedId=null; state.selectedShoreId=null; render(); };
 
-  window.onresize = () => focusBox(...BMS.p12);
-  focusBox(...BMS.p12);
+  window.onresize = () => focusView(DEFAULT_VIEW.id);
+  focusView(DEFAULT_VIEW.id);
   render();

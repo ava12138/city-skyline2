@@ -22,8 +22,84 @@ export interface Feature {
   rampSpec?: string;
   shoreType?: string;
   shoreNote?: string;
+  linkedShoreId?: string;
+  deferred?: boolean;
   zoneType?: string;
   retirePhase?: number;
+}
+
+export interface ShoreClassMeta {
+  name: string;
+  short: string;
+  color: string;
+  elevationM: string;
+  cs2Build: string;
+  pattern: "solid" | "dashed" | "dotted" | "ticks";
+  lineWidth: number;
+  underlayWidth: number;
+  dash?: string;
+  tickSpacing: number;
+  tickLength: number;
+}
+
+export interface ViewDef {
+  id: string;
+  label: string;
+  bbox: [number, number, number, number];
+}
+
+export interface PhaseDef {
+  id: number;
+  code: string;
+  name: string;
+  label?: string;
+  meta?: string;
+  pop?: string;
+  tips?: string[];
+  disabled?: boolean;
+  inRange?: boolean;
+}
+
+export interface SubType {
+  id: string;
+  category: string;
+  name: string;
+  shortName?: string;
+  color: string;
+  width: number;
+  order: number;
+  labelPriority: number;
+  defaultVisible: boolean;
+}
+
+export interface UiCopy {
+  guideTitle?: string;
+  emptyTitle?: string;
+  shoreLegendNote?: string;
+  guide?: Array<{ title?: string; body?: string } | string>;
+}
+
+export interface UiMeta {
+  views?: ViewDef[];
+  defaultView?: string;
+  defaultPhase?: number;
+  allPhase?: { label: string; meta?: string };
+  copy?: UiCopy;
+}
+
+export interface Shoreline {
+  id: string;
+  name: string;
+  zone: string;
+  phase: number;
+  shoreClass: string;
+  linkedRoadId?: string;
+  setbackM: number;
+  elevationM: string;
+  waterSide: "left" | "right";
+  lengthM: number;
+  notes: string;
+  coords: Coord[];
 }
 
 export interface Layer {
@@ -33,24 +109,26 @@ export interface Layer {
 }
 
 export interface StrategyData {
-  meta: any;
-  phases: any[];
+  meta: { ui?: UiMeta; [key: string]: any };
+  phases: PhaseDef[];
   layers: Layer[];
   features: Feature[];
 }
 
 export interface TrafficData {
-  meta: any;
+  meta: { ui?: UiMeta; [key: string]: any };
   interchangeCatalog: Record<string, any>;
-  phases: any[];
-  categories: any[];
-  subTypes: any[];
+  phases: PhaseDef[];
+  categories: Array<{ id: string; name: string; shortName?: string }>;
+  subTypes: SubType[];
   features: Feature[];
+  shoreClasses?: Record<string, ShoreClassMeta>;
+  shorelines?: Shoreline[];
 }
 
 export interface ZoningData {
-  meta: any;
-  phases: any[];
+  meta: { ui?: UiMeta; [key: string]: any };
+  phases: PhaseDef[];
   zoneTypes: any[];
   facilityLayers: any[];
   blocks: Feature[];

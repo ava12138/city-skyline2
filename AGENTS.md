@@ -46,6 +46,7 @@ src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API 
 - **后端内容**：`content/*.json` 是唯一事实源；`tools/validate.py`、`tools/build.py`、`tools/plan.py`、`tools/render_maps.py` 负责校验、定稿、写回与出图。
 - **后端 API**：`tools/serve.mjs` 提供 `/api/state`、`/api/manifest`、`/api/map`、`/api/content/:dataset`；只读，不写文件。
 - **前端**：`src/` 只通过 `/api` 取数，**不直接 import `content/`**；前端可替换/美化而不动规划数据。
+- **展示契约**：阶段轴、视口、岸线样式、指南文案等约定在 `content/*.json` 的 `meta.ui`；前端运行时校验未知岸线/断引用/计数不一致并显示黄色提示条。
 - **一键启动**：`start.bat` 启动 `tools/serve.mjs`，同时提供 API 与 `dist/` 静态页；只起一个 Node 进程。
 - **开发**：`npm run dev` 使用 Vite dev server，`vite.config.ts` 内置同形状 `/api` 中间件。
 
@@ -111,7 +112,7 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 
 1. `python tools/validate.py`：结构、命名、跨文件引用、水体/ECO/双山 0 error。
 2. `python tools/build.py` + `python tools/build.py --check`：`data/*.js`、`manifest.json` 无漂移。
-3. `node tools/check_html_js.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、TS、Vite 零报错。
+3. `node tools/check_html_js.cjs` + `node tools/contract_test.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、UI 契约、TS、Vite 零报错。
 4. 有 Edge/Chrome 时 `npm run smoke`：三页渲染、地图/立交图加载、阶段切换、缩放交互通过。
 5. 改了坐标/名称/图例：`python scripts/render_maps.py` 重绘并用 `read_file` 查看 PNG。
 6. 规划命名 100% 符合 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md) 第 3 章；零旧称残留。
