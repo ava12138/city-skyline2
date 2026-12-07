@@ -46,13 +46,13 @@
     <div class="campaign-title">
       <span class="eyebrow">Districts / 03</span>
       <b>区域设施</b>
-      <small>有机弧形街坊 · 公共设施</small>
+      <small>街坊、公共服务与交通场站</small>
     </div>
     <div class="phase-track" id="phase-group" role="tablist" aria-label="阶段筛选"></div>
     <div class="campaign-stat">
       <span>阶段 / Phase</span>
-      <b id="campaign-code">P1 + P2</b>
-      <small id="campaign-meta">完整展开</small>
+      <b id="campaign-code">P5</b>
+      <small id="campaign-meta">西原与东溟</small>
     </div>
   </section>
 
@@ -64,12 +64,28 @@
       <button data-tool="add_fac">标设施</button>
     </div>
     <button id="btn-undo">撤销</button>
+    <div class="btn-group layout-tools" aria-label="布局">
+      <button id="btn-toggle-left" type="button" aria-pressed="true" title="折叠/展开左栏 (Alt+[)">左栏</button>
+      <button id="btn-toggle-right" type="button" aria-pressed="true" title="折叠/展开右栏 (Alt+])">右栏</button>
+      <button id="btn-map-only" type="button" aria-pressed="false" title="地图独占 (Alt+M)">地图独占</button>
+    </div>
     <span class="cmd-spacer"></span>
     <button id="btn-import">导入</button>
     <input type="file" id="file-input" accept=".json" style="display:none;" />
-    <button id="btn-export-json" class="export-btn">导出 zoning.json</button>
-    <button id="btn-export-js">导出 data.js</button>
-    <button id="btn-export-png">导出 PNG</button>
+    <details class="export-menu">
+        <summary>导出</summary>
+        <div class="export-menu-body">
+          <button id="btn-export-json" class="export-btn">导出 zoning.json</button>
+          <button id="btn-export-js">导出 data.js</button>
+          <button id="btn-export-png">导出全图</button>
+          <div class="btn-group" aria-label="导出当前视图">
+          <button id="btn-export-view" title="导出当前视图为 PNG 图纸">视图 PNG</button>
+          <button id="btn-export-pdf" title="导出当前视图为 A3 PDF 图纸">视图 PDF</button>
+          </div>
+          <button id="btn-export-stale" hidden>导出旧草稿</button>
+          <button id="btn-export-proposal" class="primary">导出变更提案</button>
+        </div>
+      </details>
     <button id="btn-reset" class="danger">重置</button>
   </section>
 
@@ -85,6 +101,28 @@
         <div class="card-title">地图视图</div>
         <div class="view-list" id="bm-group"></div>
         <div class="phase-summary" id="phase-summary"></div>
+        <div class="compare-row">
+          <label class="compare-toggle">
+            <input type="checkbox" id="chk-compare" />
+            <span>P1 / P2 分屏对比</span>
+          </label>
+          <input type="range" id="split-slider" class="compare-slider" min="300" max="1300" value="800" disabled aria-label="对比分界线位置" />
+        </div>
+      </div>
+
+      <div class="card search-card">
+        <div class="card-title">快速定位</div>
+        <input id="zone-search" type="search" placeholder="街区 / 设施 / ID" autocomplete="off" aria-label="搜索街区或设施" />
+        <div id="zone-search-results" class="search-results"></div>
+      </div>
+
+      <div class="card landuse-card">
+        <div class="card-title">
+          <span>用地结构</span>
+          <span class="card-sub" id="landuse-phase">P2</span>
+        </div>
+        <div class="landuse-bar" id="landuse-bar"></div>
+        <div class="landuse-legend" id="landuse-legend"></div>
       </div>
 
       <div class="card">
@@ -102,7 +140,7 @@
         </div>
         <div id="fac-controls"></div>
         <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
-          <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.3 五级路网与立交预留圈</span>
+          <input type="checkbox" id="chk-roads" checked /><span>叠加分期路网与立交预留</span>
         </label>
         <label class="zone-row">
           <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
@@ -126,7 +164,7 @@
       </div>
       <div class="hud-compass">
         <b>N ↑ · 西南风 ↙ → ↗</b>
-        <span class="hud-accent" id="phase-hud">P1 + P2 完整展开</span>
+        <span class="hud-accent" id="phase-hud">P5 西原与东溟</span>
       </div>
       <div id="stage">
         <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
@@ -152,6 +190,7 @@
         <div class="field"><label>阶段</label>
           <select id="f-phase"></select>
         </div>
+        <p id="f-access" class="rail-copy" hidden></p>
         <div class="field"><label>玩家实战说明</label><textarea id="f-notes"></textarea></div>
       </div>
 
@@ -171,8 +210,8 @@
     </div>
     <div class="status-right">
       <span>缩放 <b id="zoom-readout">100%</b></span>
-      <span id="save-status">已同步 v3.0</span>
-      <span class="pill">本地只读 API · v3.0</span>
+      <span id="save-status">已同步定稿</span>
+      <span class="pill">本地只读 API</span>
     </div>
   </footer>
 

@@ -82,7 +82,7 @@ cs2-plan/
 ├─ data/                           # 生成的导出快照（页面不读）
 ├─ dist/                           # Vite 构建产物（忽略）
 ├─ assets/                         # 底图、立交照片、原始截图
-├─ renders/                        # 5 张 PNG + sidecar
+├─ renders/                        # 策略、路网与各期分区详图 PNG + sidecar
 ├─ manifest.json                   # contentHash / buildId / 文件哈希 / 计数
 ├─ docs/
 │  ├─ XUANTONG_PLAN.md             # 规划宪章（地图具体内容）
@@ -108,7 +108,7 @@ python tools/validate.py          # content 门禁
 python tools/build.py             # data/*.js + manifest.json
 python tools/build.py --check     # 生成物是否漂移
 python tools/plan.py status --json
-python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar
+python scripts/render_maps.py     # 重绘规划图 PNG + sidecar
 
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 powershell -ExecutionPolicy Bypass -File scripts/build.ps1
@@ -122,7 +122,7 @@ powershell -ExecutionPolicy Bypass -File scripts/render.ps1
 1. 规划/agent 修改 `content/*.json`（agent 走 `plan.py propose → apply`）。
 2. `tools/validate.py` 校验结构、命名、跨文件引用、水体/ECO/双山。
 3. `tools/build.py` 生成 `data/*.js`（导出快照）与 `manifest.json`（contentHash/buildId/文件哈希）。
-4. `scripts/render_maps.py` 重绘 5 张 PNG + sidecar。
+4. `scripts/render_maps.py` 重绘规划图 PNG + sidecar。
 5. `npm run build:web` 只构建前端；前端运行时从 `/api/state` 取最新定稿数据，不需要为数据变更重新打包。
 
 `data/*.js` 仍保留，用于导出/兼容/审计，但页面运行**不依赖**它。
@@ -178,6 +178,15 @@ python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop
 
 后端 [tools/validate.py](tools/validate.py) 同步校验上述字段；[tools/contract_test.cjs](tools/contract_test.cjs) 覆盖未知岸线、断引用、计数不一致三种告警。
 
+## 5.2 前端草稿、提案与分屏
+
+- **草稿状态**：页面底部明确显示 `已同步定稿` / `已恢复本地草稿` / `草稿已暂存` / `草稿写入失败` / `本地草稿基于旧版本`；配额或权限失败不再静默。
+- **旧版本草稿**：不会覆盖当前定稿，但保留在内存中，可通过“导出旧草稿”取回。
+- **导出变更提案**：按数据集/集合生成 `add` / `update` / `remove` 操作，附 `baseContentHash`、`buildId`，可直接交给 `plan.py propose`；旧版本草稿禁用提案导出。
+- **导入校验**：交通/区域导入先检查 `meta`、`phases`、几何、类型和引用，失败时保留原草稿；名称/备注在搜索、tooltip、图例中按文本渲染。
+- **分屏布局**：左右栏可折叠，`Alt+[` / `Alt+]`；`Alt+M` 或“地图独占”隐藏双栏。窗口/resize/折叠后保留地图中心与缩放；窄窗口工具条换行，不再横向滚动。
+- **跨页核对**：区域设施的“接入参考”直接跳到路网页并选中/聚焦道路；岸线与滨水道路可互相定位，复用 `phase` / `sel` / `shore` 参数。
+
 ## 6. 前端/后端边界
 
 前端**可以做**：
@@ -220,18 +229,39 @@ content/maps/<mapId>/lexicon.json
 
 - `cs2_ui_v2:<page>`：缩放、图层、阶段等 UI 偏好；
 - `cs2_draft_v2:<page>`：编辑草稿，带 `baseContentHash`；
-- 内容版本变化后旧草稿自动失效；
-- 正式内容只来自 `content/`，草稿通过“导出 JSON”提交。
+- 内容版本变化后旧草稿不再载入，但保留“导出旧草稿”入口；
+- 正式内容只来自 `content/`；草稿通过“导出变更提案”生成 `plan.py` 可用的 `operations` 后提交。
+
+## 8.1 图纸导出
+
+三个页面工具条的导出按钮：
+
+| 按钮 | 产物 | 说明 |
+| :--- | :--- | :--- |
+| 导出 JSON / data.js | `*.json` / `*.js` | 原始草稿，排障/留档用 |
+| 导出变更提案 | `proposal-<page>-<id>.json` | `add/update/remove` 操作 + 基准哈希，直接交给 `plan.py propose` |
+| 导出全图 | `xuantong-traffic-map.png` / `xuantong-strategy-map.png` / `xuantong-zoning-map.png` | 1600×1600 底图 + 当前叠加层 |
+| 视图 PNG | `xuantong-traffic-view.png` / `xuantong-strategy-view.png` / `xuantong-zoning-view.png` | 当前视口 + 图头、图例、比例尺 |
+| 视图 PDF | 与视图 PNG 同名 `.pdf` | 同一张图纸，A3 打印版 |
+
+- **文件名不带阶段号/版本号**（不再出现 `P5`、`v3.3`）；同一会话重复导出由浏览器自动加 `(1)`。
+- 图纸上只印规划内容（阶段、要素数、比例尺），不打印构建哈希。
+- 实现集中在 `src/shared/export.ts`：栅格化前把 SVG 的计算样式（fill/stroke/font/opacity…）烘焙成内联样式，因此导出不依赖页面 CSS；否则岸线等“只靠 CSS 取消填充”的折线会退回 SVG 默认的黑色填充（此前导出图上的黑色楔形块）。
+- 导出纸张固定为亮色图册版式；顶点手柄、中点手柄、选中标签在克隆后显式移除，不依赖页面 CSS。
+- PDF 使用无损 Flate RGB + PNG Up 预测器（`CompressionStream`），A3 横向/纵向按图纸比例自动选择，10 mm 页边距；不支持时回退 JPEG `DCTDecode`。
 
 ## 9. CI
 
 `.github/workflows/verify.yml`：
 
-1. `python tools/validate.py`
-2. `python tools/build.py --check`
-3. `node tools/check_html_js.cjs`
-4. `npm ci`
-5. `npm run build:web`
+1. `npm ci`
+2. `python tools/validate.py`
+3. `python tools/build.py --check`
+4. `node tools/check_html_js.cjs`
+5. `node tools/contract_test.cjs`
+6. `node tools/ui_logic_test.cjs`
+7. `npm run build:web`
+8. `npm run smoke`（headless Chrome；覆盖草稿刷新恢复、配额失败、旧草稿、无效导入、提案导出、PNG/PDF、跨页链接和 768px 布局）
 
 CI 不渲染 PNG（Windows 字体依赖），渲染在本地 Windows 完成后再提交。
 

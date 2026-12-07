@@ -1,11 +1,27 @@
 const UI_PREFIX = "cs2_ui_v2:";
 const DRAFT_PREFIX = "cs2_draft_v2:";
 
-interface DraftEnvelope<T> {
+export type DraftLoadStatus = "none" | "fresh" | "stale" | "invalid";
+
+export interface DraftEnvelope<T> {
   page: string;
   baseContentHash: string;
   savedAt: string;
   data: T;
+}
+
+export interface DraftLoadResult<T> {
+  status: DraftLoadStatus;
+  data: T | null;
+  savedAt?: string;
+  baseContentHash?: string;
+  error?: string;
+}
+
+export interface DraftSaveResult {
+  ok: boolean;
+  error?: string;
+  savedAt?: string;
 }
 
 export function loadUI<T>(page: string, fallback: T): T {
@@ -26,39 +42,77 @@ export function saveUI(page: string, value: unknown): void {
 }
 
 /**
- * Drafts are explicitly tied to the built contentHash.  A draft made against
- * an older content build is ignored instead of silently shadowing the source.
+ * Drafts are tied to the built contentHash.  A stale draft is returned with
+ * status "stale" instead of being silently dropped, so the UI can still offer
+ * an explicit export before the user decides to discard it.
  */
-export function loadDraft<T>(page: string, contentHash: string): T | null {
+export function loadDraft<T>(page: string, contentHash: string): DraftLoadResult<T> {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(DRAFT_PREFIX + page);
-    if (!raw) return null;
-    const envelope = JSON.parse(raw) as DraftEnvelope<T>;
-    if (envelope.page !== page || envelope.baseContentHash !== contentHash) return null;
-    return envelope.data;
-  } catch {
-    return null;
+    raw = localStorage.getItem(DRAFT_PREFIX + page);
+  } catch (error) {
+    return { status: "invalid", data: null, error: describeStorageError(error) };
   }
+  if (!raw) return { status: "none", data: null };
+
+  let envelope: DraftEnvelope<T>;
+  try {
+    envelope = JSON.parse(raw) as DraftEnvelope<T>;
+  } catch (error) {
+    return { status: "invalid", data: null, error: "草稿 JSON 损坏：" + describeStorageError(error) };
+  }
+  if (!envelope || envelope.page !== page || !("data" in envelope)) {
+    return { status: "invalid", data: null, error: "草稿格式不完整" };
+  }
+  if (envelope.baseContentHash !== contentHash) {
+    return {
+      status: "stale",
+      data: envelope.data,
+      savedAt: envelope.savedAt,
+      baseContentHash: envelope.baseContentHash,
+    };
+  }
+  return {
+    status: "fresh",
+    data: envelope.data,
+    savedAt: envelope.savedAt,
+    baseContentHash: envelope.baseContentHash,
+  };
 }
 
-export function saveDraft<T>(page: string, data: T, contentHash: string): void {
+export function saveDraft<T>(page: string, data: T, contentHash: string): DraftSaveResult {
   try {
+    const savedAt = new Date().toISOString();
     const envelope: DraftEnvelope<T> = {
       page,
       baseContentHash: contentHash,
-      savedAt: new Date().toISOString(),
+      savedAt,
       data,
     };
     localStorage.setItem(DRAFT_PREFIX + page, JSON.stringify(envelope));
-  } catch {
-    /* quota: caller still has the export button */
+    return { ok: true, savedAt };
+  } catch (error) {
+    return { ok: false, error: describeStorageError(error) };
   }
 }
 
-export function clearDraft(page: string): void {
+export function clearDraft(page: string): boolean {
   try {
     localStorage.removeItem(DRAFT_PREFIX + page);
+    return true;
   } catch {
-    /* ignore */
+    return false;
   }
+}
+
+export function describeStorageError(error: unknown): string {
+  const name = error && typeof error === "object" && "name" in error
+    ? String((error as { name?: unknown }).name)
+    : "";
+  if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED") {
+    return "浏览器存储配额已满";
+  }
+  if (name === "SecurityError") return "浏览器禁止本地存储";
+  if (error instanceof Error && error.message) return error.message;
+  return "本地存储写入失败";
 }

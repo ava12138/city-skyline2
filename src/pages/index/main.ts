@@ -1,19 +1,23 @@
-// @ts-nocheck
 import "../../styles/tokens.css";
 import "../../styles/shell.css";
 import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
-import { $, downloadJSON, svgEl } from "../../shared/dom";
+import { $, downloadJSON, escapeHtml, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
 import { clearDraft, loadDraft, loadUI, saveDraft, saveUI } from "../../shared/storage";
 import { initShell, setBuildBadge, setCampaign, showFatal } from "../../shared/shell";
+import { applyDraftLoadStatus, markDraftExported, markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
+import { buildProposal, downloadProposal } from "../../shared/proposal";
+import { initLayout } from "../../shared/layout";
 import { appendSelectionTag } from "../../shared/labels";
 import { renderPhaseButtons } from "../../shared/ui";
 import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
 import { clampPhase, readSharedPhase, writeSharedPhase } from "../../shared/phase";
+import { exportCurrentViewPdf, exportCurrentViewPng, exportFullMapPng, type ViewSheetOptions } from "../../shared/export";
 import type { StrategyData } from "../../shared/types";
 
 initShell();
+initLayout();
 
 const workbench = await loadWorkbenchState().catch((error) => {
   showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
@@ -23,11 +27,18 @@ const STRATEGY = workbench.strategy as StrategyData;
 const CONTENT_HASH: string = workbench.manifest.contentHash;
 const BUILD_ID: string = workbench.manifest.buildId;
 const BASE = STRATEGY;
-const draft = loadDraft<StrategyData>("index", CONTENT_HASH);
+const draftResult = loadDraft<StrategyData>("index", CONTENT_HASH);
 const ui = loadUI<any>("index", { phase: 0, op: 0.85, vis: null });
+const saveStatus = document.getElementById("save-status");
+const staleExportButton = document.getElementById("btn-export-stale") as HTMLButtonElement | null;
+const proposalButton = document.getElementById("btn-export-proposal") as HTMLButtonElement | null;
+applyDraftLoadStatus(saveStatus, draftResult);
+let staleDraft: StrategyData | null = draftResult.status === "stale" ? draftResult.data : null;
+if (staleExportButton) staleExportButton.hidden = !staleDraft;
+if (proposalButton) proposalButton.disabled = !!staleDraft;
 setBuildBadge(BUILD_ID);
 
-let data: StrategyData = draft ?? clone(BASE);
+let data: StrategyData = draftResult.status === "fresh" && draftResult.data ? draftResult.data : clone(BASE);
 const UI = data.meta.ui || {};
 const initialPhase = clampPhase(
   readSharedPhase(typeof ui.phase === "number" ? ui.phase : UI.defaultPhase ?? 0),
@@ -70,14 +81,16 @@ showContractWarnings(validateWorkbenchContracts(workbench));
 $("wind-summary").textContent = data.meta.windSummary;
 if (data.meta.designPrinciples) {
   $("principles-box").innerHTML = data.meta.designPrinciples
-    .map((t: string) => `<div class="tip-item">${t}</div>`)
+    .map((t: string) => `<div class="tip-item">${escapeHtml(t)}</div>`)
     .join("");
 }
 
-function save() {
-  saveDraft("index", data, CONTENT_HASH);
+function save(): boolean {
+  const result = saveDraft("index", data, CONTENT_HASH);
+  if (result.ok) markDraftSaved(saveStatus, result.savedAt);
+  else markDraftSaveFailed(saveStatus, result.error || "本地存储写入失败");
   saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
-  $("save-status").textContent = "草稿已暂存 " + new Date().toLocaleTimeString();
+  return result.ok;
 }
 
 function render() {
@@ -228,7 +241,7 @@ function bindFeat(el, f) {
     tooltip.style.display = "block";
     tooltip.style.left = e.clientX + 12 + "px";
     tooltip.style.top = e.clientY + 12 + "px";
-    tooltip.innerHTML = `<b>${f.name}</b><span class="tip-note">${f.notes}</span>`;
+    tooltip.innerHTML = `<b>${escapeHtml(f.name)}</b><span class="tip-note">${escapeHtml(f.notes || "")}</span>`;
   };
   el.onmouseleave = () => {
     tooltip.style.display = "none";
@@ -246,7 +259,7 @@ function renderTips() {
     box.innerHTML = data.phases
       .map(
         (p) =>
-          `<div class="tip-item"><b>${p.code} ${String(p.name).split("：")[0]}</b><span class="tip-note">${p.pop}</span></div>`
+          `<div class="tip-item"><b>${p.code} ${escapeHtml(String(p.name).split("：")[0])}</b><span class="tip-note">${escapeHtml(p.pop || "")}</span></div>`
       )
       .join("");
     if (hud) hud.textContent = "全周期 · 5 阶段";
@@ -256,10 +269,84 @@ function renderTips() {
     const short = String(p.name).split("：")[0];
     tEl.textContent = `${p.code} ${short}`;
     pEl.textContent = p.pop;
-    box.innerHTML = p.tips.map((t) => `<div class="tip-item">${t}</div>`).join("");
+    box.innerHTML = p.tips.map((t) => `<div class="tip-item">${escapeHtml(t)}</div>`).join("");
     if (hud) hud.textContent = `${p.code} · ${p.pop}`;
     setCampaign(`${p.code} ${short}`, p.pop);
   }
+  renderPhaseKpi();
+}
+
+function renderPhaseKpi() {
+  const box = document.getElementById("phase-kpi");
+  if (!box) return;
+  const phase = state.phase;
+  const roads = workbench.traffic.features.filter((f) => f.category === "road");
+  const blocks = workbench.zoning.blocks;
+  const facilities = workbench.zoning.facilities;
+  const alive = (item: any) => !item.retirePhase || item.retirePhase > phase;
+  const roadTotal = phase === 0 ? roads.length : roads.filter((f) => f.phase <= phase).length;
+  const blockTotal = phase === 0 ? blocks.length : blocks.filter((b) => b.phase <= phase && alive(b)).length;
+  const facTotal = phase === 0 ? facilities.length : facilities.filter((f) => f.phase <= phase).length;
+  const roadNew = phase === 0 ? roads.length : roads.filter((f) => f.phase === phase).length;
+  const blockNew = phase === 0 ? blocks.length : blocks.filter((b) => b.phase === phase && alive(b)).length;
+  const facNew = phase === 0 ? facilities.length : facilities.filter((f) => f.phase === phase).length;
+  const cells = [
+    ["道路", roadTotal, roadNew],
+    ["街区", blockTotal, blockNew],
+    ["设施", facTotal, facNew],
+  ];
+  box.innerHTML =
+    `<div class="kpi-grid">` +
+    cells
+      .map(
+        ([label, total, added]) =>
+          `<div class="kpi-cell"><span>${label}</span><b>${total}</b><small>${phase === 0 ? "全周期" : `本阶段 +${added}`}</small></div>`
+      )
+      .join("") +
+    `</div>` +
+    `<div class="kpi-note">${phase === 0 ? "五阶段累计" : `P${phase} 新增：道路 ${roadNew} · 街区 ${blockNew} · 设施 ${facNew}`}</div>`;
+  renderPhaseTimeline();
+}
+
+function renderPhaseTimeline() {
+  const box = document.getElementById("phase-timeline");
+  if (!box) return;
+  const roads = workbench.traffic.features.filter((f) => f.category === "road");
+  const rows = [1, 2, 3, 4, 5].map((p) => {
+    const added = roads.filter((f) => f.phase === p).length;
+    const retired = roads.filter((f) => f.retirePhase === p).length;
+    const retained = roads.filter((f) => f.phase < p && (!f.retirePhase || f.retirePhase > p)).length;
+    return { p, added, retired, retained, total: added + retired + retained };
+  });
+  const max = Math.max(1, ...rows.map((r) => r.total));
+  box.innerHTML =
+    `<div class="phase-timeline-title">道路阶段流 · 新增 / 保留 / 退役</div>` +
+    rows
+      .map((r) => {
+        const active = state.phase === r.p;
+        const segments = [
+          ["new", r.added],
+          ["keep", r.retained],
+          ["retire", r.retired],
+        ]
+          .filter(([, value]) => Number(value) > 0)
+          .map(([kind, value]) => `<span class="phase-timeline-seg ${kind}" style="width:${(Number(value) / max) * 100}%"></span>`)
+          .join("");
+        return (
+          `<button class="phase-timeline-row${active ? " active" : ""}" data-phase="${r.p}">` +
+          `<b>P${r.p}</b>` +
+          `<span class="phase-timeline-main"><span class="phase-timeline-bar">${segments}</span>` +
+          `<small>+${r.added} · 留 ${r.retained} · 退 ${r.retired}</small></span>` +
+          `</button>`
+        );
+      })
+      .join("");
+  box.querySelectorAll<HTMLButtonElement>(".phase-timeline-row").forEach((button) => {
+    button.onclick = () => {
+      stopPlay();
+      setPhase(parseInt(button.dataset.phase || "1", 10));
+    };
+  });
 }
 
 function renderInsp() {
@@ -288,9 +375,9 @@ const lc = $("layer-controls");
 data.layers.forEach((l) => {
   const lbl = document.createElement("label");
   lbl.className = "layer-row";
-  lbl.innerHTML = `<input type="checkbox" ${state.vis[l.id] ? "checked" : ""}/><span>${l.name}</span>`;
+  lbl.innerHTML = `<input type="checkbox" ${state.vis[l.id] ? "checked" : ""}/><span>${escapeHtml(l.name)}</span>`;
   lbl.querySelector("input").onchange = (e) => {
-    state.vis[l.id] = e.target.checked;
+    state.vis[l.id] = (e.target as HTMLInputElement).checked;
     saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
     render();
   };
@@ -300,7 +387,7 @@ data.layers.forEach((l) => {
 function setPhase(phase: number) {
   state.phase = phase;
   writeSharedPhase(phase);
-  document.querySelectorAll("#phase-group button").forEach((x) => {
+  document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((x) => {
     x.classList.toggle("active", parseInt(x.dataset.phase, 10) === phase);
   });
   document.getElementById("phase-group")?.classList.toggle("all", phase === 0);
@@ -312,11 +399,48 @@ function setPhase(phase: number) {
   svg.classList.add("phase-in");
 }
 
-document.querySelectorAll("#phase-group button").forEach((b) => {
+document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((b) => {
   b.onclick = () => setPhase(parseInt(b.dataset.phase, 10));
 });
-document.getElementById("btn-all-phases").onclick = () => setPhase(0);
-document.querySelectorAll("#tool-group button").forEach((b) => {
+document.getElementById("phase-group").addEventListener("click", () => stopPlay(), true);
+document.getElementById("btn-all-phases").onclick = () => { stopPlay(); setPhase(0); };
+
+let playTimer: number | null = null;
+function stopPlay() {
+  if (playTimer !== null) {
+    window.clearTimeout(playTimer);
+    playTimer = null;
+  }
+  const button = document.getElementById("btn-play-phases");
+  if (button) {
+    button.textContent = "播放五阶段";
+    button.classList.remove("active");
+  }
+}
+function playPhases() {
+  if (playTimer !== null) {
+    stopPlay();
+    return;
+  }
+  const button = document.getElementById("btn-play-phases");
+  if (button) {
+    button.textContent = "停止播放";
+    button.classList.add("active");
+  }
+  let next = 1;
+  const tick = () => {
+    if (next > 5) {
+      stopPlay();
+      return;
+    }
+    setPhase(next);
+    next += 1;
+    playTimer = window.setTimeout(tick, 700);
+  };
+  tick();
+}
+document.getElementById("btn-play-phases")!.onclick = playPhases;
+document.querySelectorAll<HTMLButtonElement>("#tool-group button").forEach((b) => {
   b.onclick = () => {
     state.tool = b.dataset.tool;
     document.querySelectorAll("#tool-group button").forEach((x) => x.classList.toggle("active", x === b));
@@ -345,32 +469,81 @@ viewport.onmousemove = (e) => {
 };
 
 $("btn-export-json").onclick = () => downloadJSON("strategy.json", data);
-$("btn-export-png").onclick = () => {
-  const c = document.createElement("canvas");
-  c.width = 1600;
-  c.height = 1600;
-  const ctx = c.getContext("2d");
-  ctx.drawImage($("img-master"), 0, 0, 1600, 1600);
-  const img = new Image();
-  img.onload = () => {
-    ctx.globalAlpha = state.op;
-    ctx.drawImage(img, 0, 0);
-    const a = document.createElement("a");
-    a.href = c.toDataURL();
-    a.download = `strategy-P${state.phase}.png`;
-    a.click();
+$("btn-export-png").onclick = () =>
+  exportFullMapPng({
+    svg,
+    baseImage: $("img-master"),
+    fileName: "xuantong-strategy-map.png",
+    opacity: state.op,
+    statusEl: $("save-status")
+  });
+
+$("btn-export-view").onclick = () => exportCurrentViewPng(strategySheet());
+$("btn-export-pdf").onclick = () => exportCurrentViewPdf(strategySheet());
+
+
+function strategySheet(): ViewSheetOptions {
+  const visible = data.features.filter((f) => state.phase === 0 || f.phase <= state.phase);
+  const p = state.phase === 0 ? null : data.phases.find((x) => x.id === state.phase);
+  return {
+    title: "宣彤市 · 发展阶段",
+    subtitle: state.phase === 0
+      ? "五阶段全周期 · 当前视口"
+      : `${p?.code || "P" + state.phase} ${p?.label || p?.name || ""} · 当前视口`,
+    svg,
+    camera,
+    baseImage: $("img-master"),
+    legend: [
+      { label: "行政区", color: "#c084fc" },
+      { label: "生态红线", color: "#10b981" },
+      { label: "门户", color: "#f97316" },
+      { label: "风向", color: "#fbbf24" }
+    ],
+    footerRight: `${visible.length} 个策略要素`,
+    baseName: "xuantong-strategy-view",
+    opacity: state.op,
+    statusEl: $("save-status")
   };
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-};
+}
+if (staleExportButton) {
+  staleExportButton.onclick = () => {
+    if (!staleDraft) return;
+    downloadJSON(`index-stale-draft-${(draftResult.baseContentHash || "old").slice(0, 8)}.json`, staleDraft);
+  };
+}
+if (proposalButton) {
+  proposalButton.onclick = () => {
+    if (staleDraft) {
+      alert("当前页面使用的是旧版本定稿，不能直接生成提案；请先导出旧草稿或刷新页面。");
+      return;
+    }
+    const result = buildProposal("index", BASE as unknown as Record<string, unknown>, data as unknown as Record<string, unknown>, CONTENT_HASH, BUILD_ID);
+    if (result.errors.length) {
+      alert("提案生成失败：\n" + result.errors.join("\n"));
+      return;
+    }
+    if (!result.proposal) {
+      alert("当前草稿相对定稿没有变更。");
+      return;
+    }
+    downloadProposal("index", result.proposal);
+    markDraftExported(saveStatus, "变更提案已导出");
+  };
+}
 $("btn-reset").onclick = () => {
-  clearDraft("index");
+  if (!confirm("清除本地草稿并恢复定稿？")) return;
+  if (clearDraft("index")) markDraftReset(saveStatus);
   data = clone(BASE);
+  staleDraft = null;
+  if (staleExportButton) staleExportButton.hidden = true;
+  if (proposalButton) proposalButton.disabled = false;
   state.selectedId = null;
   render();
 };
 
-window.onresize = () => camera.fit();
-document.querySelectorAll("#phase-group button").forEach((b) => {
+window.addEventListener("workbench:layout", () => requestAnimationFrame(() => camera.resize()));
+window.onresize = () => camera.resize();
+document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((b) => {
   b.classList.toggle("active", parseInt(b.dataset.phase, 10) === state.phase);
 });
 document.getElementById("phase-group")?.classList.toggle("all", state.phase === 0);

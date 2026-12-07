@@ -94,6 +94,8 @@ agent 不直接改 `content/*.json`。先写一个 proposal：
 
 ```powershell
 python tools/plan.py propose --file proposal.json
+
+前端页面也可以从当前草稿直接“导出变更提案”（`proposal-*.json`）；它已经是 `operations` 格式，可直接作为 `--file` 输入，不需要手写。旧版本草稿只允许导出原始草稿，不允许直接生成提案。
 python tools/plan.py apply --proposal 20261207-01
 ```
 

@@ -55,7 +55,7 @@ src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API 
 - **只改**：`content/strategy.json`、`traffic.json`、`zoning.json`、`lexicon.json`、`map.json`。
 - **生成物（不要手改）**：`data/*.js`、`manifest.json`、`renders/*`、`dist/*`。
 - **地图**：`content/map.json` 记录来源、裁剪/旋转、master/full4k 哈希与 `mapId`；导入新图后旧坐标必须重规划。
-- **草稿**：浏览器只存 `cs2_ui_v2:*` 与 `cs2_draft_v2:*`；草稿带 `baseContentHash`，内容变化后旧草稿自动失效。不要把整份数据塞进 `localStorage`。
+- **草稿**：浏览器只存 `cs2_ui_v2:*` 与 `cs2_draft_v2:*`；草稿带 `baseContentHash`，内容变化后旧草稿不载入但保留导出入口。不要把整份数据塞进 `localStorage`。
 
 ## 5. Agent 工作流
 
@@ -112,7 +112,7 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 
 1. `python tools/validate.py`：结构、命名、跨文件引用、水体/ECO/双山 0 error。
 2. `python tools/build.py` + `python tools/build.py --check`：`data/*.js`、`manifest.json` 无漂移。
-3. `node tools/check_html_js.cjs` + `node tools/contract_test.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、UI 契约、TS、Vite 零报错。
+3. `node tools/check_html_js.cjs` + `node tools/contract_test.cjs` + `node tools/ui_logic_test.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、UI 契约、草稿/提案/导入、TS、Vite 零报错。
 4. 有 Edge/Chrome 时 `npm run smoke`：三页渲染、地图/立交图加载、阶段切换、缩放交互通过。
 5. 改了坐标/名称/图例：`python scripts/render_maps.py` 重绘并用 `read_file` 查看 PNG。
 6. 规划命名 100% 符合 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md) 第 3 章；零旧称残留。

@@ -40,5 +40,13 @@ jobs:
       - name: UI contract unit test
         run: node tools/contract_test.cjs
 
+      - name: Draft / proposal / import unit test
+        run: node tools/ui_logic_test.cjs
+
       - name: Type-check and build web workbench
         run: npm run build:web
+
+      - name: Smoke test (headless Chrome)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run smoke

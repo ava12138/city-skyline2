@@ -16,6 +16,8 @@ export class Camera {
   readonly size: number;
   readonly minZoom: number;
   readonly maxZoom: number;
+  private lastWidth = 0;
+  private lastHeight = 0;
 
   constructor(
     private readonly viewport: HTMLElement,
@@ -25,11 +27,31 @@ export class Camera {
     this.size = options.size ?? 1600;
     this.minZoom = options.minZoom ?? 0.25;
     this.maxZoom = options.maxZoom ?? 4.2;
+    this.lastWidth = this.viewport.clientWidth;
+    this.lastHeight = this.viewport.clientHeight;
   }
 
   apply(): void {
     this.stage.style.transform = `translate(${this.panX}px,${this.panY}px) scale(${this.zoom})`;
+    this.lastWidth = this.viewport.clientWidth;
+    this.lastHeight = this.viewport.clientHeight;
     this.options.onChange?.();
+  }
+
+  /** Keep the map center and zoom when a rail collapses or the window resizes. */
+  resize(): void {
+    const width = this.viewport.clientWidth;
+    const height = this.viewport.clientHeight;
+    if (!this.lastWidth || !this.lastHeight || (width === this.lastWidth && height === this.lastHeight)) {
+      return;
+    }
+    const centerX = (this.lastWidth / 2 - this.panX) / this.zoom;
+    const centerY = (this.lastHeight / 2 - this.panY) / this.zoom;
+    this.panX = width / 2 - centerX * this.zoom;
+    this.panY = height / 2 - centerY * this.zoom;
+    this.lastWidth = width;
+    this.lastHeight = height;
+    this.apply();
   }
 
   fit(padding = 24): void {

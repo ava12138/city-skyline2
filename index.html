@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -65,9 +65,26 @@
       <button data-tool="edit">拖拽调整范围</button>
     </div>
     <button id="btn-fit">适配全图</button>
+    <button id="btn-play-phases" type="button" aria-pressed="false">播放五阶段</button>
+    <div class="btn-group layout-tools" aria-label="布局">
+      <button id="btn-toggle-left" type="button" aria-pressed="true" title="折叠/展开左栏 (Alt+[)">左栏</button>
+      <button id="btn-toggle-right" type="button" aria-pressed="true" title="折叠/展开右栏 (Alt+])">右栏</button>
+      <button id="btn-map-only" type="button" aria-pressed="false" title="地图独占 (Alt+M)">地图独占</button>
+    </div>
     <span class="cmd-spacer"></span>
-    <button id="btn-export-json" class="export-btn">导出 strategy.json</button>
-    <button id="btn-export-png">导出图片</button>
+    <details class="export-menu">
+        <summary>导出</summary>
+        <div class="export-menu-body">
+          <button id="btn-export-json" class="export-btn">导出 strategy.json</button>
+          <button id="btn-export-png">导出全图</button>
+          <div class="btn-group" aria-label="导出当前视图">
+          <button id="btn-export-view" title="导出当前视图为 PNG 图纸">视图 PNG</button>
+          <button id="btn-export-pdf" title="导出当前视图为 A3 PDF 图纸">视图 PDF</button>
+          </div>
+          <button id="btn-export-stale" hidden>导出旧草稿</button>
+          <button id="btn-export-proposal" class="primary">导出变更提案</button>
+        </div>
+      </details>
     <button id="btn-reset" class="danger">重置</button>
   </section>
 
@@ -95,6 +112,12 @@
           本页只看 <b>先买哪块地、怎么避开工业黑烟、靠什么赚钱不破产</b>。
           具体修路请去 <span class="hl">02 路网交通</span>；涂房子格子和摆学校医院请去 <span class="hl">03 区域设施</span>。
         </p>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="card-title">阶段指标</div>
+        <div id="phase-kpi"></div>
+        <div id="phase-timeline" class="phase-timeline"></div>
       </div>
 
       <div class="rail-foot">

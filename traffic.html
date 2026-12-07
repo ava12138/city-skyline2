@@ -74,12 +74,28 @@
       <button id="btn-shore">堤岸 / 自然岸线</button>
     </div>
     <button id="btn-ic-gallery" class="gallery-btn">6 大立交实景图谱</button>
+    <div class="btn-group layout-tools" aria-label="布局">
+      <button id="btn-toggle-left" type="button" aria-pressed="true" title="折叠/展开左栏 (Alt+[)">左栏</button>
+      <button id="btn-toggle-right" type="button" aria-pressed="true" title="折叠/展开右栏 (Alt+])">右栏</button>
+      <button id="btn-map-only" type="button" aria-pressed="false" title="地图独占 (Alt+M)">地图独占</button>
+    </div>
     <span class="cmd-spacer"></span>
     <button id="btn-import">导入</button>
     <input type="file" id="file-input" accept=".json" style="display:none;" />
-    <button id="btn-export-json" class="export-btn">导出 JSON</button>
-    <button id="btn-export-js">导出 data.js</button>
-    <button id="btn-export-png">导出 PNG</button>
+    <details class="export-menu">
+        <summary>导出</summary>
+        <div class="export-menu-body">
+          <button id="btn-export-json" class="export-btn">导出 JSON</button>
+          <button id="btn-export-js">导出 data.js</button>
+          <button id="btn-export-png">导出全图</button>
+          <div class="btn-group" aria-label="导出当前视图">
+          <button id="btn-export-view" title="导出当前视图为 PNG 图纸">视图 PNG</button>
+          <button id="btn-export-pdf" title="导出当前视图为 A3 PDF 图纸">视图 PDF</button>
+          </div>
+          <button id="btn-export-stale" hidden>导出旧草稿</button>
+          <button id="btn-export-proposal" class="primary">导出变更提案</button>
+        </div>
+      </details>
     <button id="btn-reset" class="danger">重置</button>
   </section>
 
@@ -96,6 +112,24 @@
         <div class="view-list" id="bm-group"></div>
       </div>
 
+      <div class="card">
+        <details class="layer-details">
+          <summary>路线分类 · 五级路网 / 立交</summary>
+          <div id="cat-controls"></div>
+          <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
+            <input type="checkbox" id="chk-strategy-ref" checked /><span>叠加 9 大行政区与 6 大门户</span>
+          </label>
+          <label class="sub-row">
+            <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
+          </label>
+          <div class="slider-row">
+            <span>线网透明</span>
+            <input type="range" id="op-slider" min="25" max="100" value="95" />
+            <span id="op-val">95%</span>
+          </div>
+        </details>
+      </div>
+
       <div class="card reading-card">
         <div class="card-title">路网读法</div>
         <div class="segmented" id="read-mode-group" role="group" aria-label="路网读法">
@@ -104,22 +138,17 @@
         </div>
         <p class="rail-note" id="read-mode-note">骨架：突出高速、快速、主干、立交与轨道，支路压成城市底纹。</p>
         <div class="phase-summary" id="phase-summary"></div>
+        <div class="route-legend" id="route-legend"></div>
+        <details class="ic-legend-details">
+          <summary>立交型式</summary>
+          <div class="ic-type-legend" id="ic-type-legend"></div>
+        </details>
       </div>
 
-      <div class="card">
-        <div class="card-title">路线分类</div>
-        <div id="cat-controls"></div>
-        <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--line-2);padding-top:7px;">
-          <input type="checkbox" id="chk-strategy-ref" checked /><span>叠加 9 大行政区与 6 大门户</span>
-        </label>
-        <label class="sub-row">
-          <input type="checkbox" id="chk-labels" checked /><span>显示干线与立交节点标签</span>
-        </label>
-        <div class="slider-row">
-          <span>线网透明</span>
-          <input type="range" id="op-slider" min="25" max="100" value="95" />
-          <span id="op-val">95%</span>
-        </div>
+      <div class="card search-card">
+        <div class="card-title">快速定位</div>
+        <input id="feature-search" type="search" placeholder="路名 / ID / 立交 / 岸线" autocomplete="off" aria-label="搜索交通要素" />
+        <div id="search-results" class="search-results"></div>
       </div>
     </aside>
 
@@ -152,6 +181,7 @@
     <div class="card" id="insp-form" style="display:none;">
         <div class="card-title">
           <span id="insp-title">交通要素详情</span>
+          <button id="btn-corridor" style="display:none;">整条走廊</button>
           <button id="btn-del" class="danger">删除</button>
         </div>
 
@@ -167,6 +197,7 @@
         </div>
 
         <div id="shore-info-card" class="shore-badge-box" style="display:none;"></div>
+        <button id="btn-goto-shore" class="link-button" type="button" hidden>查看关联岸线</button>
 
         <div class="field"><label>名称</label><input id="f-name" /></div>
         <div class="field"><label>分级类别</label><select id="f-sub"></select></div>
@@ -200,6 +231,7 @@
           <div><span>道路退线</span><b id="sf-setback">--</b></div>
         </div>
         <div class="field"><label>关联滨水道路</label><input id="sf-road" readonly /></div>
+        <button id="btn-goto-road" class="link-button" type="button" hidden>定位滨水道路</button>
         <div class="field"><label>《天际线 2》实操</label><textarea id="sf-cs2" readonly></textarea></div>
         <div class="field"><label>说明</label><textarea id="sf-notes" readonly></textarea></div>
       </div>

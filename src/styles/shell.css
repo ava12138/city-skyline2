@@ -487,8 +487,10 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 
 /* ── workspace ──────────────────────────────────────────── */
 .workspace {
+  --rail-left-w: 276px;
+  --rail-right-w: 332px;
   display: grid;
-  grid-template-columns: 276px minmax(0, 1fr) 332px;
+  grid-template-columns: var(--rail-left-w) minmax(0, 1fr) var(--rail-right-w);
   min-height: 0;
   min-width: 0;
   background: var(--bg);
@@ -522,8 +524,9 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 }
 .rail-scroll::-webkit-scrollbar-track { background: var(--panel-2); }
 
-.rail-left { border-right: 1px solid var(--line); }
-.rail-right { border-left: 1px solid var(--line); }
+.workspace > .rail-left { grid-column: 1; grid-row: 1; border-right: 1px solid var(--line); }
+.workspace > .viewport { grid-column: 2; grid-row: 1; }
+.workspace > .rail-right { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); }
 
 .rail-hint {
   flex-shrink: 0;
@@ -1172,6 +1175,13 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
   cursor: copy;
 }
 
+/* Export sheet: editing affordances never print, and entrance animations are
+   frozen at their final frame so a mid-animation export never bakes opacity 0. */
+svg.is-exporting,
+svg.is-exporting * { animation: none !important; transition: none !important; }
+svg.is-exporting .vertex-handle,
+svg.is-exporting .mid-handle { display: none; }
+
 /* ── traffic-specific components ────────────────────────── */
 .ic-preview-box {
   padding: 9px;
@@ -1400,7 +1410,7 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 
 /* ── narrow desktop adaptation ─────────────────────────── */
 @media (max-width: 1360px) {
-  .workspace { grid-template-columns: 252px minmax(0, 1fr) 306px; }
+  .workspace { --rail-left-w: 252px; --rail-right-w: 306px; }
   .campaign { grid-template-columns: 172px minmax(0, 1fr) 172px; gap: 18px; }
   .rail-scroll { padding: 16px 16px 18px; }
   .rail-hint { padding: 7px 16px; }
@@ -1410,7 +1420,7 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 }
 
 @media (max-width: 1180px) {
-  .workspace { grid-template-columns: 228px minmax(0, 1fr) 276px; }
+  .workspace { --rail-left-w: 228px; --rail-right-w: 276px; }
   .campaign { grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; padding: 0 18px; }
   .campaign-title b { font-size: 16px; }
   .campaign-title small { display: none; }
@@ -1437,7 +1447,7 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 }
 
 @media (max-width: 1024px) {
-  .workspace { grid-template-columns: 200px minmax(0, 1fr) 240px; }
+  .workspace { --rail-left-w: 200px; --rail-right-w: 240px; }
   .campaign { grid-template-columns: 128px minmax(0, 1fr) 128px; gap: 12px; padding: 0 16px; }
   .campaign-title b { font-size: 15px; letter-spacing: .1em; }
   .campaign-title .eyebrow { display: none; }
@@ -1534,4 +1544,137 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
   #svg-main.phase-in { animation: none; }
+}
+/* Shared quick-search UI (traffic + zoning) */
+.search-card .card-title { margin-bottom: 7px; }
+.search-card input[type="search"] {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+.search-card input[type="search"]::placeholder { color: var(--ink-2); opacity: 1; }
+.search-card input[type="search"]:focus { border-color: var(--accent); }
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  margin-top: 5px;
+  overflow-y: auto;
+}
+.search-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.search-result:hover, .search-result:focus-visible {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.search-result b { color: var(--ink); font-size: 11px; font-weight: 600; }
+.search-result small { color: var(--muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.35; }
+.search-empty { padding: 5px 2px; color: var(--muted); font-size: 11px; }
+/* Narrow desktop: keep the command bar's primary actions visible. */
+@media (max-width: 1180px) {
+  #btn-export-js,
+  #btn-export-png {
+    display: none;
+  }
+}
+
+
+/* ── collapsible rails / map-only / export menu ───────────── */
+.app.rail-left-collapsed .workspace { --rail-left-w: 0px; }
+.app.rail-right-collapsed .workspace { --rail-right-w: 0px; }
+.app.rail-left-collapsed .rail-left { display: none; }
+.app.rail-right-collapsed .rail-right { display: none; }
+.app.map-only .workspace { --rail-left-w: 0px; --rail-right-w: 0px; }
+.app.map-only .rail { display: none; }
+.app.map-only .commandbar { justify-content: flex-start; }
+.layout-tools button { min-width: 0; }
+.layout-tools button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--on-accent-soft); }
+
+.export-menu { position: relative; flex: 0 0 auto; }
+.export-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.export-menu > summary::-webkit-details-marker { display: none; }
+.export-menu > summary::after { content: " ▾"; color: var(--muted); }
+.export-menu[open] > summary { border-color: var(--accent); color: var(--on-accent-soft); }
+.export-menu-body {
+  display: none;
+  position: fixed;
+  z-index: 1200;
+  min-width: 188px;
+  padding: 7px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-panel);
+  border-radius: var(--radius-md);
+  flex-direction: column;
+  gap: 4px;
+}
+.export-menu[open] .export-menu-body { display: flex; }
+.export-menu-body button { width: 100%; text-align: left; }
+.export-menu-body .btn-group { display: flex; flex-direction: column; gap: 4px; }
+
+/* draft / import status */
+#save-status.save-error { color: var(--danger); font-weight: 600; }
+#save-status.save-warn { color: var(--ochre); }
+
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--on-accent-soft);
+  border-radius: var(--radius-sm);
+  font: 11px/1.4 var(--font-sans);
+  cursor: pointer;
+  text-align: left;
+}
+.link-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.cross-link { color: var(--on-accent-soft); text-decoration: underline; text-underline-offset: 2px; }
+.cross-link:hover { color: var(--accent); }
+
+
+/* Split-screen / narrow desktop: let the toolbar wrap instead of scrolling. */
+@media (max-width: 900px) {
+  .app { grid-template-rows: 54px 80px auto minmax(0, 1fr) 28px; }
+  .commandbar {
+    height: auto;
+    min-height: 42px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    overflow: visible;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .commandbar .cmd-spacer { display: none; }
 }

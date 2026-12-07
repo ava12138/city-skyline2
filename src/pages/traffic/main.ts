@@ -3,17 +3,23 @@ import "../../styles/tokens.css";
 import "../../styles/shell.css";
 import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
-import { downloadJSON, downloadText, svgEl } from "../../shared/dom";
+import { downloadJSON, downloadText, escapeHtml, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
 import { clearDraft, loadDraft, saveDraft } from "../../shared/storage";
+import { applyDraftLoadStatus, markDraftExported, markDraftReset, markDraftSaved, markDraftSaveFailed, markImportApplied, markImportFailed } from "../../shared/draftUi";
+import { buildProposal, downloadProposal } from "../../shared/proposal";
+import { validateTrafficImport } from "../../shared/importValidate";
+import { initLayout } from "../../shared/layout";
 import { initShell, setBuildBadge, setCampaign, showFatal, shortPhaseName } from "../../shared/shell";
 import { appendPriorityLabels, appendSelectionTag, type LabelCandidate } from "../../shared/labels";
 import { populatePhaseSelect, renderGuide, renderPhaseButtons, renderViewButtons, findView } from "../../shared/ui";
 import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
 import { readSharedPhase, writeSharedPhase } from "../../shared/phase";
+import { exportCurrentViewPdf, exportCurrentViewPng, exportFullMapPng, type ViewSheetOptions } from "../../shared/export";
 import type { TrafficData } from "../../shared/types";
 
 initShell();
+initLayout();
 
 const workbench = await loadWorkbenchState().catch((error) => {
   showFatal(`无法连接规划后端：${String(error?.message || error)}\n请先在项目根目录运行 start.bat`);
@@ -21,10 +27,18 @@ const workbench = await loadWorkbenchState().catch((error) => {
 });
 const CONTENT_HASH: string = workbench.manifest.contentHash;
 const BUILD_ID: string = workbench.manifest.buildId;
-const draftData = loadDraft<TrafficData>("traffic", CONTENT_HASH);
-let data: TrafficData = draftData ?? clone(workbench.traffic);
+const draftResult = loadDraft<TrafficData>("traffic", CONTENT_HASH);
+let data: TrafficData = draftResult.status === "fresh" && draftResult.data ? draftResult.data : clone(workbench.traffic);
+let staleDraft: TrafficData | null = draftResult.status === "stale" ? draftResult.data : null;
+const BASE = workbench.traffic;
 const strat = workbench.strategy;
 const icCatalog = data.interchangeCatalog || {};
+const saveStatus = document.getElementById("save-status");
+const staleExportButton = document.getElementById("btn-export-stale");
+const proposalButton = document.getElementById("btn-export-proposal");
+applyDraftLoadStatus(saveStatus, draftResult);
+if (staleExportButton) staleExportButton.hidden = !staleDraft;
+if (proposalButton) proposalButton.disabled = !!staleDraft;
 setBuildBadge(BUILD_ID);
 
   const UI = data.meta.ui || {};
@@ -35,27 +49,56 @@ setBuildBadge(BUILD_ID);
   const initialPhase = sharedPhase >= 1 && sharedPhase <= 5 ? sharedPhase : defaultPhase;
   const state = {
     phase: initialPhase, phaseOnly:false, highlightReserve:false, highlightShore:false, highlightIcType:null,
-    readMode:"skeleton",
+    readMode:"skeleton", corridorCode:null,
     showStratRef:true, showLabels:true,
     tool:"select", selectedId:null, selectedShoreId:null, op:0.95, visSub:{},
     drawing:null, undoStack:[]
   };
   data.subTypes.forEach(s => state.visSub[s.id] = s.defaultVisible !== false);
   const subMap = Object.fromEntries(data.subTypes.map(s => [s.id, s]));
+  const initialQuery = new URLSearchParams(location.search);
+  const initialSel = initialQuery.get("sel");
+  const initialShore = initialQuery.get("shore");
+  if (initialSel && data.features.some(f => f.id === initialSel)) state.selectedId = initialSel;
+  if (initialShore && (data.shorelines || []).some(s => s.id === initialShore)) state.selectedShoreId = initialShore;
+  const initialFeature = initialSel ? data.features.find(f => f.id === initialSel) : null;
+  const initialShoreline = initialShore ? (data.shorelines || []).find(s => s.id === initialShore) : null;
+  if (initialFeature) state.phase = Math.max(state.phase, initialFeature.phase);
+  if (initialShoreline) state.phase = Math.max(state.phase, initialShoreline.phase);
 
   const viewport = document.getElementById("viewport"), stage = document.getElementById("stage"), svg = document.getElementById("svg-main"), tooltip = document.getElementById("tooltip");
   const camera = new Camera(viewport, stage, { size:1600, minZoom:0.25, maxZoom:4.2, onChange: () => { document.getElementById("zoom-readout").textContent = Math.round(camera.zoom*100)+"%"; } });
   function focusBox(x0,y0,x1,y1){ camera.focusBox(x0,y0,x1,y1); }
   function focusView(id) { const v = findView(VIEWS, id) || DEFAULT_VIEW; focusBox(...v.bbox); }
-  document.getElementById("tips-box").innerHTML = data.meta.noRebuildTips.map(t=>`<div class="tip-item">${t}</div>`).join("");
+  function focusCoords(coords) {
+    if (!coords || !coords.length) return;
+    const xs = coords.map(p => p[0]), ys = coords.map(p => p[1]);
+    const pad = 80;
+    focusBox(Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad);
+  }
+  document.getElementById("tips-box").innerHTML = data.meta.noRebuildTips.map(t=>`<div class="tip-item">${escapeHtml(t)}</div>`).join("");
   renderGuide(document.getElementById("guide-title"), document.getElementById("guide-body"), UI.copy, "交通工作台使用指南");
   renderPhaseButtons(document.getElementById("phase-group"), data.phases, state.phase, setPhase);
-  renderViewButtons(document.getElementById("bm-group"), VIEWS, DEFAULT_VIEW.id, v => focusBox(...v.bbox));
+  renderViewButtons(document.getElementById("bm-group"), VIEWS, DEFAULT_VIEW.id, v => { focusBox(...v.bbox); render(); });
   populatePhaseSelect(document.getElementById("f-phase"), data.phases, false);
   showContractWarnings(validateWorkbenchContracts(workbench));
 
   function pushUndo() { state.undoStack.push(JSON.stringify(data)); if (state.undoStack.length > 25) state.undoStack.shift(); }
-  function save() { try { saveDraft("traffic", data, CONTENT_HASH); document.getElementById("save-status").textContent="草稿已暂存 " + new Date().toLocaleTimeString(); } catch(e){} }
+  function save(): boolean {
+    const result = saveDraft("traffic", data, CONTENT_HASH);
+    if (result.ok) markDraftSaved(saveStatus, result.savedAt);
+    else markDraftSaveFailed(saveStatus, result.error || "本地存储写入失败");
+    return result.ok;
+  }
+
+  function syncSelectionUrl() {
+    try {
+      const url = new URL(location.href);
+      if (state.selectedId) url.searchParams.set("sel", state.selectedId); else url.searchParams.delete("sel");
+      if (state.selectedShoreId) url.searchParams.set("shore", state.selectedShoreId); else url.searchParams.delete("shore");
+      history.replaceState(null, "", url.toString());
+    } catch { /* ignore */ }
+  }
   function isReservedFeature(f) {
     return f.subType === "road_arterial" || f.subType === "road_interchange" || f.subType === "transit_metro" || f.subType === "transit_tram" || f.subType === "transit_bus" || f.id.startsWith("TN_") || f.style === "tunnel";
   }
@@ -75,6 +118,56 @@ setBuildBadge(BUILD_ID);
     return name.length > max ? name.slice(0, max) + "…" : name;
   }
 
+  function routeCode(f) {
+    const text = String(f.name || "");
+    const route = text.match(/\b(S\d+|G\d+|T\d+|F\d+)\b/);
+    if (route) return route[0];
+    const metro = text.match(/(\d+)\s*号线/);
+    return metro ? `${metro[1]}号线` : "";
+  }
+
+  function drawRouteShields(feats) {
+    const bounds = camera.visibleBounds(0);
+    const groups = new Map();
+    feats.forEach(f => {
+      if (f.type !== "polyline") return;
+      if (!["road_highway", "road_express"].includes(f.subType)) return;
+      const code = routeCode(f);
+      if (!code) return;
+      const list = groups.get(code) || [];
+      list.push(f);
+      groups.set(code, list);
+    });
+    groups.forEach((list, code) => {
+      const visible = list
+        .map(f => ({ f, pts: f.coords.filter(p => p[0] >= bounds.x0 && p[0] <= bounds.x1 && p[1] >= bounds.y0 && p[1] <= bounds.y1) }))
+        .filter(item => item.pts.length)
+        .sort((a, b) => b.pts.length - a.pts.length);
+      if (!visible.length) return;
+      const f = visible[0].f;
+      const pts = visible[0].pts;
+      const anchor = pts[Math.floor(pts.length / 2)];
+      const width = Math.max(28, code.length * 8 + 10);
+      const height = 17;
+      const x = Math.max(bounds.x0 + 4, Math.min(bounds.x1 - width - 4, anchor[0] - width / 2));
+      const y = Math.max(bounds.y0 + 4, Math.min(bounds.y1 - height - 4, anchor[1] - 46));
+      const color = f.subType === "road_highway" ? "#f97316" : "#fb7185";
+      const g = svgEl("g", { class: "route-shield", "pointer-events": "none" });
+      g.appendChild(svgEl("rect", {
+        x, y, width, height, rx: 3,
+        fill: color, stroke: "#ffffff", "stroke-width": 1.6, opacity: 0.96,
+        class: "route-shield-bg"
+      }));
+      const text = svgEl("text", {
+        x: x + width / 2, y: y + height / 2 + 0.5,
+        class: "route-shield-text"
+      });
+      text.textContent = code;
+      g.appendChild(text);
+      svg.appendChild(g);
+    });
+  }
+
   const IC_GLYPH_COLORS = {
     turbine: "#f97316",
     trumpet: "#fbbf24",
@@ -83,6 +176,43 @@ setBuildBadge(BUILD_ID);
     directional_y: "#34d399",
     roundabout_asym: "#f472b6"
   };
+  const IC_TYPE_LABELS = {
+    turbine: "涡轮",
+    trumpet: "喇叭",
+    ddi: "DDI",
+    spui: "SPUI",
+    directional_y: "定向 Y",
+    roundabout_asym: "环岛"
+  };
+
+  function renderInterchangeLegend() {
+    const box = document.getElementById("ic-type-legend");
+    if (!box) return;
+    const counts = {};
+    data.features
+      .filter(f => f.subType === "road_interchange" && f.phase <= state.phase)
+      .forEach(f => { counts[f.icType] = (counts[f.icType] || 0) + 1; });
+    box.innerHTML = `<div class="ic-legend-title">立交型式 · ${Object.values(counts).reduce((a, b) => a + b, 0)} 处</div>` +
+      Object.entries(IC_GLYPH_COLORS).map(([type, color]) =>
+        `<div class="ic-legend-row"><span class="ic-legend-dot" style="--c:${color}"></span><b>${IC_TYPE_LABELS[type]}</b><span>${counts[type] || 0}</span></div>`
+      ).join("");
+  }
+
+  function renderRouteLegend() {
+    const box = document.getElementById("route-legend");
+    if (!box) return;
+    const routes = ["S1", "S2", "S3", "S4", "S5"];
+    const counts = {};
+    data.features
+      .filter(f => f.type === "polyline" && f.phase <= state.phase)
+      .forEach(f => {
+        const code = routeCode(f);
+        if (code) counts[code] = (counts[code] || 0) + 1;
+      });
+    box.innerHTML = `<span class="route-legend-title">路线牌</span>` +
+      routes.map(code => `<span class="route-legend-item" title="${code} · ${counts[code] || 0} 段可见"><i>${code}</i><small>${counts[code] || 0}</small></span>`).join("");
+  }
+
 
   function drawInterchangeGlyph(g, f, px, py, sz, sel) {
     const type = f.icType || "ddi";
@@ -207,18 +337,20 @@ setBuildBadge(BUILD_ID);
     body.innerHTML = ids.map(id => {
       const m = classes[id] || shoreMeta({ shoreClass: id, elevationM: "—" });
       const count = counts[id] ? ` · ${counts[id]} 段` : "";
-      return `<div class="shore-legend-row"><span class="shore-legend-key" style="--c:${m.color}"></span><b>${m.name}</b><span>${m.elevationM} m${count}</span></div>`;
+      return `<div class="shore-legend-row"><span class="shore-legend-key" style="--c:${escapeHtml(m.color)}"></span><b>${escapeHtml(m.name)}</b><span>${escapeHtml(String(m.elevationM))} m${count}</span></div>`;
     }).join("") +
       `<div class="shore-chips">${visible.map(s => {
         const m = shoreMeta(s);
-        return `<button class="shore-chip${state.selectedShoreId === s.id ? " active" : ""}" data-select-shore="${s.id}" title="${s.name}">${s.zone} · ${m.short || s.shoreClass}</button>`;
+        return `<button class="shore-chip${state.selectedShoreId === s.id ? " active" : ""}" data-select-shore="${escapeHtml(s.id)}" title="${escapeHtml(s.name)}">${escapeHtml(s.zone)} · ${escapeHtml(m.short || s.shoreClass)}</button>`;
       }).join("")}</div>` +
-      `<div class="shore-legend-note">朝水侧短齿为挡土墙 / 码头泊位 · 点击岸线或滨水道路联动</div>`;
+      `<div class="shore-legend-note">${escapeHtml(UI.copy?.shoreLegendNote || "朝水侧短齿为挡土墙 / 码头泊位 · 点击岸线或滨水道路联动")}</div>`;
     body.querySelectorAll("[data-select-shore]").forEach(btn => {
       btn.onclick = () => {
         state.selectedShoreId = btn.dataset.selectShore;
         state.selectedId = null;
+        state.corridorCode = null;
         tooltip.style.display = "none";
+        syncSelectionUrl();
         render();
       };
     });
@@ -284,14 +416,16 @@ setBuildBadge(BUILD_ID);
         } else {
           state.selectedShoreId = s.id;
           state.selectedId = null;
+          state.corridorCode = null;
         }
+        syncSelectionUrl();
         render();
       };
       const hoverShore = e => {
         tooltip.style.display = "block";
         tooltip.style.left = e.clientX + 12 + "px";
         tooltip.style.top = e.clientY + 12 + "px";
-        tooltip.innerHTML = `<b>${s.name}</b><span class="tip-accent">${meta.name} · P${s.phase}</span><span class="tip-note">${s.lengthM} m · 护壁 ${s.elevationM} · 退线 ${s.setbackM} m</span>`;
+        tooltip.innerHTML = `<b>${escapeHtml(s.name)}</b><span class="tip-accent">${escapeHtml(meta.name)} · P${s.phase}</span><span class="tip-note">${escapeHtml(String(s.lengthM))} m · 护壁 ${escapeHtml(String(s.elevationM))} · 退线 ${escapeHtml(String(s.setbackM))} m</span>`;
         setFeatureHover(s.linkedRoadId, true);
       };
       const leaveShore = () => {
@@ -433,8 +567,10 @@ setBuildBadge(BUILD_ID);
     const phaseNew = data.features.filter(f => f.phase === state.phase).length;
     const phaseSummary = document.getElementById("phase-summary");
     if (phaseSummary) {
-      phaseSummary.innerHTML = `<b>${pObj.code} ${pShort}</b><span>本阶段新增 ${phaseNew} · 累计 ${feats.length} 条要素</span>`;
+      phaseSummary.innerHTML = `<b>${escapeHtml(pObj.code)} ${escapeHtml(pShort)}</b><span>本阶段新增 ${phaseNew} · 累计 ${feats.length} 条要素</span>`;
     }
+    renderInterchangeLegend();
+    renderRouteLegend();
     const readNote = document.getElementById("read-mode-note");
     if (readNote) {
       readNote.textContent = state.readMode === "skeleton"
@@ -459,7 +595,9 @@ setBuildBadge(BUILD_ID);
       const linkedToSelectedShore = !!selectedShoreId && f.linkedShoreId === selectedShoreId;
       const dimByShore = !!selectedShoreId && !linkedToSelectedShore;
       const modeDim = state.readMode === "skeleton" && isContextFeature(f) && !sel && !linkedToSelectedShore;
-      const baseOp = dim ? 0.18 : modeDim ? 0.16 : dimByShore ? 0.24 : dimBySelection ? 0.32 : 1.0;
+      const corridorMatch = !!state.corridorCode && routeCode(f) === state.corridorCode;
+      const dimByCorridor = !!state.corridorCode && !corridorMatch && !linkedToSelectedShore;
+      const baseOp = dim ? 0.18 : (dimByCorridor || modeDim) ? 0.16 : dimByShore ? 0.24 : dimBySelection ? 0.32 : 1.0;
       const deferred = f.deferred === true;
 
       if (f.type === "polyline") {
@@ -470,6 +608,7 @@ setBuildBadge(BUILD_ID);
         if (sel) extraClass += " sel-glow";
         if (linkedToSelectedShore) extraClass += " is-linked";
         if (deferred) extraClass += " is-deferred";
+        if (corridorMatch && !sel) extraClass += " corridor-focus";
         let dash = f.style==="tunnel"?"9 6":(f.style==="dashed"?"7 5":(f.style==="rail"?"10 4":(f.style==="greenway"?"7 4 2 4":"")));
 
         if (f.style==="bridge" || meta.id==="road_highway" || meta.id==="air_runway") {
@@ -485,11 +624,11 @@ setBuildBadge(BUILD_ID);
         });
         bindFeat(ln, f); svg.appendChild(ln);
 
-        if (state.showLabels && !modeDim && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && !dim) {
+        if (state.showLabels && !modeDim && f.subType!=="road_local" && f.subType!=="road_alley" && f.subType!=="road_greenway" && !dim && (!state.corridorCode || corridorMatch || sel)) {
           const m = f.coords[Math.floor(f.coords.length/2)];
           labels.push({ x:m[0], y:m[1]-8, text:displayLabel(f), cls:"feat-label", priority:labelPriority(f), force:sel });
         }
-        if (deferred && state.showLabels && !modeDim && !dim) {
+        if (deferred && state.showLabels && !modeDim && !dim && (!state.corridorCode || corridorMatch)) {
           const m = f.coords[Math.floor(f.coords.length/2)];
           reserveMarks.push({ x:m[0], y:m[1] + 18 });
         }
@@ -530,6 +669,7 @@ setBuildBadge(BUILD_ID);
         bounds: viewBounds
       });
     }
+    if (state.showLabels) drawRouteShields(feats);
     if (reserveMarks.length) drawReserveBadges(reserveMarks);
     if (selectedShore) {
       const anchor = selectedShore.coords[Math.floor(selectedShore.coords.length / 2)];
@@ -606,7 +746,9 @@ setBuildBadge(BUILD_ID);
       } else {
         state.selectedId = f.id;
         state.selectedShoreId = null;
+        state.corridorCode = null;
       }
+      syncSelectionUrl();
       render();
     };
     el.ondblclick = e => {
@@ -622,7 +764,7 @@ setBuildBadge(BUILD_ID);
       if (f.icType) extra = `<span class="tip-warn">点击选中后可查看现实航拍立交示例图（双击直开）</span>`;
       else if (f.linkedShoreId) extra = `<span class="tip-moss">关联岸线 ${f.linkedShoreId} · 点击查看堤岸详情</span>`;
       else if (f.shoreNote) extra = `<span class="tip-moss">${f.shoreNote}</span>`;
-      tooltip.innerHTML=`<b>${f.name}</b><span class="tip-accent">${meta?meta.name:""} · P${f.phase} · ${f.id}</span><span class="tip-note">${f.notes}</span>${extra}`;
+      tooltip.innerHTML=`<b>${escapeHtml(f.name)}</b><span class="tip-accent">${escapeHtml(meta?meta.name:"")} · P${f.phase} · ${escapeHtml(f.id)}</span><span class="tip-note">${escapeHtml(f.notes || "")}</span>${extra}`;
     };
     el.onmouseleave = () => {
       tooltip.style.display = "none";
@@ -658,9 +800,34 @@ setBuildBadge(BUILD_ID);
       set("sf-road", shore.linkedRoadId ? `${shore.linkedRoadId}${road ? " · " + road.name : ""}` : "无");
       set("sf-cs2", meta.cs2Build);
       set("sf-notes", shore.notes);
+      const gotoRoad = document.getElementById("btn-goto-road");
+      if (gotoRoad) {
+        gotoRoad.hidden = !road;
+        gotoRoad.onclick = () => {
+          if (!road) return;
+          state.selectedId = road.id;
+          state.selectedShoreId = null;
+          state.corridorCode = null;
+          syncSelectionUrl();
+          focusSearchFeature(road);
+          render();
+        };
+      }
       return;
     }
     if (!f) return;
+
+    // Corridor focus: all segments sharing the same route code.
+    const code = routeCode(f);
+    const corridorButton = document.getElementById("btn-corridor");
+    if (corridorButton) {
+      corridorButton.style.display = code ? "inline-block" : "none";
+      corridorButton.textContent = state.corridorCode === code ? "退出走廊" : "整条走廊";
+      corridorButton.onclick = () => {
+        state.corridorCode = state.corridorCode === code ? null : code;
+        render();
+      };
+    }
 
     // Interchange photo card
     const icCard = document.getElementById("ic-preview-card");
@@ -681,16 +848,28 @@ setBuildBadge(BUILD_ID);
     const linkedShore = f.linkedShoreId
       ? (data.shorelines || []).find(s => s.id === f.linkedShoreId)
       : null;
+    const gotoShore = document.getElementById("btn-goto-shore");
+    if (gotoShore) gotoShore.hidden = !linkedShore;
     if (linkedShore) {
       const meta = shoreMeta(linkedShore);
       shoreCard.style.display = "block";
       shoreCard.style.border = `1px solid ${meta.color}`;
-      shoreCard.innerHTML = `<div class="shore-title" style="color:${meta.color}">关联真实岸线</div><div class="shore-note">${linkedShore.name} · ${meta.name} · 退线 ${linkedShore.setbackM} m</div>`;
+      shoreCard.innerHTML = `<div class="shore-title" style="color:${escapeHtml(meta.color)}">关联真实岸线</div><div class="shore-note">${escapeHtml(linkedShore.name)} · ${escapeHtml(meta.name)} · 退线 ${escapeHtml(String(linkedShore.setbackM))} m</div>`;
+      if (gotoShore) {
+        gotoShore.onclick = () => {
+          state.selectedShoreId = linkedShore.id;
+          state.selectedId = null;
+          state.corridorCode = null;
+          syncSelectionUrl();
+          focusCoords(linkedShore.coords);
+          render();
+        };
+      }
     } else if (f.shoreType && f.shoreNote) {
       shoreCard.style.display = "block";
       const clr = f.shoreType==="quay" ? "#00e5ff" : (f.shoreType==="natural" ? "#34d399" : "#fbbf24");
       shoreCard.style.border = `1px solid ${clr}`;
-      shoreCard.innerHTML = `<div class="shore-title" style="color:${clr}">临海岸线工程标准</div><div class="shore-note">${f.shoreNote}</div>`;
+      shoreCard.innerHTML = `<div class="shore-title" style="color:${clr}">临海岸线工程标准</div><div class="shore-note">${escapeHtml(f.shoreNote || "")}</div>`;
     } else {
       shoreCard.style.display = "none";
     }
@@ -706,7 +885,7 @@ setBuildBadge(BUILD_ID);
   data.categories.forEach(cat => {
     const hdr = document.createElement("div"); hdr.className="cat-header";
     const title = cat.shortName || String(cat.name).replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "");
-    hdr.innerHTML = `<span>${title}</span><button style="padding:1px 6px;font-size:11px;">全/关</button>`;
+    hdr.innerHTML = `<span>${escapeHtml(title)}</span><button style="padding:1px 6px;font-size:11px;">全/关</button>`;
     hdr.title = cat.name;
     const subs = data.subTypes.filter(s=>s.category===cat.id);
     hdr.querySelector("button").onclick = () => {
@@ -717,7 +896,7 @@ setBuildBadge(BUILD_ID);
     cc.appendChild(hdr);
     subs.forEach(s => {
       const lbl = document.createElement("label"); lbl.className="sub-row";
-      lbl.innerHTML = `<input type="checkbox" id="chk_${s.id}" ${state.visSub[s.id] !== false ? "checked" : ""}/><span class="line-swatch" style="background:${s.color}"></span><span title="${s.name}">${s.shortName || s.name}</span>`;
+      lbl.innerHTML = `<input type="checkbox" id="chk_${escapeHtml(s.id)}" ${state.visSub[s.id] !== false ? "checked" : ""}/><span class="line-swatch" style="background:${escapeHtml(s.color)}"></span><span title="${escapeHtml(s.name)}">${escapeHtml(s.shortName || s.name)}</span>`;
       lbl.querySelector("input").onchange = e => { state.visSub[s.id]=e.target.checked; render(); };
       cc.appendChild(lbl);
       const opt = document.createElement("option"); opt.value=s.id; opt.textContent=s.name; fSub.appendChild(opt);
@@ -739,7 +918,7 @@ setBuildBadge(BUILD_ID);
     f.notes = document.getElementById("f-notes").value;
     save(); render();
   });
-  document.getElementById("btn-del").onclick = () => { pushUndo(); data.features=data.features.filter(x=>x.id!==state.selectedId); state.selectedId=null; state.selectedShoreId=null; save(); render(); };
+  document.getElementById("btn-del").onclick = () => { pushUndo(); data.features=data.features.filter(x=>x.id!==state.selectedId); state.selectedId=null; state.selectedShoreId=null; state.corridorCode=null; syncSelectionUrl(); save(); render(); };
 
   function setPhase(phase) {
     state.phase = phase;
@@ -761,6 +940,82 @@ setBuildBadge(BUILD_ID);
   document.querySelectorAll("#read-mode-group button").forEach(b => {
     b.onclick = () => setReadMode(b.dataset.read);
   });
+
+  const searchInput = document.getElementById("feature-search");
+  const searchResults = document.getElementById("search-results");
+  function focusSearchFeature(f) {
+    const anchor = f.type === "polyline"
+      ? f.coords[Math.floor(f.coords.length / 2)]
+      : f.coords[0];
+    focusBox(anchor[0] - 180, anchor[1] - 130, anchor[0] + 180, anchor[1] + 130);
+  }
+  function runFeatureSearch() {
+    const q = String(searchInput.value || "").trim().toLowerCase();
+    if (!q) {
+      searchResults.innerHTML = "";
+      return;
+    }
+    const features = data.features
+      .filter(f => f.id.toLowerCase().includes(q) || String(f.name).toLowerCase().includes(q) || String(f.notes).toLowerCase().includes(q))
+      .slice(0, 7);
+    const shores = (data.shorelines || [])
+      .filter(s => s.id.toLowerCase().includes(q) || String(s.name).toLowerCase().includes(q) || String(s.notes).toLowerCase().includes(q))
+      .slice(0, 4);
+    if (!features.length && !shores.length) {
+      searchResults.innerHTML = `<div class="search-empty">没有匹配的道路、立交或岸线</div>`;
+      return;
+    }
+    searchResults.innerHTML =
+      features.map(f =>
+        `<button class="search-result" data-kind="feature" data-id="${escapeHtml(f.id)}"><b>${escapeHtml(f.name)}</b><small>${escapeHtml(f.id)} · ${escapeHtml(subMap[f.subType]?.shortName || subMap[f.subType]?.name || f.subType)} · P${f.phase}</small></button>`
+      ).join("") +
+      shores.map(s =>
+        `<button class="search-result" data-kind="shore" data-id="${escapeHtml(s.id)}"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.id)} · 岸线 · P${s.phase}</small></button>`
+      ).join("");
+    searchResults.querySelectorAll<HTMLButtonElement>(".search-result").forEach(button => {
+      button.onclick = () => {
+        if (button.dataset.kind === "shore") {
+          const shore = (data.shorelines || []).find(s => s.id === button.dataset.id);
+          if (!shore) return;
+          state.selectedShoreId = shore.id;
+          state.selectedId = null;
+          state.corridorCode = null;
+          const anchor = shore.coords[Math.floor(shore.coords.length / 2)];
+          focusBox(anchor[0] - 180, anchor[1] - 130, anchor[0] + 180, anchor[1] + 130);
+        } else {
+          const feature = data.features.find(f => f.id === button.dataset.id);
+          if (!feature) return;
+          state.selectedId = feature.id;
+          state.selectedShoreId = null;
+          state.corridorCode = null;
+          focusSearchFeature(feature);
+        }
+        syncSelectionUrl();
+        render();
+      };
+    });
+  }
+  if (searchInput && searchResults) {
+    searchInput.addEventListener("input", runFeatureSearch);
+    searchInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const first = searchResults.querySelector<HTMLButtonElement>(".search-result");
+        if (first) { e.preventDefault(); first.click(); }
+      } else if (e.key === "Escape") {
+        e.stopPropagation();
+        searchInput.value = "";
+        searchResults.innerHTML = "";
+        searchInput.blur();
+      }
+    });
+    document.addEventListener("keydown", e => {
+      const target = e.target as HTMLElement;
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+  }
   document.getElementById("btn-phase-only").onclick = e => {
     state.phaseOnly = !state.phaseOnly; e.target.textContent = state.phaseOnly?"模式：仅新增":"模式：累积"; e.target.classList.toggle("active",state.phaseOnly); render();
   };
@@ -791,21 +1046,25 @@ setBuildBadge(BUILD_ID);
     state.drawing=null; state.selectedId=id; state.selectedShoreId=null; setTool("edit"); save(); render();
   }
   document.getElementById("btn-finish").onclick = commitDraw;
-  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); state.selectedId=null; state.selectedShoreId=null; save(); render(); };
+  document.getElementById("btn-undo").onclick = () => { if(!state.undoStack.length) return; data=JSON.parse(state.undoStack.pop()); state.selectedId=null; state.selectedShoreId=null; state.corridorCode=null; syncSelectionUrl(); save(); render(); };
 
   function clearSelection() {
     if (!state.selectedId && !state.selectedShoreId) return;
     state.selectedId = null;
     state.selectedShoreId = null;
+    state.corridorCode = null;
     tooltip.style.display = "none";
+    syncSelectionUrl();
     render();
   }
 
   function resetToFullView() {
     state.selectedId = null;
     state.selectedShoreId = null;
+    state.corridorCode = null;
     state.drawing = null;
     tooltip.style.display = "none";
+    syncSelectionUrl();
     document.querySelectorAll("#bm-group button").forEach(x => x.classList.toggle("active", x.dataset.bm === "all"));
     focusView("all");
     render();
@@ -868,19 +1127,124 @@ setBuildBadge(BUILD_ID);
 
   document.getElementById("btn-export-json").onclick = () => downloadJSON("traffic.json", data);
   document.getElementById("btn-export-js").onclick = () => downloadText("traffic.js", "window.CS2_TRAFFIC = " + JSON.stringify(data,null,2) + ";\n");
-  document.getElementById("btn-import").onclick = () => document.getElementById("file-input").click();
-  document.getElementById("file-input").onchange = e => {
-    const file=e.target.files[0]; if(!file) return;
-    const rd=new FileReader(); rd.onload=ev=>{ try { const p=JSON.parse(ev.target.result); if(p.features){ pushUndo(); data=p; state.selectedId=null; state.selectedShoreId=null; save(); render(); } } catch(err){ alert("JSON 格式错误"); } }; rd.readAsText(file);
+  const fileInput = document.getElementById("file-input") as HTMLInputElement;
+  document.getElementById("btn-import").onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onerror = () => markImportFailed(saveStatus, ["文件读取失败"]);
+    rd.onload = ev => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(String(ev.target?.result || ""));
+      } catch {
+        markImportFailed(saveStatus, ["JSON 格式错误"]);
+        fileInput.value = "";
+        return;
+      }
+      const check = validateTrafficImport(parsed, workbench.traffic);
+      if (!check.ok) {
+        markImportFailed(saveStatus, check.errors);
+        console.warn("[import] traffic rejected", check.errors);
+        fileInput.value = "";
+        return;
+      }
+      pushUndo();
+      data = parsed as TrafficData;
+      staleDraft = null;
+      if (staleExportButton) staleExportButton.hidden = true;
+      if (proposalButton) proposalButton.disabled = false;
+      state.selectedId = null;
+      state.selectedShoreId = null;
+      state.corridorCode = null;
+      syncSelectionUrl();
+      const saved = save();
+      if (saved) markImportApplied(saveStatus);
+      render();
+      fileInput.value = "";
+    };
+    rd.readAsText(file);
   };
-  document.getElementById("btn-export-png").onclick = () => {
-    const c=document.createElement("canvas"); c.width=1600; c.height=1600; const ctx=c.getContext("2d");
-    ctx.drawImage(document.getElementById("img-master"),0,0,1600,1600);
-    const img=new Image(); img.onload=()=>{ ctx.globalAlpha=state.op; ctx.drawImage(img,0,0); const a=document.createElement("a"); a.href=c.toDataURL(); a.download=`xuantong-traffic-v3.3-P${state.phase}.png`; a.click(); };
-    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  const viewSheet = (): ViewSheetOptions => {
+    const pObj = data.phases.find(p => p.id === state.phase);
+    const mode = state.readMode === "skeleton" ? "骨架" : "全量";
+    const focus = state.selectedShoreId
+      ? `选中岸线 ${state.selectedShoreId}`
+      : state.selectedId
+        ? `选中 ${state.selectedId}`
+        : "当前视口";
+    return {
+      title: "宣彤市 · 路网交通",
+      subtitle: `${pObj?.code || "P"} ${pObj ? shortPhaseName(pObj.name, 14) : ""} · ${mode}阅读 · ${focus}`,
+      svg,
+      camera,
+      baseImage: document.getElementById("img-master") as HTMLImageElement,
+      legend: [
+        { label: "高速", color: "#f97316" },
+        { label: "快速", color: "#fb7185" },
+        { label: "主干", color: "#facc15" },
+        { label: "支道", color: "#38bdf8" },
+        { label: "立交", color: "#f97316" },
+        { label: "轨道", color: "#06b6d4" }
+      ],
+      footerRight: `${data.features.length} 条要素 · ${(data.shorelines || []).length} 段岸线`,
+      baseName: "xuantong-traffic-view",
+      opacity: state.op,
+      statusEl: document.getElementById("save-status")
+    };
   };
-  document.getElementById("btn-reset").onclick = () => { if(!confirm("重置回默认宣彤市 v3.3 五级逐级降级路网数据？")) return; clearDraft("traffic"); data=clone(workbench.traffic); state.selectedId=null; state.selectedShoreId=null; render(); };
+  document.getElementById("btn-export-png").onclick = () => exportFullMapPng({
+    svg,
+    baseImage: document.getElementById("img-master") as HTMLImageElement,
+    fileName: "xuantong-traffic-map.png",
+    opacity: state.op,
+    statusEl: document.getElementById("save-status")
+  });
+  document.getElementById("btn-export-view").onclick = () => exportCurrentViewPng(viewSheet());
+  document.getElementById("btn-export-pdf").onclick = () => exportCurrentViewPdf(viewSheet());
 
-  window.onresize = () => focusView(DEFAULT_VIEW.id);
-  focusView(DEFAULT_VIEW.id);
+
+  if (staleExportButton) {
+    staleExportButton.onclick = () => {
+      if (!staleDraft) return;
+      downloadJSON(`traffic-stale-draft-${(draftResult.baseContentHash || "old").slice(0, 8)}.json`, staleDraft);
+      markDraftExported(saveStatus, "旧草稿已导出");
+    };
+  }
+  if (proposalButton) {
+    proposalButton.onclick = () => {
+      if (staleDraft) {
+        alert("当前页面使用的是旧版本定稿，不能直接生成提案；请先导出旧草稿或刷新页面。");
+        return;
+      }
+      const result = buildProposal("traffic", BASE, data, CONTENT_HASH, BUILD_ID);
+      if (result.errors.length) {
+        alert("提案生成失败：\n" + result.errors.join("\n"));
+        return;
+      }
+      if (!result.proposal) {
+        alert("当前草稿相对定稿没有变更。");
+        return;
+      }
+      downloadProposal("traffic", result.proposal);
+      markDraftExported(saveStatus, "变更提案已导出");
+    };
+  }
+
+  document.getElementById("btn-reset").onclick = () => {
+    if(!confirm("重置回默认宣彤市 v3.3 五级逐级降级路网数据？")) return;
+    if (clearDraft("traffic")) markDraftReset(saveStatus);
+    data=clone(workbench.traffic);
+    staleDraft = null;
+    if (staleExportButton) staleExportButton.hidden = true;
+    if (proposalButton) proposalButton.disabled = false;
+    state.selectedId=null; state.selectedShoreId=null; state.corridorCode=null; syncSelectionUrl(); render();
+  };
+
+  window.addEventListener("workbench:layout", () => requestAnimationFrame(() => camera.resize()));
+  window.onresize = () => camera.resize();
+  if (initialFeature) focusCoords(initialFeature.coords);
+  else if (initialShoreline) focusCoords(initialShoreline.coords);
+  else focusView(DEFAULT_VIEW.id);
   render();
