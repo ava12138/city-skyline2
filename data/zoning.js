@@ -25,8 +25,20 @@ window.CS2_ZONING = {
     "ui": {
       "views": [
         {
+          "id": "all",
+          "kind": "overview",
+          "label": "宣彤全域",
+          "bbox": [
+            0,
+            0,
+            1600,
+            1600
+          ]
+        },
+        {
           "id": "p1",
-          "label": "P1 双山湾",
+          "kind": "phase",
+          "label": "P1 彤湾起步",
           "bbox": [
             505,
             600,
@@ -35,28 +47,64 @@ window.CS2_ZONING = {
           ]
         },
         {
-          "id": "full",
-          "label": "宣彤全域",
+          "id": "p2",
+          "kind": "phase",
+          "label": "P2 宣中东湾",
           "bbox": [
-            82,
-            87,
+            335,
+            690,
+            1055,
+            1100
+          ]
+        },
+        {
+          "id": "p3",
+          "kind": "phase",
+          "label": "P3 镜湾晴澜",
+          "bbox": [
+            295,
+            995,
             1508,
             1513
           ]
         },
         {
-          "id": "p12",
-          "label": "P1-P2 双翼",
+          "id": "p4",
+          "kind": "phase",
+          "label": "P4 东峡山阳",
           "bbox": [
-            75,
-            420,
-            1055,
-            1145
+            82,
+            88,
+            1508,
+            987
           ]
         },
         {
-          "id": "cbd",
-          "label": "S2 主 CBD",
+          "id": "p5",
+          "kind": "phase",
+          "label": "P5 西原东溟",
+          "bbox": [
+            82,
+            88,
+            1508,
+            1420
+          ]
+        },
+        {
+          "id": "s1",
+          "kind": "district",
+          "label": "S1 彤湾",
+          "bbox": [
+            505,
+            600,
+            815,
+            935
+          ]
+        },
+        {
+          "id": "s2",
+          "kind": "district",
+          "label": "S2 宣中 CBD",
           "bbox": [
             335,
             690,
@@ -65,7 +113,41 @@ window.CS2_ZONING = {
           ]
         },
         {
-          "id": "east",
+          "id": "s2n",
+          "kind": "district",
+          "label": "S2 北涧北岸",
+          "bbox": [
+            82,
+            88,
+            320,
+            725
+          ]
+        },
+        {
+          "id": "s2nw",
+          "kind": "district",
+          "label": "S2 西津水道",
+          "bbox": [
+            70,
+            70,
+            560,
+            720
+          ]
+        },
+        {
+          "id": "s2w",
+          "kind": "district",
+          "label": "S2 西门户重工",
+          "bbox": [
+            80,
+            425,
+            375,
+            1140
+          ]
+        },
+        {
+          "id": "s3",
+          "kind": "district",
           "label": "S3 东湾半岛",
           "bbox": [
             720,
@@ -75,38 +157,9 @@ window.CS2_ZONING = {
           ]
         },
         {
-          "id": "west",
-          "label": "西门户 / 重工",
-          "bbox": [
-            80,
-            425,
-            375,
-            1140
-          ]
-        },
-        {
-          "id": "p3",
-          "label": "P3 南拓全景",
-          "bbox": [
-            285,
-            995,
-            1508,
-            1490
-          ]
-        },
-        {
-          "id": "p4",
-          "label": "P4 北拓全景",
-          "bbox": [
-            85,
-            95,
-            1508,
-            1513
-          ]
-        },
-        {
           "id": "s4",
-          "label": "镜湾区",
+          "kind": "district",
+          "label": "S4 镜湾",
           "bbox": [
             295,
             995,
@@ -116,7 +169,8 @@ window.CS2_ZONING = {
         },
         {
           "id": "s5",
-          "label": "晴澜区",
+          "kind": "district",
+          "label": "S5 晴澜",
           "bbox": [
             1091,
             1225,
@@ -126,7 +180,8 @@ window.CS2_ZONING = {
         },
         {
           "id": "s6",
-          "label": "东峡区",
+          "kind": "district",
+          "label": "S6 东峡",
           "bbox": [
             986,
             258,
@@ -136,7 +191,8 @@ window.CS2_ZONING = {
         },
         {
           "id": "s7",
-          "label": "山阳区",
+          "kind": "district",
+          "label": "S7 山阳",
           "bbox": [
             270,
             266,
@@ -146,7 +202,8 @@ window.CS2_ZONING = {
         },
         {
           "id": "s8",
-          "label": "西原区",
+          "kind": "district",
+          "label": "S8 西原",
           "bbox": [
             82,
             991,
@@ -156,26 +213,17 @@ window.CS2_ZONING = {
         },
         {
           "id": "s9",
-          "label": "东溟区",
+          "kind": "district",
+          "label": "S9 东溟",
           "bbox": [
             1125,
             88,
             1508,
             489
           ]
-        },
-        {
-          "id": "s2north",
-          "label": "北涧北岸",
-          "bbox": [
-            82,
-            88,
-            320,
-            725
-          ]
         }
       ],
-      "defaultView": "full",
+      "defaultView": "all",
       "defaultPhase": 5,
       "copy": {
         "guideTitle": "区域工作台使用指南",

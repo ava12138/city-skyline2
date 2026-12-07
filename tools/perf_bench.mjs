@@ -203,11 +203,11 @@ async function main() {
     // Full page-load sequence, as a user switching tabs would do.
     const pages = [
       ["index", "/", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
-      ["traffic", "/traffic.html", "document.querySelectorAll('#svg-main polyline').length > 10"],
-      ["zoning", "/zoning.html", "document.querySelectorAll('#svg-main polygon').length > 10"],
+      ["city-traffic", "/city.html?mode=traffic", "document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10"],
+      ["city-zoning", "/city.html?mode=zoning", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
+      ["city-integrated", "/city.html?mode=integrated", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
       ["index", "/", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
-      ["traffic", "/traffic.html", "document.querySelectorAll('#svg-main polyline').length > 10"],
-      ["zoning", "/zoning.html", "document.querySelectorAll('#svg-main polygon').length > 10"],
+      ["city-integrated", "/city.html?mode=integrated", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
     ];
     for (const [name, path, ready] of pages) {
       result.page = name;
@@ -215,10 +215,10 @@ async function main() {
       result.navigations.push(nav);
     }
 
-    // Traffic interactions.
-    result.page = "traffic";
-    await cdp.send("Page.navigate", { url: BASE + "/traffic.html?phase=5" });
-    await cdp.waitFor("document.querySelectorAll('#svg-main polyline').length > 10");
+    // Traffic mode interactions.
+    result.page = "city-traffic";
+    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=traffic&phase=5" });
+    await cdp.waitFor("document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10");
     await cdp.eval("localStorage.clear()").catch(() => {});
     const traffic = await cdp.eval(`(async () => {
       const frame = ${FRAME};
@@ -241,7 +241,7 @@ async function main() {
       out.phase = {};
       for (const p of [1, 2, 3, 4, 5]) out.phase[p] = await phase(p);
       // pick a visible polyline and toggle selection
-      const feat = document.querySelector('#svg-main polyline.feat-shape[data-feature-id]');
+      const feat = document.querySelector('#svg-main .layer-traffic polyline.feat-shape[data-feature-id]');
       const id = feat && feat.dataset.featureId;
       out.featId = id;
       const hit = () => document.querySelector('#svg-main [data-feature-id="' + id + '"]');
@@ -272,19 +272,19 @@ async function main() {
     })()`);
     result.traffic = traffic;
     for (const [p, v] of Object.entries(traffic.phase)) {
-      metric(result, "traffic-phase-" + p, v.sync);
-      metric(result, "traffic-phase-paint-" + p, v.paint);
+      metric(result, "city-traffic-phase-" + p, v.sync);
+      metric(result, "city-traffic-phase-paint-" + p, v.paint);
     }
-    metric(result, "traffic-select", traffic.select.sync);
-    metric(result, "traffic-select-paint", traffic.select.paint);
-    metric(result, "traffic-deselect", traffic.deselect.sync);
-    metric(result, "traffic-clear", traffic.clear.sync);
-    metric(result, "traffic-zoom-out-max", Math.max(...traffic.zoomOut.map((x) => x.sync)));
-    metric(result, "traffic-zoom-in-max", Math.max(...traffic.zoomIn.map((x) => x.sync)));
+    metric(result, "city-traffic-select", traffic.select.sync);
+    metric(result, "city-traffic-select-paint", traffic.select.paint);
+    metric(result, "city-traffic-deselect", traffic.deselect.sync);
+    metric(result, "city-traffic-clear", traffic.clear.sync);
+    metric(result, "city-traffic-zoom-out-max", Math.max(...traffic.zoomOut.map((x) => x.sync)));
+    metric(result, "city-traffic-zoom-in-max", Math.max(...traffic.zoomIn.map((x) => x.sync)));
 
-    // Zoning interactions.
-    result.page = "zoning";
-    await cdp.send("Page.navigate", { url: BASE + "/zoning.html?phase=5" });
+    // Zoning mode interactions.
+    result.page = "city-zoning";
+    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=zoning&phase=5" });
     await cdp.waitFor("document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10");
     const zoning = await cdp.eval(`(async () => {
       const frame = ${FRAME};
@@ -328,15 +328,73 @@ async function main() {
     })()`);
     result.zoning = zoning;
     for (const [p, v] of Object.entries(zoning.phase)) {
-      metric(result, "zoning-phase-" + p, v.sync);
-      metric(result, "zoning-phase-paint-" + p, v.paint);
+      metric(result, "city-zoning-phase-" + p, v.sync);
+      metric(result, "city-zoning-phase-paint-" + p, v.paint);
     }
-    metric(result, "zoning-select", zoning.select.sync);
-    metric(result, "zoning-select-paint", zoning.select.paint);
-    metric(result, "zoning-deselect", zoning.deselect.sync);
-    metric(result, "zoning-clear", zoning.clear.sync);
-    metric(result, "zoning-zoom-out-max", Math.max(...zoning.zoomOut.map((x) => x.sync)));
-    metric(result, "zoning-zoom-in-max", Math.max(...zoning.zoomIn.map((x) => x.sync)));
+    metric(result, "city-zoning-select", zoning.select.sync);
+    metric(result, "city-zoning-select-paint", zoning.select.paint);
+    metric(result, "city-zoning-deselect", zoning.deselect.sync);
+    metric(result, "city-zoning-clear", zoning.clear.sync);
+    metric(result, "city-zoning-zoom-out-max", Math.max(...zoning.zoomOut.map((x) => x.sync)));
+    metric(result, "city-zoning-zoom-in-max", Math.max(...zoning.zoomIn.map((x) => x.sync)));
+
+    // Integrated mode: the heaviest scene (blocks + network + sites + one label pass).
+    result.page = "city-integrated";
+    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=integrated&phase=5" });
+    await cdp.waitFor("document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10");
+    const integrated = await cdp.eval(`(async () => {
+      const frame = ${FRAME};
+      const out = {};
+      const time = async (fn) => {
+        const t0 = performance.now();
+        fn();
+        const sync = performance.now() - t0;
+        await frame();
+        return { sync, paint: performance.now() - t0 };
+      };
+      const phase = async (p) => {
+        const btn = document.querySelector('#phase-group button[data-phase="' + p + '"]');
+        const t0 = performance.now();
+        btn.click();
+        const sync = performance.now() - t0;
+        await frame();
+        return { sync, paint: performance.now() - t0 };
+      };
+      out.phase = {};
+      for (const p of [1, 2, 3, 4, 5]) out.phase[p] = await phase(p);
+      const pin = document.querySelector('#svg-main .fac-pin');
+      const pinId = pin && pin.dataset.siteId;
+      const hit = () => document.querySelector('#svg-main .fac-pin[data-site-id="' + pinId + '"]');
+      out.select = await time(() => hit()?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.select2 = await time(() => hit()?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.clear = await time(() => document.getElementById('btn-clear-sel').click());
+      out.modeSwitch = await time(() => document.querySelector('#mode-group button[data-mode="traffic"]').click());
+      out.modeBack = await time(() => document.querySelector('#mode-group button[data-mode="integrated"]').click());
+      out.compareOn = await time(() => {
+        const compare = document.getElementById('chk-compare');
+        compare.checked = true;
+        compare.dispatchEvent(new Event('change'));
+      });
+      out.compareOff = await time(() => {
+        const compare = document.getElementById('chk-compare');
+        compare.checked = false;
+        compare.dispatchEvent(new Event('change'));
+      });
+      out.longTasks = (window.__perf?.longTasks || []).map(x => x.dur);
+      out.svgNodes = document.querySelectorAll('#svg-main *').length;
+      return out;
+    })()`);
+    result.integrated = integrated;
+    for (const [p, v] of Object.entries(integrated.phase)) {
+      metric(result, "city-integrated-phase-" + p, v.sync);
+      metric(result, "city-integrated-phase-paint-" + p, v.paint);
+    }
+    metric(result, "city-integrated-select", integrated.select.sync);
+    metric(result, "city-integrated-clear", integrated.clear.sync);
+    metric(result, "city-integrated-mode-switch", integrated.modeSwitch.sync);
+    metric(result, "city-integrated-mode-back", integrated.modeBack.sync);
+    metric(result, "city-integrated-compare-on", integrated.compareOn.sync);
+    metric(result, "city-integrated-compare-off", integrated.compareOff.sync);
 
     // Index phase switches.
     result.page = "index";
@@ -365,9 +423,8 @@ async function main() {
 
     result.linkNav = [];
     for (const [from, to, ready] of [
-      ["/", "/traffic.html", "document.querySelectorAll('#svg-main polyline').length > 10"],
-      ["/traffic.html", "/zoning.html", "document.querySelectorAll('#svg-main polygon').length > 10"],
-      ["/zoning.html", "/index.html", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
+      ["/", "/city.html", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
+      ["/city.html", "/index.html", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
     ]) {
       await cdp.send("Page.navigate", { url: BASE + from });
       await cdp.waitFor("document.readyState === 'complete'");

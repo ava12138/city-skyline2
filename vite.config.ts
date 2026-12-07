@@ -41,6 +41,19 @@ function planApiDev(): Plugin {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url || "/", "http://127.0.0.1");
         const pathname = decodeURIComponent(url.pathname);
+        // city.html replaced traffic.html / zoning.html; keep old links working in dev.
+        const legacy: Record<string, string> = {
+          "/traffic.html": "/city.html?mode=traffic",
+          "/zoning.html": "/city.html?mode=zoning",
+        };
+        if (legacy[pathname]) {
+          const query = url.searchParams.toString();
+          res.statusCode = 302;
+          res.setHeader("Location", legacy[pathname] + (query ? `&${query}` : ""));
+          res.setHeader("Cache-Control", "no-store");
+          res.end();
+          return;
+        }
         if (!pathname.startsWith("/api/")) return next();
         try {
           if (pathname === "/api/state") {
@@ -101,8 +114,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(process.cwd(), "index.html"),
-        traffic: resolve(process.cwd(), "traffic.html"),
-        zoning: resolve(process.cwd(), "zoning.html"),
+        city: resolve(process.cwd(), "city.html"),
       },
     },
   },

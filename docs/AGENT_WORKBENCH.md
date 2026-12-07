@@ -123,13 +123,15 @@ python tools/plan.py apply --proposal 20261207-01
 {"op":"update","dataset":"traffic","id":"AR_S1_ARC","fields":{"notes":"..."}}
 {"op":"add","dataset":"zoning","collection":"blocks","item":{ "...": "完整 block 对象" }}
 {"op":"remove","dataset":"zoning","collection":"facilities","id":"FAC_EDU1"}
+{"op":"set","dataset":"traffic","path":"meta.ui.views","value":[ "...": "完整视图数组" ]}
 {"op":"replace","dataset":"strategy","value":{ "...": "完整 dataset 对象" }}
 ```
 
 - `dataset`：`strategy` / `traffic` / `zoning`。
 - `zoning` 的 `add` 必须给 `collection`（`blocks` 或 `facilities`）。
 - `update` 不允许改 `id`；要换 ID 请 `add` 新项 + `remove` 旧项。
-- `replace` 会整体替换 dataset，风险最高；优先用细粒度 `update`/`add`/`remove`。
+- `set` 只允许写 `meta.` 前缀路径（展示契约，例如 `meta.ui.views`、`meta.ui.defaultView`）。工程视图表是两份数据集共用的一份：改了 traffic 就必须同步改 zoning，`validate.py` 会校验两者逐项一致（id / label / kind / bbox）。
+- `replace` 会整体替换 dataset，风险最高；优先用细粒度 `update`/`add`/`remove`/`set`。
 
 ## 7. 三个阶段规划怎么落
 
@@ -163,7 +165,8 @@ git status
 ```
 
 - `npm run verify`：内容校验 + 生成物漂移 + TypeScript。
-- `npm run smoke`：启动临时服务，用无头 Edge/Chrome 检查三页渲染和关键交互。
+- `npm run smoke`：启动临时服务，用无头 Edge/Chrome 检查两页渲染（含城市建设三模式）、旧链接 302 和关键交互。
+- 前端只有 `index.html` 与 `city.html`；旧 `traffic.html` / `zoning.html` 由服务端 302 到 `city.html`，`renders/*`、文档里的旧地址仍可用。合并页仍按 dataset 提案：交通草稿导出 `proposal-traffic-*`，用地草稿导出 `proposal-zoning-*`。
 - 提交时只提交 `content/`、`src/`、`tools/`、`scripts/`、`docs/`、配置与生成物；不要提交 `node_modules/`、`dist/`、`.plan/`、`generated/`。
 - 发布打 tag，tag message 记录 `contentHash` / `buildId`。
 

@@ -196,6 +196,27 @@ function safePath(urlPath) {
   return file;
 }
 
+/**
+ * The two map workbenches were merged into city.html.  Keep the old URLs alive
+ * so renders/*, docs and bookmarks still resolve.
+ */
+const LEGACY_PAGES = new Map([
+  ["/traffic.html", "/city.html?mode=traffic"],
+  ["/zoning.html", "/city.html?mode=zoning"],
+]);
+
+function legacyRedirect(url, pathname, res) {
+  const target = LEGACY_PAGES.get(pathname);
+  if (!target) return false;
+  const query = url.searchParams.toString();
+  res.writeHead(302, {
+    Location: target + (query ? `&${query}` : ""),
+    "Cache-Control": "no-store",
+  });
+  res.end();
+  return true;
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
   const pathname = decodeURIComponent(url.pathname);
@@ -203,6 +224,7 @@ const server = createServer((req, res) => {
     handleApi(req, res, url, pathname);
     return;
   }
+  if (legacyRedirect(url, pathname, res)) return;
   const file = safePath(req.url);
   if (!file || !existsSync(file)) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });

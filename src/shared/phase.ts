@@ -9,8 +9,12 @@ export function readSharedPhase(fallback: number): number {
       const parsed = Number(query);
       if (Number.isFinite(parsed)) value = Math.round(parsed);
     } else {
-      const stored = Number(localStorage.getItem(PHASE_KEY));
-      if (Number.isFinite(stored)) value = Math.round(stored);
+      // `Number(null)` is 0, which would silently pin every fresh visit to P1.
+      const stored = localStorage.getItem(PHASE_KEY);
+      if (stored !== null && stored !== "") {
+        const parsed = Number(stored);
+        if (Number.isFinite(parsed)) value = Math.round(parsed);
+      }
     }
   } catch {
     /* storage/URL unavailable: keep fallback */

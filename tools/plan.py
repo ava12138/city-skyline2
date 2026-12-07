@@ -20,9 +20,14 @@ Proposal format:
     {"op": "update", "dataset": "traffic", "id": "AR_S1_ARC", "fields": {"notes": "..."}},
     {"op": "add", "dataset": "zoning", "collection": "blocks", "item": {...}},
     {"op": "remove", "dataset": "zoning", "collection": "facilities", "id": "..."},
+    {"op": "set", "dataset": "traffic", "path": "meta.ui.views", "value": [...]},
     {"op": "replace", "dataset": "strategy", "value": {...}}
   ]
 }
+
+`set` only accepts display-contract paths under `meta.` (e.g. `meta.ui.views`,
+`meta.ui.defaultView`): the UI contract belongs in content, but a whole-dataset
+`replace` would rewrite every feature just to change a label.
 """
 import argparse
 import copy
@@ -162,6 +167,25 @@ def apply_operations(base, operations):
                 raise ValueError("operation %d: replace.value must be an object" % index)
             result[dataset_name] = copy.deepcopy(value)
             summary.append({"op": "replace", "dataset": dataset_name})
+            continue
+        if kind == "set":
+            path = str(op.get("path") or "")
+            parts = [p for p in path.split(".") if p]
+            if len(parts) < 2 or parts[0] != "meta":
+                raise ValueError(
+                    "operation %d: set.path must start with 'meta.' (display contract only)" % index
+                )
+            target = dataset
+            for part in parts[:-1]:
+                if not isinstance(target, dict) or part not in target:
+                    raise ValueError("operation %d: set.path not found: %s" % (index, path))
+                target = target[part]
+            if not isinstance(target, dict):
+                raise ValueError("operation %d: set.path parent is not an object: %s" % (index, path))
+            if "value" not in op:
+                raise ValueError("operation %d: set requires value" % index)
+            target[parts[-1]] = copy.deepcopy(op["value"])
+            summary.append({"op": "set", "dataset": dataset_name, "path": path})
             continue
         if kind not in ("add", "update", "remove"):
             raise ValueError("operation %d: bad op %r" % (index, kind))

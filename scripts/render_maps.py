@@ -389,7 +389,7 @@ def main():
     save_out(
         c2, ov2,
         f"02｜宣彤市交通专精 v{tver} (P1-P2细部)：P1永久接外 · S2北贯边界 · 双山东菱形",
-        "对应交互网页：traffic.html (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
+        "对应交互网页：city.html?mode=traffic (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
         f"v{tver} P1-P2 施工落地要点",
         [
             ("#f97316", "① P1 沿最终走廊接西津门户", "从西津门户 (82,780) 经 (165,805)、云屏 (445,872) 先铺双车道接双山大道，P2 原位拓宽与升立交。"),
@@ -423,7 +423,7 @@ def main():
     save_out(
         c3, ov3,
         f"03｜宣彤市交通专精 v{tver} (P1-P5全景)：零断头S2外环 · 晴峡直连 · {ic_cnt}立交",
-        "对应交互网页：traffic.html (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
+        "对应交互网页：city.html?mode=traffic (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
         f"宣彤市现代综合交通体系 (v{tver})",
         [
             ("#f97316", f"[高速不穿城+{ic_cnt}降级立交] 分期落地", "双山东改 (680,852) 小型菱形；东镜立交先留地按车流再建；西津/东溟均配货站专用联络路。"),
@@ -576,19 +576,19 @@ def main():
         render_zoning_png(
             phase, zoning_views[view], f"{number:02d}_区域专精_P{phase}{district}设施选址图.png",
             f"{number:02d}｜区域专精 v{zoning_version} · P{phase} {district}",
-            "对应交互网页 zoning.html · 圆点为设施或入口位置，色块为用地范围",
+            "对应交互网页 city.html?mode=zoning · 圆点为设施或入口位置，色块为用地范围",
             f"{district}开工顺序与接入", items,
         )
     colors = [(item["color"], item["name"], "") for item in zoning["zoneTypes"]]
     render_zoning_png(
-        5, zoning_views["full"], "12_区域专精_P1至P5全城用地分区总图.png",
+        5, zoning_views["all"], "12_区域专精_P1至P5全城用地分区总图.png",
         f"12｜区域专精 v{zoning_version} · P1–P5 全城用地分区",
         "九区用地随现有路网铺展 · 水体、山体、保护区与路权保留",
         "用地分区色卡", colors, overview=True,
     )
-    if "s2north" in zoning_views:
+    if "s2n" in zoning_views:
         render_zoning_png(
-            4, zoning_views["s2north"], "13_区域专精_P4北涧退工与岸线修复图.png",
+            4, zoning_views["s2n"], "13_区域专精_P4北涧退工与岸线修复图.png",
             f"13｜区域专精 v{zoning_version} · P4 北涧退工与岸线修复",
             "P4 前完成西北污染源退出 · 先落实公用设施接替，再开放修复岸线",
             "北涧北岸分期",

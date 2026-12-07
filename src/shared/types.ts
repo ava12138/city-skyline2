@@ -67,6 +67,8 @@ export interface ViewDef {
   id: string;
   label: string;
   bbox: [number, number, number, number];
+  /** Engineering-view family: whole map, a phase's build area, or a district. */
+  kind?: "overview" | "phase" | "district";
 }
 
 export interface PhaseDef {

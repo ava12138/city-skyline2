@@ -14,6 +14,7 @@
 | 改前端、后端 API、构建、CI、一键启动 | **[README.md](README.md)** |
 | 用 agent 读数据、导入地图、写 proposal、apply/rollback | **[docs/AGENT_WORKBENCH.md](docs/AGENT_WORKBENCH.md)** |
 | 给玩家看的阶段/区/路网速查 | **[docs/XUANTONG_MASTERPLAN.md](docs/XUANTONG_MASTERPLAN.md)** |
+| 改「城市建设」合并页（交通/用地/综合三模式、设施去重、图层顺序） | **[docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md)** |
 
 **任何会话在修改 `content/*.json` 前，必须先读 `docs/XUANTONG_PLAN.md`。** 规划命名、坐标基准、九大区、六门户、六级道路后缀、纯数字地铁、公共机构名称都以该文件为准。
 
@@ -23,7 +24,7 @@
 
 - 输入：一张游戏地图截图；
 - 后端：把地图落成 1600×1600 底图，规划阶段策略、路网与区域，定稿写入 `content/`；
-- 前端：Vite + TypeScript 三页工作台，通过只读 API 展示和微调；
+- 前端：Vite + TypeScript **两页**工作台（`index.html` 发展阶段 / `city.html` 城市建设），通过只读 API 展示和微调；
 - Agent：用 `tools/plan.py` 读取、提案、写回、回滚，不直接手改数据。
 
 目标不是通用 GIS，也不是多用户 SaaS。**不要为了“框架完整”引入不必要的前端规范、状态库或后端服务。**
@@ -46,6 +47,9 @@ src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API 
 - **后端内容**：`content/*.json` 是唯一事实源；`tools/validate.py`、`tools/build.py`、`tools/plan.py`、`tools/render_maps.py` 负责校验、定稿、写回与出图。
 - **后端 API**：`tools/serve.mjs` 提供 `/api/state`、`/api/manifest`、`/api/map`、`/api/content/:dataset`；只读，不写文件。
 - **前端**：`src/` 只通过 `/api` 取数，**不直接 import `content/`**；前端可替换/美化而不动规划数据。
+- **页面**：只有两页入口——`index.html`（发展阶段）与 `city.html`（城市建设，默认 `?mode=integrated`，另有 `traffic` / `zoning`）。旧 `traffic.html` / `zoning.html` 不再是文件，由 `tools/serve.mjs` 与 Vite dev 中间件 302 到 `city.html`；不要在文档或环境里重新生成这两个页面。
+- **视图契约**：`content/*.json → meta.ui.views` 是全工作台唯一一份工程视图表；两份数据集必须逐项一致（id / label / kind / bbox），`validate.py` 会直接报错。`kind ∈ overview | phase | district`，前端按它分组，不再做 id 别名。改视图清单走 `plan.py propose` 的 `set` 操作（`{"op":"set","dataset":"traffic","path":"meta.ui.views","value":[...]}`，只允许 `meta.` 前缀）。
+- **合并页分层**：`src/pages/city/` 下 `traffic-layer.ts`（路网/轨道/公交/水运/航空）、`zoning-layer.ts`（色块/用地结构）、`sites.ts`（跨数据集设施去重后的一枚标记）、`layers.ts`（模式预设 + 图层组 + 综合筛选预设）、`main.ts`（唯一相机/阶段/选中/标签/分屏场景编排入口）。模式只给图层勾选一个默认值，之后以勾选状态为准；分屏对比把整个场景画两遍再 clipPath 切半，左右阶段任选。
 - **展示契约**：阶段轴、视口、岸线样式、指南文案等约定在 `content/*.json` 的 `meta.ui`；前端运行时校验未知岸线/断引用/计数不一致并显示黄色提示条。
 - **一键启动**：`start.bat` 启动 `tools/serve.mjs`，同时提供 API 与 `dist/` 静态页；只起一个 Node 进程。
 - **开发**：`npm run dev` 使用 Vite dev server，`vite.config.ts` 内置同形状 `/api` 中间件。
@@ -113,7 +117,7 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 1. `python tools/validate.py`：结构、命名、跨文件引用、水体/ECO/双山 0 error。
 2. `python tools/build.py` + `python tools/build.py --check`：`data/*.js`、`manifest.json` 无漂移。
 3. `node tools/check_html_js.cjs` + `node tools/contract_test.cjs` + `node tools/ui_logic_test.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、UI 契约、草稿/提案/导入、TS、Vite 零报错。
-4. 有 Edge/Chrome 时 `npm run smoke`：三页渲染、地图/立交图加载、阶段切换、缩放交互通过。
+4. 有 Edge/Chrome 时 `npm run smoke`：两页渲染（城市建设默认综合、三模式、任选两阶段分屏、综合筛选）、旧链接 302、地图/立交图加载、阶段切换、缩放交互通过。
 5. 改了坐标/名称/图例：`python scripts/render_maps.py` 重绘并用 `read_file` 查看 PNG。
 6. 规划命名 100% 符合 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md) 第 3 章；零旧称残留。
 
@@ -123,7 +127,7 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 start.bat                         # 一键启动：构建过期则重建，然后起 API + 静态服务
 python tools/plan.py status --json
 npm run verify                    # content 校验 + 生成物漂移 + TypeScript
-npm run smoke                     # 无头浏览器冒烟
+npm run smoke                     # 无头浏览器冒烟（两页 + 三模式 + 旧链接 302）
 npm run perf                      # 无头浏览器性能基准（.plan/perf/latest.json）
 python tools/build.py             # 生成 data/*.js + manifest
 python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar

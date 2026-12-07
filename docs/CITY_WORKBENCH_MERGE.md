@@ -1,12 +1,64 @@
-# 路网交通 + 区域设施合并为「城市建设」单页 — 评估与实施指导
+# 路网交通 + 区域设施合并为「城市建设」单页 — 实施说明
 
-> 状态：**评估稿，本文不实施。**
+> 状态：**已实施（v1）**。本文保留评估与分阶段设计，并记录最终实现与偏差。
 > 目标：把 `traffic.html` 与 `zoning.html` 合并成一个“城市建设”工作台，让路网、轨道、公交、用地、公共设施在同一张图上联动。
-> 结论：**可行，建议做；但只合并工作台，不合并 `content/traffic.json` 与 `content/zoning.json`。**
+> 结论：**已做；只合并工作台，未合并 `content/traffic.json` 与 `content/zoning.json`。**
 
 ---
 
-## 0. TL;DR
+## 0. 落地结果（先看这里）
+
+```text
+city.html                      # 唯一城市建设入口：?mode=traffic|zoning|integrated
+src/pages/city/
+  main.ts                      # 相机/阶段/选中/URL/工具栏/双草稿/双提案/唯一标签入口
+  traffic-layer.ts             # 路网·铁路·地铁·电车·BRT·公交·水运·航空·岸线·立交图谱
+  zoning-layer.ts              # 用地色块·用地结构·分区/设施色卡·P1/P2 分屏
+  sites.ts                     # 去重后的设施站点（交通/用地两侧合一）
+  layers.ts                    # 三模式可见矩阵（图层顺序与透明度起点）
+  context.ts                   # 图层模块与宿主（main.ts）之间的接口
+  style.css                    # 合并样式，图层前缀 .layer-traffic / .layer-zoning
+src/shared/cityIndex.ts        # 跨数据集设施归并（facilityRef → 同坐标 → ≤12px + 名称包含）
+```
+
+- 旧页 `traffic.html` / `zoning.html` **已删除**；`tools/serve.mjs` 与 `vite.config.ts` 的 dev 中间件把旧地址 302 到 `city.html?mode=...`，查询参数原样保留。smoke 覆盖三种旧链接。
+- 导航从三页变两页：`01 发展阶段` / `02 城市建设`；模式切换在工具条的分段控件里，不再占顶级导航。
+- 数据侧零改动：没有合并 JSON、没有新增 `/api/city`、没有改 `plan.py`/`build.py`/`validate.py` 的数据集定义，也没有为去重删除任何交通点或设施。
+- 验证：`npm run verify`、`npm run build:web`、`npm run smoke`（两页 + 三模式 + 旧链接 302 + 设施去重 + 双草稿/双提案 + PNG/PDF + 768/1024 布局）全绿。
+
+### 0.1 与评估稿的偏差（实施时定的）
+
+1. **标签只保留一个入口**：两个图层模块不再调用 `appendPriorityLabels`，只把 `LabelCandidate[]` 推给 `main.ts`；`main.ts` 在全图合成后调用一次，避免两套避让互相压盖。
+2. **设施渲染整体移出 zoning-layer**：`sites.ts` 统一画交通点与设施点，`zoning-layer` 只画色块/结构/分屏；`traffic-layer` 跳过已并入站点的点要素。这样“机务段/总站两个点”在渲染层根治，而不是靠命名特判。
+3. **站点与设施的保留规则**：站点在任一角色存活期间都显示（`phase = min(成员)`、`retirePhase = max(成员)`）；用地模式只显示“用地侧还活着”的设施，避免退工地块在用地视图里还挂着一个设施点。
+4. **模式可见矩阵放在 `layers.ts`**，而不是把两套 `visSub`/`visZones` 互相同步。切换模式只改“画什么”，用户的细类开关保留；`任务预设` 按钮才会重置开关。
+5. **分屏只在用地模式生效**（`state.compare && mode === zoning`），并且同样裁剪设施站点，符合“分屏裁剪不能只作用在色块层”的要求。
+6. **视图合并**：交通的 6 个常用全景做一级按钮，用地的 9 个分区/工程视图进“更多视图”折叠区；id 冲突的 `p12`/`east` 保留交通侧语义，用地侧改名为 `s3_east`。
+7. **搜索**：一个输入框，结果按 `设施 / 交通 / 岸线 / 街区` 分组；标题/ID 命中优先于备注命中，设施结果只出现一次（合并站点用交通侧角色名做别名，搜索“宣中西公交电车停保场”能命中 `FAC_S2_WEST_DEPOT`）。街区和设施仍能按“用地类型 / 设施分类”名称命中，语义与原两页一致。
+8. **标签避让修正**：`appendPriorityLabels` 之前把 `y` 当文本框中心、并按固定 `charWidth` 估宽，中文标签在 1440px 会互相压线。合并页改成：CJK 按 1.5×`charWidth`、拉丁按 0.56×`charWidth` 估宽，`y` 按基线取框（−0.8em / +0.25em），并保留 1.5px 安全边距；同时新增 `occupied` 参数，把路牌、地铁线路牌、“预留”角标、门户圆点占用的矩形喂给避让器。1440px 下三种模式的标签互相压盖降到 0（用 `getBBox()` 逐个求交验证）。
+
+### 0.2 v2 信息架构重做（2026-12，按使用反馈）
+
+第一版把两页的功能原样搬进一个左栏，结果是「视图 + 任务预设 + 交通分类 + 叠加参考 + 搜索 + 用地结构 + 两套色卡 + 路网读法」平铺十几张卡，且默认落在交通模式。v2 改成：
+
+1. **默认综合**：`city.html` 无参数时进 `integrated`；模式顺序改为 `综合 / 交通 / 用地`。
+2. **视图进模式行**：`地图视图` 卡片删除，改成命令栏模式按钮旁的 `视图` 下拉，按 `全景 / 阶段 P1–P5 / 分区 S1–S9` 三组（18 项）。
+3. **左栏自共性到个性**：`阶段对比`（任意两阶段分屏）→ `综合筛选`（5 个镜头预设，仅综合）→ `图层`（8 组图层 + 标签/策略 + 骨架/全量 + 透明度，全模式通用）→ `快速定位`；其后才是 `交通编辑` / `用地编辑` 两个可折叠抽屉（19 类细类、地铁线路、14 类用地 + 9 类设施）。原「任务预设」三按钮与「路网读法」独立卡并入上述结构。
+4. **模式只给默认值**：模式切换把图层勾选重置为该模式的默认组合，之后以勾选状态为准；手改任意勾选会把 `综合筛选` 的高亮复位为「无预设」，不再出现“勾着但被模式藏掉”。
+5. **分屏对比升级为场景级**：左右各选一个阶段（默认 P1 / P5），整个场景（色块 + 路网 + 轨道 + 设施 + 标签）各画一遍再 clipPath 切半；三个模式通用，分屏期间只读。旧实现只支持 P1 vs P2 且只裁色块层，已删除。
+6. **工程视图描述统一**：内容提案 `ui-views-unified` 把两份数据集的 `meta.ui.views` 写成同一份 18 项清单（`kind` = overview / phase / district，阶段视图 bbox = 该阶段开工分区的并集），`validate.py` 强制两侧逐项一致；前端删除 `p12`/`east` 别名与 `s3_east` 补丁。改动走新增的 `plan.py` `set` 操作（只允许 `meta.` 前缀）。
+7. **工作台字号放大**：UI chrome 基线 12.5px → 14px，按钮 13px、卡片标题 13px、行文本 13px、状态栏 12.5px、弹窗正文 12.5px；地图内 SVG 标签（13px / 片区 27px / 路牌 12px）保持不变。左右栏宽度 300 / 356px，1440px 下命令栏不横向滚动。
+8. **标签避让再校准**：CJK 估宽、基线框、底部 7px 余量、门户标签错层；1440 / 1180 / 1024 三种宽度、三种模式用 `getBBox()` 两两求交验证 0 压盖。
+
+### 0.3 已知取舍
+
+- 交通模式只显示交通类设施（枢纽/场站/货站），学校医院等不在交通视图里出现；要看全部设施请切“用地”或“综合”。
+- 合并站点用 `FAC_*` 的坐标和分类色；交通侧坐标（例如停保场点位与设施点位相差约 78px）不再单独落点，而是在检查器里作为“交通侧角色”列出。
+- `zoning` 模式下道路是压暗背景且不可点击；要选路请切“交通/综合”。
+
+---
+
+## 评估稿 TL;DR（原文保留）
 
 - **推荐**：新建 `city.html` / `src/pages/city/`，一个地图、一套相机/阶段/搜索/草稿，三种工作模式：`交通`、`用地`、`综合`。
 - **保留**：`traffic.json`、`zoning.json`、`/api/state`、`plan.py`、`build.py`、`validate.py` 的数据边界不变。
@@ -220,17 +272,18 @@ type CitySelection =
 
 ## 4. 技术设计
 
-### 4.1 建议文件结构
+### 4.1 建议文件结构（实施后为准）
 
 ```text
 city.html
 src/pages/city/
   main.ts              # bootstrap、状态、URL、模式、工具栏、渲染编排、导出
-  traffic-layer.ts     # 从 traffic/main.ts 抽出的图层渲染/选中/检查器
-  zoning-layer.ts      # 从 zoning/main.ts 抽出的色块/设施/标签/分屏
-  inspector.ts         # 统一检查器
-  layers.ts            # 图层定义、预设、可见性矩阵
-  style.css            # 合并后的页面样式
+  context.ts           # CityHost / CitySelection / CityMode 接口
+  traffic-layer.ts     # 图层渲染/选中/检查器/侧栏/立交图谱（来自旧 traffic/main.ts）
+  zoning-layer.ts      # 色块/分屏/用地结构/侧栏/检查器（来自旧 zoning/main.ts）
+  sites.ts             # 去重后的设施点位 + 设施检查器卡片
+  layers.ts            # 图层定义、模式预设、可见性矩阵
+  style.css            # 合并后的页面样式（.layer-traffic / .layer-zoning 前缀）
 src/shared/
   cityIndex.ts         # 跨数据集索引 / 重复设施归并
 ```
@@ -584,23 +637,24 @@ npm run perf
 
 ---
 
-## 10. 给新会话的启动提示（可直接粘贴）
+## 10. 后续维护的启动提示（可直接粘贴）
 
 ```text
 先读 docs/CITY_WORKBENCH_MERGE.md、AGENTS.md、README.md、
-src/pages/traffic/main.ts、src/pages/zoning/main.ts、src/shared/{data,proposal,labels,layout}.ts。
+src/pages/city/{main,traffic-layer,zoning-layer,sites,layers,context}.ts、
+src/shared/{data,proposal,labels,layout,cityIndex}.ts。
 
-任务：把 traffic.html 与 zoning.html 合并为 city.html 单页三模式（交通/用地/综合），
-保留 content/traffic.json 与 content/zoning.json 分离；用现有 /api/state。
-
-先做 Phase 0-1：新页骨架 + 双模式 + 旧链接 302；
-再做 Phase 2-3：上下文叠加 + 统一标签/图层顺序；
-最后 Phase 4-6：统一搜索/检查器、设施去重、测试与文档。
+背景：traffic.html / zoning.html 已合并为 city.html 单页三模式（交通/用地/综合），
+content/traffic.json 与 content/zoning.json 仍分离；旧链接由 serve.mjs 与 Vite dev 302。
 
 硬约束：
 - 不直接改 content/*.json；如补 facilityRef，走 plan.py propose/apply。
-- 不合并 data/*.js / manifest.json。
+- 不合并 data/*.js / manifest.json；不新增“城市总数据”API。
 - 不引入框架；普通 TS + 现有 Camera/labels/layout/export。
+- 图层模块只往 main.ts 传入的 DocumentFragment 追加节点，不调用 svg.replaceChildren，
+  也不调用 appendPriorityLabels（统一入口在 main.ts）。
+- 新图层样式加 .layer-traffic / .layer-zoning 前缀，避免两套 CSS 互相覆盖。
+- 去重只发生在 src/shared/cityIndex.ts 与渲染层，不删除交通点/设施数据。
 - 每次阶段结束跑 npm run verify + npm run smoke，并截图 1440 亮/暗。
-- 当前工作区有并行 content/renders 改动，提交前必须拆分。
+- 当前工作区可能有并行 content/renders 改动，提交前必须拆分。
 ```

@@ -24,7 +24,8 @@
       "views": [
         {
           "id": "all",
-          "label": "宣彤全图",
+          "kind": "overview",
+          "label": "宣彤全域",
           "bbox": [
             0,
             0,
@@ -33,18 +34,97 @@
           ]
         },
         {
-          "id": "p12",
-          "label": "P1-P2 主城",
+          "id": "p1",
+          "kind": "phase",
+          "label": "P1 彤湾起步",
           "bbox": [
-            75,
-            415,
-            1075,
+            505,
+            600,
+            815,
+            935
+          ]
+        },
+        {
+          "id": "p2",
+          "kind": "phase",
+          "label": "P2 宣中东湾",
+          "bbox": [
+            335,
+            690,
+            1055,
             1100
           ]
         },
         {
-          "id": "nw",
-          "label": "西津水道",
+          "id": "p3",
+          "kind": "phase",
+          "label": "P3 镜湾晴澜",
+          "bbox": [
+            295,
+            995,
+            1508,
+            1513
+          ]
+        },
+        {
+          "id": "p4",
+          "kind": "phase",
+          "label": "P4 东峡山阳",
+          "bbox": [
+            82,
+            88,
+            1508,
+            987
+          ]
+        },
+        {
+          "id": "p5",
+          "kind": "phase",
+          "label": "P5 西原东溟",
+          "bbox": [
+            82,
+            88,
+            1508,
+            1420
+          ]
+        },
+        {
+          "id": "s1",
+          "kind": "district",
+          "label": "S1 彤湾",
+          "bbox": [
+            505,
+            600,
+            815,
+            935
+          ]
+        },
+        {
+          "id": "s2",
+          "kind": "district",
+          "label": "S2 宣中 CBD",
+          "bbox": [
+            335,
+            690,
+            610,
+            895
+          ]
+        },
+        {
+          "id": "s2n",
+          "kind": "district",
+          "label": "S2 北涧北岸",
+          "bbox": [
+            82,
+            88,
+            320,
+            725
+          ]
+        },
+        {
+          "id": "s2nw",
+          "kind": "district",
+          "label": "S2 西津水道",
           "bbox": [
             70,
             70,
@@ -53,37 +133,95 @@
           ]
         },
         {
-          "id": "south",
-          "label": "P3 镜湾晴澜",
+          "id": "s2w",
+          "kind": "district",
+          "label": "S2 西门户重工",
           "bbox": [
-            220,
-            910,
-            1520,
-            1520
+            80,
+            425,
+            375,
+            1140
           ]
         },
         {
-          "id": "east",
-          "label": "P4 东峡山阳",
+          "id": "s3",
+          "kind": "district",
+          "label": "S3 东湾半岛",
           "bbox": [
-            220,
-            160,
-            1520,
-            1010
+            720,
+            760,
+            1055,
+            1100
           ]
         },
         {
-          "id": "ne",
-          "label": "P5 东溟重工",
+          "id": "s4",
+          "kind": "district",
+          "label": "S4 镜湾",
           "bbox": [
+            295,
+            995,
+            974,
+            1513
+          ]
+        },
+        {
+          "id": "s5",
+          "kind": "district",
+          "label": "S5 晴澜",
+          "bbox": [
+            1091,
+            1225,
+            1508,
+            1513
+          ]
+        },
+        {
+          "id": "s6",
+          "kind": "district",
+          "label": "S6 东峡",
+          "bbox": [
+            986,
+            258,
+            1508,
+            987
+          ]
+        },
+        {
+          "id": "s7",
+          "kind": "district",
+          "label": "S7 山阳",
+          "bbox": [
+            270,
+            266,
             1060,
-            70,
-            1540,
-            560
+            627
+          ]
+        },
+        {
+          "id": "s8",
+          "kind": "district",
+          "label": "S8 西原",
+          "bbox": [
+            82,
+            991,
+            349,
+            1420
+          ]
+        },
+        {
+          "id": "s9",
+          "kind": "district",
+          "label": "S9 东溟",
+          "bbox": [
+            1125,
+            88,
+            1508,
+            489
           ]
         }
       ],
-      "defaultView": "p12",
+      "defaultView": "all",
       "defaultPhase": 5,
       "copy": {
         "guideTitle": "交通工作台使用指南",

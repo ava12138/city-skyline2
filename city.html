@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>宣彤市 · 城市建设 — 长期规划工作台</title>
+<script>
+  try {
+    var q = new URLSearchParams(location.search).get("theme");
+    var stored = localStorage.getItem("cs2_ui_v2:theme");
+    var theme = q === "light" || q === "dark"
+      ? q
+      : (stored === "light" || stored === "dark"
+        ? stored
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    document.documentElement.dataset.theme = theme;
+  } catch (e) { /* theme defaults to light */ }
+</script>
+</head>
+<body>
+<div class="app" data-mode="integrated">
+
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="宣彤市长期规划工作台首页">
+      <span class="brand-mark">宣</span>
+      <span class="brand-text">
+        <b>宣彤市</b>
+        <small>XUANTONG PLANNING DESK</small>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="规划工作台页面">
+      <a href="./index.html"><i>01</i>发展阶段</a>
+      <a class="active" href="./city.html"><i>02</i>城市建设</a>
+    </nav>
+    <div class="top-meta">
+      <span class="sync"><i></i>已同步 <b id="build-id">--</b></span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换亮暗主题" title="切换亮暗主题">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="campaign" aria-label="阶段视图">
+    <div class="campaign-title">
+      <span class="eyebrow">City / 02</span>
+      <b>城市建设</b>
+      <small>路网 · 轨道 · 公交 · 用地 · 公共设施，同一张图联动</small>
+    </div>
+    <div class="phase-track" id="phase-group" role="tablist" aria-label="阶段筛选"></div>
+    <div class="campaign-stat">
+      <span>阶段 / Phase</span>
+      <b id="campaign-code">P5</b>
+      <small id="campaign-meta">全网</small>
+    </div>
+  </section>
+
+  <section class="commandbar city-commandbar" aria-label="城市建设工具">
+    <div class="mode-row">
+      <div class="btn-group mode-group" id="mode-group" role="group" aria-label="工作模式">
+        <button data-mode="integrated" class="active" aria-pressed="true" title="色块 + 骨架路网 + 轨道 + 设施叠加">综合</button>
+        <button data-mode="traffic" aria-pressed="false" title="路网 / 轨道 / 公交 / 水运 / 航空">交通</button>
+        <button data-mode="zoning" aria-pressed="false" title="街坊 / 用地类型 / 公共设施">用地</button>
+      </div>
+      <label class="view-picker" title="工程视图：全景 / 阶段 / 分区">
+        <span>视图</span>
+        <select id="view-select" aria-label="工程视图"></select>
+      </label>
+    </div>
+    <span class="cmd-sep" aria-hidden="true"></span>
+    <span class="cmd-label">编辑</span>
+    <div class="btn-group" id="tool-group">
+      <button data-tool="select" class="active">查看</button>
+      <button data-tool="edit">编辑</button>
+      <button data-tool="draw_line" data-modes="traffic integrated">画路</button>
+      <button data-tool="draw_point" data-modes="traffic integrated">标点</button>
+      <button data-tool="add_fac" data-modes="zoning integrated">标设施</button>
+    </div>
+    <button id="btn-finish" class="primary" style="display:none;">完成 (Enter)</button>
+    <button id="btn-undo">撤销（交通）</button>
+    <button id="btn-clear-sel">全景</button>
+    <div class="btn-group layout-tools" aria-label="布局">
+      <button id="btn-toggle-left" type="button" aria-pressed="true" title="折叠/展开左栏 (Alt+[)">左栏</button>
+      <button id="btn-toggle-right" type="button" aria-pressed="true" title="折叠/展开右栏 (Alt+])">右栏</button>
+      <button id="btn-map-only" type="button" aria-pressed="false" title="地图独占 (Alt+M)">地图独占</button>
+    </div>
+    <span class="cmd-spacer"></span>
+    <details class="export-menu" id="import-menu">
+      <summary>导入</summary>
+      <div class="export-menu-body">
+        <button id="btn-import-traffic" title="导入交通数据（校验后再写入草稿）">导入 traffic.json</button>
+        <button id="btn-import-zoning" title="导入用地数据（校验后再写入草稿）">导入 zoning.json</button>
+      </div>
+    </details>
+    <input type="file" id="file-input-traffic" accept=".json" style="display:none;" />
+    <input type="file" id="file-input-zoning" accept=".json" style="display:none;" />
+    <details class="export-menu">
+        <summary>导出</summary>
+        <div class="export-menu-body">
+          <button id="btn-export-json-traffic" class="export-btn">导出 traffic.json</button>
+          <button id="btn-export-json-zoning">导出 zoning.json</button>
+          <button id="btn-export-js">导出 data.js（交通）</button>
+          <button id="btn-export-png">导出全图</button>
+          <div class="btn-group" aria-label="导出当前视图">
+          <button id="btn-export-view" title="导出当前视图为 PNG 图纸">视图 PNG</button>
+          <button id="btn-export-pdf" title="导出当前视图为 A3 PDF 图纸">视图 PDF</button>
+          </div>
+          <button id="btn-export-stale-traffic" hidden>导出旧草稿（交通）</button>
+          <button id="btn-export-stale-zoning" hidden>导出旧草稿（用地）</button>
+          <button id="btn-export-proposal-traffic" class="primary">导出交通提案</button>
+          <button id="btn-export-proposal-zoning" class="primary">导出用地提案</button>
+        </div>
+      </details>
+    <details class="export-menu" id="reset-menu">
+      <summary>重置</summary>
+      <div class="export-menu-body">
+        <button id="btn-reset-traffic" class="danger">重置交通</button>
+        <button id="btn-reset-zoning" class="danger">重置用地</button>
+      </div>
+    </details>
+  </section>
+
+  <div class="workspace">
+
+    <aside class="rail rail-left" aria-label="视图、对比与图层">
+      <div class="rail-head">
+        <span class="eyebrow">City workbench</span>
+        <b>城市建设</b>
+      </div>
+
+      <!-- 0. Common: pinned quick jump -->
+      <section class="card search-card" id="card-search">
+        <div class="card-title">快速定位</div>
+        <input id="city-search" type="search" placeholder="路名 / 设施 / 街区 / 岸线 / ID" autocomplete="off" aria-label="搜索路网、设施、街区或岸线" />
+        <div id="city-search-results" class="search-results"></div>
+      </section>
+
+      <!-- 1. Common: phase comparison (any two phases) -->
+      <section class="card" id="card-compare">
+        <div class="card-title">
+          <span>阶段对比</span>
+          <small class="card-sub" id="view-readout">宣彤全域</small>
+        </div>
+        <label class="compare-toggle">
+          <input type="checkbox" id="chk-compare" />
+          <span>P1–P5 分屏对比</span>
+        </label>
+        <div class="compare-phases">
+          <label>左 <select id="cmp-left" aria-label="左侧阶段"></select></label>
+          <label>右 <select id="cmp-right" aria-label="右侧阶段"></select></label>
+        </div>
+        <input type="range" id="split-slider" class="compare-slider" min="300" max="1300" value="800" disabled aria-label="分屏分界线位置" />
+        <p class="rail-note" id="compare-note">关闭对比时按阶段轴显示单张地图。</p>
+        <div class="phase-summary" id="phase-summary"></div>
+      </section>
+
+      <!-- 2. Integrated only: reading filters -->
+      <section class="card" data-modes="integrated" id="card-filters">
+        <div class="card-title">
+          <span>综合筛选</span>
+          <small class="card-sub">镜头预设</small>
+        </div>
+        <div class="filter-chips" id="filter-chips" role="group" aria-label="综合筛选">
+          <button data-filter="all" class="active">全部</button>
+          <button data-filter="skeleton">交通骨架</button>
+          <button data-filter="landuse">用地与设施</button>
+          <button data-filter="shore">岸线堤防</button>
+          <button data-filter="hubs">枢纽场站</button>
+        </div>
+        <p class="rail-note" id="filter-note">只改图层开关，不动阶段（对比开启时两半同用这套开关）。</p>
+      </section>
+
+      <!-- 3. Common: layer groups + reading mode + opacity -->
+      <section class="card" id="card-layers">
+        <div class="card-title">
+          <span>图层</span>
+          <small class="card-sub">全模式通用</small>
+        </div>
+        <div class="layer-grid">
+          <label class="sub-row"><input type="checkbox" data-layer="zones" checked /><span>用地色块</span></label>
+          <label class="sub-row"><input type="checkbox" data-layer="road" checked /><span>道路</span></label>
+          <label class="sub-row"><input type="checkbox" data-layer="rail" checked /><span>铁路轨道</span></label>
+          <label class="sub-row"><input type="checkbox" data-layer="transit" checked /><span>电车公交</span></label>
+          <label class="sub-row"><input type="checkbox" data-layer="airwater" checked /><span>水运航空</span></label>
+          <label class="sub-row"><input type="checkbox" data-layer="shore" checked /><span>岸线</span></label>
+          <label class="sub-row"><input type="checkbox" id="chk-layer-sites" checked /><span>设施</span></label>
+          <label class="sub-row"><input type="checkbox" id="chk-labels" checked /><span>标签</span></label>
+        </div>
+        <label class="sub-row"><input type="checkbox" id="chk-strat" checked /><span>策略边界 / 6 大门户</span></label>
+        <div class="segmented" id="read-mode-group" data-modes="traffic integrated" role="group" aria-label="路网读法">
+          <button type="button" data-read="skeleton" class="active">骨架</button>
+          <button type="button" data-read="full">全量</button>
+        </div>
+        <div class="slider-row">
+          <span>图层透明</span>
+          <input type="range" id="op-slider" min="20" max="100" value="95" />
+          <span id="op-val">95%</span>
+        </div>
+      </section>
+
+      <!-- 4. Mode-specific editing drawers -->
+      <details class="card editor-card" data-modes="traffic integrated" id="traffic-editor">
+        <summary class="card-title">
+          <span>交通编辑</span>
+          <small class="card-sub">路线 / 轨道 / 公交</small>
+        </summary>
+        <div class="route-cat-chips" id="route-cat-chips" role="group" aria-label="路线大类快捷开关"></div>
+        <div class="metro-key" id="metro-line-key" hidden>
+          <div class="metro-key-head"><span>地铁线路</span><small>按线着色 · 点击定位</small></div>
+          <div class="metro-line-chips" id="metro-line-chips" role="group" aria-label="地铁线路快捷定位"></div>
+        </div>
+        <details class="layer-details" id="route-detail">
+          <summary>细类开关 · <span id="route-detail-count">--</span> 项</summary>
+          <div id="cat-controls"></div>
+        </details>
+        <div class="editor-actions">
+          <button id="btn-phase-only">累积 · 仅新增</button>
+          <button id="btn-reserve">不拆路预留</button>
+          <button id="btn-shore">堤岸 / 自然岸线</button>
+          <button id="btn-ic-gallery" class="gallery-btn">立交图谱</button>
+        </div>
+        <label class="sub-row"><input type="checkbox" id="chk-stops" /><span>显示所有可见公交/轨道站点</span></label>
+        <div class="route-legend" id="route-legend"></div>
+        <details class="ic-legend-details">
+          <summary>立交型式</summary>
+          <div class="ic-type-legend" id="ic-type-legend"></div>
+        </details>
+      </details>
+
+      <details class="card editor-card" data-modes="zoning integrated" id="zoning-editor">
+        <summary class="card-title">
+          <span>用地编辑</span>
+          <small class="card-sub">色块 / 设施</small>
+        </summary>
+        <div class="subhead-row"><span>用地结构</span><small id="landuse-phase">P5</small></div>
+        <div class="landuse-bar" id="landuse-bar"></div>
+        <div class="landuse-legend" id="landuse-legend"></div>
+        <div class="subhead-row">
+          <span>分区色卡 · <b id="zone-type-count">--</b> 类</span>
+          <button id="btn-all-zones">全选 / 关</button>
+        </div>
+        <div id="zone-controls"></div>
+        <div class="subhead-row">
+          <span>公共设施 · <b id="fac-total-count">--</b> 处</span>
+          <button id="btn-all-fac">全选 / 关</button>
+        </div>
+        <div id="fac-controls"></div>
+      </details>
+
+    </aside>
+
+    <main class="viewport" id="viewport" aria-label="宣彤市城市建设地图">
+      <div class="map-decor" aria-hidden="true">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+        <span class="map-stamp">原始底图 · 未加滤镜</span>
+      </div>
+      <div class="hud-compass">
+        <b>N ↑ · 西南风 ↙ → ↗</b>
+        <span class="hud-accent" id="phase-hud">查看：P5 全网</span>
+      </div>
+      <div class="hud-shore-legend" id="hud-shore-legend">
+        <b>真实海岸堤岸 · <span id="shore-legend-count">0</span> 段</b>
+        <div id="shore-legend-body"></div>
+      </div>
+      <div id="stage">
+        <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
+        <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
+      </div>
+    </main>
+
+    <aside class="rail rail-right" aria-label="城市建设要素与使用指南">
+      <div class="card" id="insp-empty">
+        <div class="card-title" id="guide-title">城市建设使用指南</div>
+        <div id="guide-body"></div>
+      </div>
+
+      <div class="card" id="insp-form" style="display:none;">
+        <div class="card-title">
+          <span id="insp-title">交通要素详情</span>
+          <button id="btn-corridor" style="display:none;">整条走廊</button>
+          <button id="btn-del" class="danger">删除</button>
+        </div>
+
+        <div id="ic-preview-card" class="ic-preview-box" style="display:none;">
+          <div class="ic-badge" id="ic-card-badge">立交型式</div>
+          <img id="ic-card-thumb" class="ic-preview-thumb" src="/assets/interchanges/turbine.jpg" alt="现实立交航拍示例" title="点击放大查看高清实景图与游戏铺法" />
+          <div class="ic-meta">
+            <div><b>衔接等级</b><span id="ic-card-fromto"></span></div>
+            <div><b>不拆路升级</b><span id="ic-card-upgrade"></span></div>
+            <div><b>匝道与重卡</b><span id="ic-card-ramp"></span></div>
+          </div>
+          <button id="btn-open-ic-modal" class="gallery-btn" style="width:100%;margin-top:8px;">查看现实立交示例大图</button>
+        </div>
+
+        <div id="shore-info-card" class="shore-badge-box" style="display:none;"></div>
+        <button id="btn-goto-site" class="link-button" type="button" hidden>关联设施</button>
+        <button id="btn-goto-shore" class="link-button" type="button" hidden>查看关联岸线</button>
+        <div id="transit-info-card" class="transit-card" style="display:none;"></div>
+
+        <div class="field"><label>名称</label><input id="f-name" /></div>
+        <div class="field"><label>分级类别</label><select id="f-sub"></select></div>
+        <div class="field"><label>建成阶段</label>
+          <select id="f-phase"></select>
+        </div>
+        <div class="field"><label>线型样式</label>
+          <select id="f-style">
+            <option value="solid">地面实线</option>
+            <option value="bridge">高速 / 跨海桥双边</option>
+            <option value="tunnel">地下快速环 / 隧道虚线</option>
+            <option value="rail">铁轨虚实线</option>
+            <option value="dashed">航道 / 公交点划线</option>
+            <option value="greenway">慢行步行 / 天桥绿道</option>
+          </select>
+        </div>
+        <div class="field"><label>玩家大白话说明</label><textarea id="f-notes"></textarea></div>
+      </div>
+
+      <div class="card" id="shore-form" style="display:none;">
+        <div class="card-title">
+          <span>海岸堤岸详情</span>
+          <button id="btn-close-shore" class="danger">关闭</button>
+        </div>
+        <div class="field"><label>名称</label><input id="sf-name" readonly /></div>
+        <div class="field"><label>岸线类型</label><input id="sf-class" readonly /></div>
+        <div class="field"><label>分区 / 阶段</label><input id="sf-zone" readonly /></div>
+        <div class="shore-stats">
+          <div><span>长度</span><b id="sf-length">--</b></div>
+          <div><span>护壁高程</span><b id="sf-elev">--</b></div>
+          <div><span>道路退线</span><b id="sf-setback">--</b></div>
+        </div>
+        <div class="field"><label>关联滨水道路</label><input id="sf-road" readonly /></div>
+        <button id="btn-goto-road" class="link-button" type="button" hidden>定位滨水道路</button>
+        <div class="field"><label>《天际线 2》实操</label><textarea id="sf-cs2" readonly></textarea></div>
+        <div class="field"><label>说明</label><textarea id="sf-notes" readonly></textarea></div>
+      </div>
+
+      <div class="card" id="z-insp-form" style="display:none;">
+        <div class="card-title">
+          <span>街区 / 设施详情</span>
+          <span class="insp-actions">
+            <button id="z-btn-clear-sel" type="button">取消选择</button>
+            <button id="z-btn-del" class="danger">删除</button>
+          </span>
+        </div>
+        <div class="field"><label>完整名称</label><input id="zf-name" /></div>
+        <div class="field"><label>地图简称（4–6 字）</label><input id="zf-short" /></div>
+        <div class="field" id="zwrap-zt"><label>用地类型</label><select id="zf-zt"></select></div>
+        <div class="field" id="zwrap-fl" style="display:none;"><label>设施分类</label><select id="zf-fl"></select></div>
+        <div class="field"><label>阶段</label>
+          <select id="zf-phase"></select>
+        </div>
+        <p id="zf-planning-status" class="rail-copy" hidden></p>
+        <div class="field"><label>玩家实战说明</label><textarea id="zf-notes"></textarea></div>
+        <div id="site-card-wrap" hidden>
+          <div class="site-card-head">交通侧 / 关联</div>
+          <div id="site-card" class="site-card"></div>
+        </div>
+      </div>
+
+      <details class="rail-details" open data-modes="traffic integrated">
+        <summary>交通铁律 · 展开</summary>
+        <div id="tips-box-traffic"></div>
+      </details>
+      <details class="rail-details" data-modes="zoning integrated">
+        <summary>涂色铁律 · 展开</summary>
+        <div id="tips-box-zoning"></div>
+      </details>
+    </aside>
+
+  </div>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span>坐标 <b id="coord-readout">(--, --)</b></span>
+      <span>里程 <b id="metric-readout">-- km</b></span>
+      <span id="count-readout"></span>
+    </div>
+    <div class="status-right">
+      <span title="滚轮缩放自动切换：片区名 / 设施名 / 街区名">标注 <b id="label-mode-readout">片区</b></span>
+      <span>缩放 <b id="zoom-readout">100%</b></span>
+      <span class="draft-chip"><i>交通</i><b id="save-status">已同步定稿</b></span>
+      <span class="draft-chip"><i>用地</i><b id="save-status-zoning">已同步定稿</b></span>
+      <span class="pill">本地只读 API · 城市台</span>
+    </div>
+  </footer>
+
+</div>
+<div id="tooltip"></div>
+
+<div id="ic-modal-backdrop" class="ic-modal-backdrop" role="dialog" aria-modal="true" aria-label="现代立交实景示例">
+  <div class="ic-modal">
+    <div class="ic-modal-head">
+      <div>
+        <b id="modal-ic-title">现代立交实景示例图谱</b>
+        <small id="modal-ic-level"></small>
+      </div>
+      <button id="btn-close-modal" type="button">关闭 (Esc)</button>
+    </div>
+    <div class="ic-modal-tabs" id="modal-ic-tabs"></div>
+    <div class="ic-modal-body">
+      <div class="ic-photo-wrap">
+        <img id="modal-ic-img" src="/assets/interchanges/turbine.jpg" alt="现实世界立交航拍实景" />
+        <div class="ic-photo-cap" id="modal-ic-cap">现实世界航拍工程实景参考（本地离线缓存）</div>
+      </div>
+      <div class="ic-info-col">
+        <div class="ic-info-block">
+          <h4>为什么选这种立交</h4>
+          <div id="modal-ic-pros"></div>
+        </div>
+        <div class="ic-info-block">
+          <h4>《天际线 2》游戏内怎么铺</h4>
+          <div id="modal-ic-cs2"></div>
+        </div>
+        <div class="ic-info-block">
+          <h4>匝道蓄车段与重卡分流</h4>
+          <div id="modal-ic-ramp"></div>
+        </div>
+        <div class="ic-info-block" id="modal-ic-nodes-box">
+          <h4>本图采用该立交的枢纽</h4>
+          <div class="ic-node-chips" id="modal-ic-nodes"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="/src/pages/city/main.ts"></script>
+</body>
+</html>

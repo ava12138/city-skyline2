@@ -225,6 +225,17 @@ def check_zoning(zoning, traffic, lexicon, playable):
             err("zoning %s: name `%s` != canonical `%s`" % (fid, f.get("name"), expected))
 
 
+VIEW_KINDS = {"overview", "phase", "district"}
+
+
+def view_signature(views):
+    """Comparable fingerprint of the engineering-view spec."""
+    return [
+        (v.get("id"), v.get("label"), v.get("kind"), tuple(v.get("bbox") or []))
+        for v in views
+    ]
+
+
 def check_ui_contract(strategy, traffic, zoning):
     """The front-end contract lives in content meta.ui; fail early if it drifts."""
     for name, dataset in (("strategy", strategy), ("traffic", traffic), ("zoning", zoning)):
@@ -253,6 +264,8 @@ def check_ui_contract(strategy, traffic, zoning):
             err("traffic.meta.ui.views %s: bbox must be [x0,y0,x1,y1]" % v.get("id"))
         elif not (bbox[0] < bbox[2] and bbox[1] < bbox[3]):
             err("traffic.meta.ui.views %s: invalid bbox order" % v.get("id"))
+        if v.get("kind") is not None and v.get("kind") not in VIEW_KINDS:
+            err("traffic.meta.ui.views %s: kind must be one of %s" % (v.get("id"), sorted(VIEW_KINDS)))
     if traffic_ui.get("defaultView") not in view_ids:
         err("traffic.meta.ui.defaultView is not in views")
 
@@ -301,6 +314,14 @@ def check_ui_contract(strategy, traffic, zoning):
             bbox = v.get("bbox")
             if not (isinstance(bbox, list) and len(bbox) == 4 and all(is_num(x) for x in bbox)):
                 err("zoning.meta.ui.views %s: bbox must be [x0,y0,x1,y1]" % v.get("id"))
+            if v.get("kind") is not None and v.get("kind") not in VIEW_KINDS:
+                err("zoning.meta.ui.views %s: kind must be one of %s" % (v.get("id"), sorted(VIEW_KINDS)))
+        # One engineering-view spec for the whole workbench: the merged city page
+        # reads a single list, so a view added on one side must be added on both.
+        if view_signature(zviews) != view_signature(views):
+            err("traffic/zoning meta.ui.views must be identical "
+                "(same ids, labels, kinds and bboxes): %s vs %s"
+                % ([v.get("id") for v in views], [v.get("id") for v in zviews]))
     else:
         err("zoning.meta.ui.views is empty")
 
@@ -341,8 +362,7 @@ def check_refs(strategy, traffic, zoning):
 def check_copy(lexicon):
     files = [
         "index.html",
-        "traffic.html",
-        "zoning.html",
+        "city.html",
         "docs/XUANTONG_PLAN.md",
         "docs/XUANTONG_MASTERPLAN.md",
         "docs/AGENT_WORKBENCH.md",

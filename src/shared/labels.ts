@@ -19,6 +19,14 @@ export interface MapBounds {
   y1: number;
 }
 
+/** A map-space rectangle already taken by a badge / shield / marker. */
+export interface LabelBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 interface Box {
   x0: number;
   y0: number;
@@ -27,16 +35,28 @@ interface Box {
 }
 
 const MAP_EDGE = 8;
+/** CJK / full-width glyphs are ~1em wide; Latin ~0.56em. */
+const WIDE_GLYPH = /[\u2e80-\u9fff\u3000-\u303f\uff00-\uffef\u2014\u2018-\u201d]/;
+const WIDE_UNIT = 1.5;
+
+function textAdvance(text: string, em: number): number {
+  let total = 0;
+  for (const ch of text) total += WIDE_GLYPH.test(ch) ? em : em * 0.56;
+  return total;
+}
 
 /**
  * Append labels to an SVG in priority order.  Higher priority wins the space;
  * forced (selected) labels are placed even when they collide.  With `bounds`,
  * labels that would leave the currently visible map are skipped or clamped.
+ * `occupied` lets callers reserve rectangles that were drawn outside this
+ * solver (route shields, metro shields, "预留" badges, gateway dots) so text
+ * never lands on top of them.
  */
 export function appendPriorityLabels(
   svg: any,
   candidates: LabelCandidate[],
-  opts: { charWidth?: number; height?: number; bounds?: MapBounds } = {}
+  opts: { charWidth?: number; height?: number; bounds?: MapBounds; occupied?: LabelBox[] } = {}
 ): number {
   const charWidth = opts.charWidth ?? 8;
   const height = opts.height ?? 14;
@@ -46,7 +66,7 @@ export function appendPriorityLabels(
     x1: 1600 - MAP_EDGE,
     y1: 1600 - MAP_EDGE,
   };
-  const boxes: Box[] = [];
+  const boxes: Box[] = (opts.occupied || []).map((b) => ({ ...b }));
   let placed = 0;
 
   const ordered = [...candidates].sort((a, b) => {
@@ -57,9 +77,9 @@ export function appendPriorityLabels(
   for (const c of ordered) {
     if (!c.text) continue;
     const fs = c.fontSize && c.fontSize > 0 ? c.fontSize : 0;
-    const cw = fs ? Math.max(5, fs * 1.02) : charWidth;
-    const ch = fs ? Math.max(9, fs * 1.55) : height;
-    const width = Math.max(20, c.text.length * cw + (fs ? 8 : 6));
+    const em = fs ? fs : charWidth * WIDE_UNIT;
+    const ch = fs ? Math.max(9, fs * 1.35) : height;
+    const width = Math.max(20, textAdvance(c.text, em) + (fs ? 8 : 6));
     let x = c.x;
     let y = c.y;
 
@@ -75,9 +95,22 @@ export function appendPriorityLabels(
       y = Math.min(bounds.y1, Math.max(bounds.y0, y));
     }
 
-    const box: Box = { x0: x - width / 2, y0: y - ch / 2, x1: x + width / 2, y1: y + ch / 2 };
+    // `y` is the text baseline, not the visual centre of the line box: reserve the
+    // space the glyphs actually occupy so two labels never meet on a descendant.
+    // The bottom is padded harder than the top: `getBBox()` of CJK glyphs extends
+    // ~0.7em below the baseline, well past the nominal line box.
+    const box: Box = { x0: x - width / 2, y0: y - ch * 0.8, x1: x + width / 2, y1: y + ch * 0.25 };
+    const padX = 2;
+    const padTop = 2;
+    const padBottom = 7;
     const hit = boxes.some(
-      (b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1)
+      (b) =>
+        !(
+          box.x1 + padX < b.x0 ||
+          box.x0 - padX > b.x1 ||
+          box.y1 + padBottom < b.y0 ||
+          box.y0 - padTop > b.y1
+        )
     );
     if (hit && !c.force) continue;
 

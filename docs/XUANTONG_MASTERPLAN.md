@@ -14,13 +14,16 @@
 
 ---
 
-## 二、 三个专精网页与配套参考图
+## 二、 两个工作台网页与配套参考图
+
+> `traffic.html` / `zoning.html` 已合并进 **`city.html` 城市建设**：一个相机、一张图，顶部模式切 `交通 / 用地 / 综合`。下面的旧地址会被 302 到 `city.html?mode=traffic|zoning`，书签仍可用。
 
 | 工具网页 | 负责内容 | 当前状态 | 配套高清静态参考图 |
 | :--- | :--- | :---: | :--- |
 | **[index.html](file:///c:/Users/lzx29/Pictures/cs2-plan/index.html)**<br>① 宣彤市宏观发展策略 | 五阶段买地顺序、九大行政区 (`S1–S9`)、5生态红线、6自建门户与避风策略 | **v3.1 宣彤市定名版** | [01_宏观策略_五阶段扩张与风向总图.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/01_宏观策略_五阶段扩张与风向总图.png) |
-| **[traffic.html](file:///c:/Users/lzx29/Pictures/cs2-plan/traffic.html)**<br>② 路网与综合交通专精 | 五级逐级降级路网、22处立交、12段岸线；国铁 S1/S2/S3 五向出界 + 货铁双网；地铁 1–4号线 + 双车辆段；电车 T1–T5 + 3车库；8 BRT + 31常规 + 20微循环 + 9停保场 | **v3.9 铁路与全方式公交** | [03_P1-P5综合交通全景.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/03_交通专精_P1至P5全图综合交通图.png) / [15_全域公交线网总图.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/15_公交专精_P1至P5公共交通线网总图.png) / [16_P1-P2南岸公交细部.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/16_公交专精_P1至P2南岸公交细部图.png) |
-| **[zoning.html](../zoning.html)**<br>③ 区域与公共设施专精 | P1–P5 沿街分区及公园、学校、医疗、消防、市政、公交电车、客运换乘与货运设施 | **v3.3 九区分期** | [全城用地分区总图与色卡](../renders/12_区域专精_P1至P5全城用地分区总图.png) / [P1 彤湾](../renders/04_区域专精_P1起步期街区涂色与公共设施摆位图.png) / [P2 宣中与东湾](../renders/05_区域专精_P2西拓与主CBD街区涂色及设施全图.png) |
+| **[city.html?mode=traffic](file:///c:/Users/lzx29/Pictures/cs2-plan/city.html?mode=traffic)**<br>② 路网与综合交通专精 | 五级逐级降级路网、22处立交、12段岸线；国铁 S1/S2/S3 五向出界 + 货铁双网；地铁 1–4号线 + 双车辆段；电车 T1–T5 + 3车库；8 BRT + 31常规 + 20微循环 + 9停保场 | **v3.9 铁路与全方式公交** | [03_P1-P5综合交通全景.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/03_交通专精_P1至P5全图综合交通图.png) / [15_全域公交线网总图.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/15_公交专精_P1至P5公共交通线网总图.png) / [16_P1-P2南岸公交细部.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/16_公交专精_P1至P2南岸公交细部图.png) |
+| **[city.html?mode=zoning](file:///c:/Users/lzx29/Pictures/cs2-plan/city.html?mode=zoning)**<br>③ 区域与公共设施专精 | P1–P5 沿街分区及公园、学校、医疗、消防、市政、公交电车、客运换乘与货运设施 | **v3.3 九区分期** | [全城用地分区总图与色卡](../renders/12_区域专精_P1至P5全城用地分区总图.png) / [P1 彤湾](../renders/04_区域专精_P1起步期街区涂色与公共设施摆位图.png) / [P2 宣中与东湾](../renders/05_区域专精_P2西拓与主CBD街区涂色及设施全图.png) |
+| **[city.html?mode=integrated](file:///c:/Users/lzx29/Pictures/cs2-plan/city.html?mode=integrated)**<br>④ 综合核对 | 色块 + 骨架路网 + 轨道 + 公共设施同图叠加，核对“设施落位街区、街区接入道路、道路服务阶段” | **新增** | [全城用地分区总图](../renders/12_区域专精_P1至P5全城用地分区总图.png) / [03_P1-P5综合交通全景.png](file:///c:/Users/lzx29/Pictures/cs2-plan/renders/03_交通专精_P1至P5全图综合交通图.png) |
 
 ---
 

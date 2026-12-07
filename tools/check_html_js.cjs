@@ -7,8 +7,7 @@ const vm = require("vm");
 const root = path.resolve(__dirname, "..");
 const pages = [
   { file: "index.html", entry: "/src/pages/index/main.ts" },
-  { file: "traffic.html", entry: "/src/pages/traffic/main.ts" },
-  { file: "zoning.html", entry: "/src/pages/zoning/main.ts" },
+  { file: "city.html", entry: "/src/pages/city/main.ts" },
 ];
 const dataFiles = [
   ["data/strategy.js", "CS2_STRATEGY"],

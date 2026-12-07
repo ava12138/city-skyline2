@@ -65,9 +65,9 @@ cs2-plan/
 │  ├─ lexicon.json                 # 命名/后缀/设施标准
 │  └─ map.json                     # mapId / 来源 / 裁剪 / 哈希
 ├─ src/
-│  ├─ shared/                      # data(API) / camera / storage / dom / types
-│  └─ pages/                       # index / traffic / zoning 三个入口
-├─ index.html / traffic.html / zoning.html
+│  ├─ shared/                      # data(API) / camera / storage / dom / types / cityIndex
+│  └─ pages/                       # index（发展阶段）/ city（城市建设三模式）两个入口
+├─ index.html / city.html          # traffic.html、zoning.html 已合并，旧链接 302 到 city.html
 ├─ tools/
 │  ├─ serve.mjs                    # 生产：只读 API + dist 静态服务
 │  ├─ plan.py                      # agent：status/get/propose/apply/rollback
@@ -108,7 +108,7 @@ npm run dev                       # Vite 开发服务器（带 /api）
 npm run build                     # 校验 content + 生成 data/manifest + tsc + vite
 npm run build:web                 # 只做 tsc + vite（不碰 content）
 npm run typecheck                 # tsc --noEmit
-npm run smoke                     # 临时服务 + 无头浏览器三页冒烟
+npm run smoke                     # 临时服务 + 无头浏览器两页冒烟（三模式 + 旧链接 302）
 npm run perf                      # 无头浏览器性能基准（结果写 .plan/perf/latest.json）
 
 python tools/validate.py          # content 门禁（含公交沿路、站点、停保场与覆盖率校验）
@@ -193,14 +193,36 @@ python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop
 - **导出变更提案**：按数据集/集合生成 `add` / `update` / `remove` 操作，附 `baseContentHash`、`buildId`，可直接交给 `plan.py propose`；旧版本草稿禁用提案导出。
 - **导入校验**：交通/区域导入先检查 `meta`、`phases`、几何、类型和引用，失败时保留原草稿；名称/备注在搜索、tooltip、图例中按文本渲染。
 - **分屏布局**：左右栏可折叠，`Alt+[` / `Alt+]`；`Alt+M` 或“地图独占”隐藏双栏。窗口/resize/折叠后保留地图中心与缩放；窄窗口工具条换行，不再横向滚动。
-- **跨页核对**：区域设施的“接入参考”直接跳到路网页并选中/聚焦道路；岸线与滨水道路可互相定位，复用 `phase` / `sel` / `shore` 参数。
+- **同页联动**：区域设施的“接入参考”不再跳页，直接在同页选中并聚焦对应交通要素；岸线 ↔ 滨水道路、街区 → 设施、设施 → 街区全部走 `selectAndFocus()`，复用 `mode` / `phase` / `sel` / `kind` / `shore` 参数。
 
-## 5.3 交互性能约定（热路径）
+## 5.3 城市建设合并页（city.html）
 
-- **选中不重建**：点击道路/街区只调用 `applySelectionVisuals()` / `applyTrafficSelectionVisuals()`，通过根节点状态类和少量属性更新完成高亮/压暗；只有切换阶段、图层、阅读模式才全量重建。
-- **分区压暗用一个组**：区域页把街区与设施放在各自图层组里，选中时改组的 `opacity`，选中对象用覆盖层重绘，避免 600+ 个 polygon 同时触发样式重算。
+`traffic.html` 与 `zoning.html` 已合并为 **`city.html`**，一个相机、一个 SVG、三种模式；`content/traffic.json` 与 `content/zoning.json` **保持分离**（`plan.py propose/apply/rollback`、`validate.py` 的分区/公交/岸线校验都不变）。
+
+| 模式 | 查看地址 | 默认可见 |
+| :--- | :--- | :--- |
+| 综合（默认） | `city.html?mode=integrated`（无参数时） | 色块（半透明）+ 骨架路网 + 轨道 + 设施叠加，用于总图核对 |
+| 交通 | `city.html?mode=traffic` | 道路/铁路/地铁 1–4/电车/BRT/公交/微循环/水运/航空/岸线 + 交通类设施（枢纽、场站、货站） |
+| 用地 | `city.html?mode=zoning` | 665 块用地色块（P5）、14 类色卡、全部公共设施；路网压暗为不可点背景，岸线与轨道关闭 |
+
+- **左栏信息架构（自 2026-12 起统一）**：顶部是按「综合」场景设计的共性功能——`阶段对比`（任意两阶段 P1–P5 分屏）、`综合筛选`（5 个镜头预设，仅综合模式）、`图层`（8 组图层开关 + 标签/策略边界 + 骨架/全量 + 透明度）、`快速定位`；共性功能之下才是按模式出现的 `交通编辑` / `用地编辑` 两个可折叠抽屉（19 类路线细类、地铁线路、14 类用地 + 9 类设施）。模式只负责给图层勾选一个默认值，之后以勾选状态为准（不再出现“勾着但被模式藏掉”）。
+- **工程视图只有一套**：`content/*.json → meta.ui.views` 两份数据集必须完全一致（id / label / kind / bbox），`validate.py` 会报错；`kind` 分 `overview | phase | district`，下拉按「全景 / 阶段 P1–P5 / 分区 S1–S9」分组。阶段视图的 bbox 是该阶段开工分区的并集，不再出现 phase 与 district 混用、id 冲突（旧 `p12`/`east` 别名、`s3_east` 别名已删除）。视图入口在模式那一行的 `视图` 下拉，左栏不再放视图清单。
+- **分屏对比是场景级的**：左右各选一个阶段（默认 左 P1 / 右 P5），`main.ts` 把整个场景（色块 + 路网 + 轨道 + 设施 + 标签）各画一遍再用 clipPath 切半，所以三个模式都能用；分屏期间是只读对比（场景 `pointer-events: none`、清空选中），点阶段轴会退出对比。旧实现只支持 P1 vs P2 且只裁色块层，已删除。
+- **工作台字号**：UI chrome（顶栏/阶段行/工具条/左右栏/状态栏/弹窗）统一放大到 14px 基线、按钮 13px、卡片标题 13px、行文本 13px、状态栏 12.5px；地图内标签（13px / 片区 27px 等 SVG 文本）保持不变。左栏默认宽 300px、右栏 356px，1180/1024 按断点收窄。
+- **模块边界**：`src/pages/city/traffic-layer.ts`、`zoning-layer.ts`、`sites.ts`、`layers.ts`（模式预设 + 图组 + 筛选预设）、`context.ts`（host 接口）、`main.ts`（唯一相机/阶段/选中/URL/标签/场景编排入口）。图层只往 `main.ts` 传入的 `DocumentFragment` 追加，`appendPriorityLabels` 每个场景只调用一次，避免两套避让互相压盖；避让器按 CJK/拉丁分别估宽、按文本基线取框（底部多留 7px），并接收路牌/线路牌/“预留”角标/门户圆点占用的矩形（`occupied`）。
+- **图层顺序**：底图 → 策略/ECO → 用地色块 → 岸线 → 道路 → 铁路 → 地铁 → 电车/BRT/公交 → 水运/航空 → 设施点 → 标签/路牌 → 选中覆盖层。
+- **设施去重**：`src/shared/cityIndex.ts` 在运行时把两侧数据合成“一站一标记”：先认 `facilityRef`，再认同坐标，最后认 ≤12px + 名称包含；`traffic.features` 里被合并的点不再单独绘制，设施的检查器会列出全部交通侧角色（例如 `FAC_S2_WEST_DEPOT` 同时列出 `TN_DEP_S2W` 与 `TN_TRAM_DEP_W`）。**不删除任何交通点或设施数据**，去重只发生在渲染与索引层。
+- **双草稿/双提案**：交通与用地各自保存草稿、各自导出提案、各自重置导入；状态栏两个 chip 分别显示，不合并成一个模糊的“已保存”。
+- **旧链接**：`/traffic.html?...` → `302 /city.html?mode=traffic&...`，`/zoning.html?...` → `302 /city.html?mode=zoning&...`（`tools/serve.mjs` 与 Vite dev 中间件都处理）；`renders/*`、文档与旧书签不会失效。
+- 设计与分阶段说明见 [docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md)。
+
+## 5.4 交互性能约定（热路径）
+
+- **选中不重建**：点击道路/街区/设施只调用 `applySelection()`，通过根节点状态类和少量属性更新完成高亮/压暗；只有切换阶段、图层、阅读模式、模式才全量重建。
+- **分区压暗用一个组**：色块与设施各在自己的图层组里，选中时改组的 `opacity`，选中对象用覆盖层重绘，避免 600+ 个 polygon 同时触发样式重算。
 - **几何缓存**：区域页 `geomOf()` 缓存每个街区的 points/面积/质心/包围盒；顶点编辑、导入、重置、撤销必须调用 `markGeometryDirty()` 或换成新对象，否则缓存会过期。
 - **批量化 DOM**：全量重建先在 `DocumentFragment` 里建完，再 `replaceChildren()` 一次挂载；SVG 不要边建边插。
+- **设施索引按版本缓存**：`cityIndex` 只在任一数据集被编辑（`bumpDataVersion()`）后重建，单纯选中/缩放不会重算跨数据集归并。
 - **滚轮只改 transform**：缩放时标签层级切换延迟 120ms 再重建标签层，避免滚轮过程中插入长任务。
 - **按需加载**：导出模块通过动态 `import()` 加载；`/api/state?include=` 只取当前页要用的数据集。
 
@@ -251,13 +273,13 @@ content/maps/<mapId>/lexicon.json
 
 ## 8.1 图纸导出
 
-三个页面工具条的导出按钮：
+两个页面工具条的导出按钮（城市建设页的交通/用地两套数据集各有入口）：
 
 | 按钮 | 产物 | 说明 |
 | :--- | :--- | :--- |
-| 导出 JSON / data.js | `*.json` / `*.js` | 原始草稿，排障/留档用 |
-| 导出变更提案 | `proposal-<page>-<id>.json` | `add/update/remove` 操作 + 基准哈希，直接交给 `plan.py propose` |
-| 导出全图 | `xuantong-traffic-map.png` / `xuantong-strategy-map.png` / `xuantong-zoning-map.png` | 1600×1600 底图 + 当前叠加层 |
+| 导出 JSON / data.js | `traffic.json` / `zoning.json` / `*.js` | 原始草稿，排障/留档用 |
+| 导出交通提案 / 导出用地提案 | `proposal-traffic-<id>.json` / `proposal-zoning-<id>.json` | `add/update/remove` 操作 + 基准哈希，直接交给 `plan.py propose` |
+| 导出全图 | `xuantong-city-traffic-map.png` / `xuantong-city-zoning-map.png` / `xuantong-strategy-map.png` | 1600×1600 底图 + 当前叠加层 |
 | 视图 PNG | `xuantong-traffic-view.png` / `xuantong-strategy-view.png` / `xuantong-zoning-view.png` | 当前视口 + 图头、图例、比例尺 |
 | 视图 PDF | 与视图 PNG 同名 `.pdf` | 同一张图纸，A3 打印版 |
 
@@ -278,7 +300,7 @@ content/maps/<mapId>/lexicon.json
 5. `node tools/contract_test.cjs`
 6. `node tools/ui_logic_test.cjs`
 7. `npm run build:web`
-8. `npm run smoke`（headless Chrome；覆盖草稿刷新恢复、配额失败、旧草稿、无效导入、提案导出、PNG/PDF、跨页链接和 768px 布局）
+8. `npm run smoke`（headless Chrome；覆盖两页渲染、城市建设三模式、旧链接 302、草稿刷新恢复、配额失败、旧草稿、无效导入、提案导出、PNG/PDF、同页互链和 768px 布局）
 
 CI 不渲染 PNG（Windows 字体依赖），渲染在本地 Windows 完成后再提交。
 

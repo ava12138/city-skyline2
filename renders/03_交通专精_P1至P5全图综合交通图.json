@@ -1,8 +1,8 @@
 {
   "file": "03_交通专精_P1至P5全图综合交通图.png",
-  "sha256": "11e62ea36c90bc9fb5a599a6a73b05100dde2f4a821ca25d92676c8c32b02044",
+  "sha256": "3aa7a926ee98ece4433314f05207d336743f4aafba2dacaa94b750d20d67f6ee",
   "title": "03｜宣彤市交通专精 v3.9 (P1-P5全景)：零断头S2外环 · 晴峡直连 · 22立交",
-  "subtitle": "对应交互网页：traffic.html (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
+  "subtitle": "对应交互网页：city.html?mode=traffic (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
   "sideHeading": "宣彤市现代综合交通体系 (v3.9)",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
@@ -11,6 +11,6 @@
     "traffic": "3.9",
     "zoning": "3.3"
   },
-  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
-  "buildId": "7f094b70a9aa"
+  "contentHash": "f80803c1e8f533c95b5af237d6d44bb2340d15b6896a789d1d17cd141aa8a902",
+  "buildId": "f80803c1e8f5"
 }

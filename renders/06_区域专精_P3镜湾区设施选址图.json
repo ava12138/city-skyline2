@@ -1,8 +1,8 @@
 {
   "file": "06_区域专精_P3镜湾区设施选址图.png",
-  "sha256": "0fe1f270a868b43fae4f4a8bc1d9bd5afd68529f30b3ad6a9e1904d9040c87ae",
+  "sha256": "25f4609f1588911c8d5671b9c6242cdd0de5f87113709f077b579be12a05bfaf",
   "title": "06｜区域专精 v3.3 · P3 镜湾区",
-  "subtitle": "对应交互网页 zoning.html · 圆点为设施或入口位置，色块为用地范围",
+  "subtitle": "对应交互网页 city.html?mode=zoning · 圆点为设施或入口位置，色块为用地范围",
   "sideHeading": "镜湾区开工顺序与接入",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
@@ -11,6 +11,6 @@
     "traffic": "3.9",
     "zoning": "3.3"
   },
-  "contentHash": "7f094b70a9aac3ee97f75b409b9ef694e2952f254d9a6a8384f6884e08e9ef1d",
-  "buildId": "7f094b70a9aa"
+  "contentHash": "f80803c1e8f533c95b5af237d6d44bb2340d15b6896a789d1d17cd141aa8a902",
+  "buildId": "f80803c1e8f5"
 }
