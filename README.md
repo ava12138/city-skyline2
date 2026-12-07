@@ -79,6 +79,7 @@ python tools/build.py
 
 - 当前分支：`main`，远程：`origin https://github.com/ava12138/city-skyline2.git`
 - 工程优化前的基线标签：`baseline-v3.3`
+- 本次工程化标签：`eng-pipeline-v1`（tag message 记录了 contentHash / buildId）
 - 回退单个改动：`git revert <commit>`
 - 回退到基线：`git checkout baseline-v3.3`（或基于该 tag 新建分支）
 - 每次发布建议打 tag，例如 `content-v3.4.0`；`manifest.json` 会记录 contentHash 与 buildId。
