@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "contentVersions": {
+    "strategy": "3.1",
+    "traffic": "3.3",
+    "zoning": "3.0"
+  },
+  "contentHash": "00a1d2de875aaccb090b9789f89c28515e8370fff3542a40f9623e12cbd1a085",
+  "buildId": "00a1d2de875a",
+  "counts": {
+    "strategyFeatures": 30,
+    "strategyZones": 9,
+    "ecoRedlines": 5,
+    "gateways": 6,
+    "trafficFeatures": 277,
+    "highways": 8,
+    "expressways": 12,
+    "arterials": 16,
+    "collectors": 23,
+    "localRoads": 158,
+    "interchanges": 20,
+    "greenways": 6,
+    "zoningBlocks": 35,
+    "zoningFacilities": 26
+  },
+  "files": {
+    "content/strategy.json": "2fc805f4d5ade47eafaee6695ddf5bc04f72304dff3035a91e6037c2b4056579",
+    "content/traffic.json": "63d786f92eba1074de8129c0b72adf863d3b4d129ab2856a70ee5275c7286ef2",
+    "content/zoning.json": "e690111c35417ae8cb74a1a3075e452fc98a7fac796f737def9f45e939960d4b",
+    "content/lexicon.json": "03baeefcb3325de05f299940c1ada4cf648a92f5e90686ae5882075e69a6a541",
+    "data/strategy.js": "04debaf6359fb4688a12a87825cdcadbc8c373dfa1e235989e7a5fe541cb1d09",
+    "data/traffic.js": "32b22391bebb7b03285e89566e37cab3ed19c5fc2f2e6d4837b08d6d4b000ab5",
+    "data/zoning.js": "a0efe29ccfbf6c2d9fa73876ae2c08a355157cf3015ca8c40a46113743587ee7",
+    "renders/01_宏观策略_五阶段扩张与风向总图.json": "cbc9402a8be1f283a9db96c6a238c3825ca0df328cc936f936a94b05a9151bc5",
+    "renders/01_宏观策略_五阶段扩张与风向总图.png": "1f1ad8345df73f271380110f97749bba309ea7a8c87232d7b56cdd9977b04282",
+    "renders/02_交通专精_P1至P2有机路网细部图.json": "ed96560b3b5cbc2ae3f09eb80d1ab85513e47b4f68021aca6e752c147e3fd2d3",
+    "renders/02_交通专精_P1至P2有机路网细部图.png": "3639a35309777401d4c2268da9eb492547325ff505b23fba07891e0e5bc18c78",
+    "renders/03_交通专精_P1至P5全图综合交通图.json": "89abf6e2542690a55ec1a77fe6c027a11ae9d99a73684f195bf264facd407355",
+    "renders/03_交通专精_P1至P5全图综合交通图.png": "187cab7c92eaf1b9728bade82acf7f179f92f1c21faa3380e5c668097badc8a3",
+    "renders/04_区域专精_P1起步期街区涂色与公共设施摆位图.json": "c48f28d38e3ee2471711224c1dacbe529a69eb475d661f4f2b9c93de99c3aa41",
+    "renders/04_区域专精_P1起步期街区涂色与公共设施摆位图.png": "f483a5577c1a8a217fb8d11a3c01838a2372fb047aee7199db843546589c7230",
+    "renders/05_区域专精_P2西拓与主CBD街区涂色及设施全图.json": "5df7dca28d2a4b7360d278273f65b5ea3cf5f2a8104b01dc6b6201e9ed33f9bd",
+    "renders/05_区域专精_P2西拓与主CBD街区涂色及设施全图.png": "8a733869126db7bd6ebd333f46f4d0a0a715a3a6e5181b999fd210491142d4f9"
+  }
+}

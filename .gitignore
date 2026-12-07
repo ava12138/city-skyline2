@@ -4,6 +4,9 @@ __pycache__/
 .venv/
 venv/
 
+# Generated previews (not the committed data/ payloads)
+generated/
+
 # Node (Phase 2)
 node_modules/
 dist/

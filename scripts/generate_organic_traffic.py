@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter, binary_opening, binary_closing, label
@@ -10,8 +11,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-os.makedirs(DATA_DIR, exist_ok=True)
+CONTENT_DIR = os.path.join(BASE_DIR, "content")
+GENERATED_DIR = os.path.join(BASE_DIR, "generated")
+APPLY = "--apply" in sys.argv
+OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
+os.makedirs(OUT_DIR, exist_ok=True)
 
 # 1. Load master map and build clean water & buildable terrain masks (AGENTS.md §2)
 im = np.array(Image.open(os.path.join(BASE_DIR, "assets", "map-master.jpg")), dtype=float)
@@ -29,7 +33,7 @@ WATER = keep_water[lbl]
 ROCKY = (im[:, :, 0] > 118) & (im[:, :, 1] > 112) & (np.abs(im[:, :, 0] - im[:, :, 1]) < 24)
 ROCKY = binary_closing(ROCKY, iterations=3)
 
-with open(os.path.join(DATA_DIR, "strategy.json"), "r", encoding="utf-8") as f:
+with open(os.path.join(CONTENT_DIR, "strategy.json"), "r", encoding="utf-8") as f:
     STRATEGY = json.load(f)
 
 
@@ -1102,12 +1106,12 @@ traffic_obj = {
     "features": traffic_feats
 }
 
-with open(os.path.join(DATA_DIR, "traffic.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(OUT_DIR, "traffic.json"), "w", encoding="utf-8") as f:
     json.dump(traffic_obj, f, ensure_ascii=False, indent=2)
+    f.write("\n")
 
-with open(os.path.join(DATA_DIR, "traffic.js"), "w", encoding="utf-8") as f:
-    f.write("window.CS2_TRAFFIC = ")
-    json.dump(traffic_obj, f, ensure_ascii=False, indent=2)
-    f.write(";\n")
-
-print("Successfully saved v3.3 connected step-down Xuantong data/traffic.json & data/traffic.js!")
+print("Wrote", os.path.join(OUT_DIR, "traffic.json"))
+if not APPLY:
+    print("Preview only. Rerun with --apply to update content/traffic.json, then run python tools/build.py.")
+else:
+    print("Applied to content/traffic.json. Run python tools/build.py to regenerate data/traffic.js + manifest.json.")

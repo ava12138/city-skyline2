@@ -1,0 +1,16 @@
+{
+  "file": "03_交通专精_P1至P5全图综合交通图.png",
+  "sha256": "187cab7c92eaf1b9728bade82acf7f179f92f1c21faa3380e5c668097badc8a3",
+  "title": "03｜宣彤市交通专精 v3.3 (P1-P5全景)：五级逐级降级 · 东湾镜湾直连 · 20立交",
+  "subtitle": "对应交互网页：traffic.html (高速不穿城 · 支道100%闭环交汇大道 · 精准贴岸堤岸 · 去除小巷)",
+  "sideHeading": "宣彤市现代综合交通体系 (v3.3)",
+  "renderer": "scripts/render_maps.py",
+  "schemaVersion": 1,
+  "contentVersions": {
+    "strategy": "3.1",
+    "traffic": "3.3",
+    "zoning": "3.0"
+  },
+  "contentHash": "00a1d2de875aaccb090b9789f89c28515e8370fff3542a40f9623e12cbd1a085",
+  "buildId": "00a1d2de875a"
+}

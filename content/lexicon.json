@@ -1,0 +1,43 @@
+{
+  "cityName": "宣彤市",
+  "forbiddenTerms": [
+    "西孤山",
+    "东孤山",
+    "双孤山",
+    "TN_P1_IC",
+    "HW_P1_BASE",
+    "北岸副中心",
+    "东南角",
+    "东北重工"
+  ],
+  "copyForbidden": [
+    "西孤山",
+    "东孤山",
+    "双孤山",
+    "TN_P1_IC",
+    "HW_P1_BASE",
+    "北岸副中心",
+    "东南角",
+    "东北重工",
+    "16立交",
+    "22 条",
+    "6级路网",
+    "S1–S6",
+    "S1-S6"
+  ],
+  "facilityCanonical": {
+    "FAC_GOV1": "宣彤市政厅",
+    "FAC_EDU1": "彤湾第一小学",
+    "FAC_EDU2": "宣彤一中",
+    "FAC_MED3": "宣彤市中心医院",
+    "FAC_UT7": "双山电信塔"
+  },
+  "roadSuffix": {
+    "road_highway": ["高速"],
+    "road_express": ["快速路", "绕道", "隧道"],
+    "road_arterial": ["大道"],
+    "road_collector": ["路", "山道", "环路"],
+    "road_local": ["街", "坊路"],
+    "road_interchange": ["立交", "环岛"]
+  }
+}

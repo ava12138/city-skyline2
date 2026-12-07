@@ -142,7 +142,7 @@
 
   <aside class="sidebar-left">
     <div class="card">
-      <div class="card-title">宣彤市四大交通 · 6级路网 · 16立交 & 绿道</div>
+      <div class="card-title">宣彤市四大交通 · 五级路网 · 20 处立交 & 绿道</div>
       <div id="cat-controls"></div>
       <label class="sub-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
         <input type="checkbox" id="chk-strategy-ref" checked /><span>显示宣彤市 9 大行政区与 6 大边界门户</span>
@@ -386,7 +386,7 @@
     document.getElementById("phase-hud").textContent = `当前：${pObj.code} ${pObj.name}`;
     document.getElementById("hud-shore-legend").style.display = state.highlightShore ? "block" : "none";
 
-    // Optional v3.0 strategy reference outlines + 5 custom gateways
+    // Optional v3.1 strategy reference outlines + 5 custom gateways
     if (state.showStratRef && strat) {
       const sg = svgEl("g", {"pointer-events":"none"});
       const [px0,py0,px1,py1] = data.meta.canvas.playableRect;

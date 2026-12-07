@@ -1,31 +1,21 @@
-import json
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Compatibility wrapper: keep the historical command working.
+
+The real build now lives in tools/build.py.  It reads content/*.json and writes
+data/*.js plus manifest.json.  Prefer calling `python tools/build.py` directly.
+"""
 import os
+import subprocess
+import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-
-DATASETS = [
-    ("strategy", "CS2_STRATEGY"),
-    ("traffic", "CS2_TRAFFIC"),
-    ("zoning", "CS2_ZONING"),
-]
+BUILD = os.path.join(BASE_DIR, "tools", "build.py")
 
 
 def main():
-    for name, js_var in DATASETS:
-        jp = os.path.join(DATA_DIR, f"{name}.json")
-        jsp = os.path.join(DATA_DIR, f"{name}.js")
-        if not os.path.exists(jp):
-            print(f"Skip missing: {jp}")
-            continue
-        with open(jp, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        with open(jsp, "w", encoding="utf-8") as f:
-            f.write(f"window.{js_var} = ")
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.write(";\n")
-        print(f"Synced {name}.json -> {name}.js")
+    return subprocess.call([sys.executable, BUILD])
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

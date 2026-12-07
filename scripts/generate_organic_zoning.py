@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import (
@@ -15,7 +16,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+CONTENT_DIR = os.path.join(BASE_DIR, "content")
+GENERATED_DIR = os.path.join(BASE_DIR, "generated")
+APPLY = "--apply" in sys.argv
+OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
+os.makedirs(OUT_DIR, exist_ok=True)
 
 # ==============================================================================
 # 1. Load master terrain masks (exact AGENTS.md §2 benchmarks) + strategy + traffic
@@ -39,9 +44,9 @@ ROCKY = binary_closing(ROCKY, iterations=3)
 DIST_WATER = distance_transform_edt(~WATER)
 DIST_SMOOTH = gaussian_filter(DIST_WATER, sigma=14.0)
 
-with open(os.path.join(DATA_DIR, "strategy.json"), "r", encoding="utf-8") as f:
+with open(os.path.join(CONTENT_DIR, "strategy.json"), "r", encoding="utf-8") as f:
     STRATEGY = json.load(f)
-with open(os.path.join(DATA_DIR, "traffic.json"), "r", encoding="utf-8") as f:
+with open(os.path.join(CONTENT_DIR, "traffic.json"), "r", encoding="utf-8") as f:
     TRAFFIC = json.load(f)
 
 
@@ -67,7 +72,7 @@ HILL_E_DIST = np.hypot(xx - 675.0, yy - 803.0)
 TWIN_HILLS_STRICT = (HILL_W_DIST <= 26.0) | (HILL_E_DIST <= 28.0)
 TWIN_HILLS_PAD = (HILL_W_DIST <= 28.0) | (HILL_E_DIST <= 30.0)
 
-# P1 Roundabout -> P2 Trumpet Interchange reserve circle at TN_P1_IC (715, 846)
+# P1 Roundabout -> P2 Trumpet Interchange reserve circle at IC_P1_TRUMPET (715, 846)
 IC_P1_RESERVE = np.hypot(xx - 715.0, yy - 846.0) <= 21.0
 
 PLAYABLE = np.zeros((H, W), dtype=bool)
@@ -96,7 +101,7 @@ def draw_polylines_mask(road_ids_and_widths):
 
 
 MAJOR_ROADS_P1 = [
-    ("HW_P1_BASE", 10),
+    ("EX_S_RING", 10),
     ("AR_S1_ARC", 9),
     ("AR_S1_RAD", 8),
     ("CO_S1_SHORE", 7),
@@ -168,12 +173,12 @@ Y_COL = np.arange(H, dtype=float)
 Y_CO_S1_SHORE = poly_y_of_x(ROAD_MAP["CO_S1_SHORE"], X_ROW)[None, :]
 Y_AR_S1_ARC = poly_y_of_x(ROAD_MAP["AR_S1_ARC"], X_ROW)[None, :]
 Y_CO_S1_SOUTH = poly_y_of_x(ROAD_MAP["CO_S1_SOUTH"], X_ROW)[None, :]
-Y_HW_P1_BASE = poly_y_of_x(ROAD_MAP["HW_P1_BASE"], X_ROW)[None, :]
+Y_EX_S_RING = poly_y_of_x(ROAD_MAP["EX_S_RING"], X_ROW)[None, :]
 
 Y_CO_S2_SHORE = poly_y_of_x(ROAD_MAP["CO_S2_SHORE"], X_ROW)[None, :]
 Y_AR_S2_ARC = poly_y_of_x(ROAD_MAP["AR_S2_ARC"], X_ROW)[None, :]
 Y_HW_W_GATE = poly_y_of_x(ROAD_MAP["HW_W_GATE"], X_ROW)[None, :]
-Y_HW_SOUTH_ALL = poly_y_of_x(ROAD_MAP["HW_W_GATE"] + ROAD_MAP["HW_P1_BASE"][1:], X_ROW)[None, :]
+Y_HW_SOUTH_ALL = poly_y_of_x(ROAD_MAP["HW_W_GATE"] + ROAD_MAP["EX_S_RING"][1:], X_ROW)[None, :]
 
 # East Bay Peninsula (S3) NW-SE curves
 Y_AR_S3_ARC = poly_y_of_x(ROAD_MAP["AR_S3_ARC"], X_ROW)[None, :]
@@ -267,14 +272,14 @@ Y_S1_MID_S = 0.48 * Y_AR_S1_ARC + 0.52 * Y_CO_S1_SOUTH
 X_CBD_COM_SPLIT = 0.45 * X_S2_R7 + 0.55 * X_AR_S2_STA
 # Generous curved radial dividing CBD Core from TOD Residential / Civic Plaza (shifted slightly west of S2_ORG_R9)
 X_CBD_TOD_SPLIT = X_S2_R9 - 14.0
-Y_CIVIC_TOP = 0.50 * Y_AR_S2_ARC + 0.50 * Y_HW_P1_BASE + 2.0
+Y_CIVIC_TOP = 0.50 * Y_AR_S2_ARC + 0.50 * Y_EX_S_RING + 2.0
 
 # S3 diagonal split perpendicular to peninsula axis (upper bay vs mid bay)
 S3_DIAG_SPLIT = (xx - 865.0) + (yy - 892.0)
 
 BLOCK_SPECS = [
     # ------------------------------------------------------------------
-    # PHASE 1: S1 南岸双山湾起步老城 (11 块有机弧形街坊 + 双孤山公园)
+    # PHASE 1: S1 南岸双山湾起步老城 (11 块有机弧形街坊 + 双山公园)
     # ------------------------------------------------------------------
     {
         "id": "ZB_P1_PARK_BAY",
@@ -287,20 +292,20 @@ BLOCK_SPECS = [
     },
     {
         "id": "ZB_P1_HILL_W",
-        "name": "西孤山中央山体公园[禁推平]",
-        "shortName": "西孤山公园",
+        "name": "西宣山中央山体公园[禁推平]",
+        "shortName": "西宣山公园",
         "zoneType": "park_civic",
         "phase": 1,
-        "notes": "P1 核心地标西孤山 (564,738)，严禁推平！顺山脚等高线保留自然林地做山体公园，P2 在山顶插全城电信信号塔。",
+        "notes": "P1 核心地标西宣山 (564,738)，严禁推平！顺山脚等高线保留自然林地做山体公园，P2 在山顶插全城电信信号塔。",
         "mask": DRY_PARK & (HILL_W_DIST <= 23.0) & (~draw_polylines_mask([("CO_S1_SHORE", 5), ("AR_S1_ARC", 6)])),
     },
     {
         "id": "ZB_P1_HILL_E",
-        "name": "东孤山森林山体公园[禁推平]",
-        "shortName": "东孤山公园",
+        "name": "东彤山森林山体公园[禁推平]",
+        "shortName": "东彤山公园",
         "zoneType": "park_civic",
         "phase": 1,
-        "notes": "P1 核心地标东孤山 (675,803)，严禁推平！环山铺设步行栈道，给老城东侧排屋与南麓别墅提供绝佳负氧离子与海景背景。",
+        "notes": "P1 核心地标东彤山 (675,803)，严禁推平！环山铺设步行栈道，给老城东侧排屋与南麓别墅提供绝佳负氧离子与海景背景。",
         "mask": DRY_PARK & (HILL_E_DIST <= 25.0) & (~draw_polylines_mask([("AR_S1_RAD", 6), ("CO_S1_SOUTH", 6)])),
     },
     {
@@ -309,7 +314,7 @@ BLOCK_SPECS = [
         "shortName": "双山湾水街",
         "zoneType": "com_low",
         "phase": 1,
-        "notes": "【低密度商业】严格镶嵌在滨海支道 CO_S1_SHORE 与老城弧形主干道 AR_S1_ARC 之间的扇形弧带内，西靠西孤山、东接鞍部干道，开海边咖啡馆与小商铺噪音极低。",
+        "notes": "【低密度商业】严格镶嵌在滨海支道 CO_S1_SHORE 与老城弧形主干道 AR_S1_ARC 之间的扇形弧带内，西靠西宣山、东接鞍部干道，开海边咖啡馆与小商铺噪音极低。",
         "mask": DRY_BUILD & (~BARRIER_P1) & (~TWIN_HILLS_PAD) & (yy > Y_CO_S1_SHORE) & (yy < Y_AR_S1_ARC) & (xx < X_AR_S1_RAD) & (xx >= 548),
     },
     {
@@ -336,7 +341,7 @@ BLOCK_SPECS = [
         "shortName": "主轴东商住",
         "zoneType": "res_mix",
         "phase": 1,
-        "notes": "【商住混合】北靠主干道 AR_S1_ARC、南绕东孤山北坡，紧邻市立中学与社区诊所，步行 3 分钟全搞定。",
+        "notes": "【商住混合】北靠主干道 AR_S1_ARC、南绕东彤山北坡，紧邻市立中学与社区诊所，步行 3 分钟全搞定。",
         "mask": DRY_BUILD & (~BARRIER_P1) & (~TWIN_HILLS_PAD) & (yy > Y_AR_S1_ARC) & (yy < Y_CO_S1_SOUTH) & (xx > X_AR_S1_RAD) & (xx < X_S1_R3) & (yy < 792),
     },
     {
@@ -350,11 +355,11 @@ BLOCK_SPECS = [
     },
     {
         "id": "ZB_P1_RLOW_SE",
-        "name": "东孤山东南花园低密宅区",
+        "name": "东彤山东南花园低密宅区",
         "shortName": "东麓花园宅",
         "zoneType": "res_low",
         "phase": 1,
-        "notes": "【低密度住宅】位于东孤山东侧上风位、远离临时工厂烟羽，紧邻东麓松林，专供早期高收入家庭住花园小楼。",
+        "notes": "【低密度住宅】位于东彤山东侧上风位、远离临时工厂烟羽，紧邻东麓松林，专供早期高收入家庭住花园小楼。",
         "mask": DRY_BUILD & (~BARRIER_P1) & (~TWIN_HILLS_PAD) & (yy > Y_AR_S1_ARC) & (yy < Y_CO_S1_SOUTH) & (xx > X_S1_R3) & (xx <= 762) & (yy > 768),
     },
     {
@@ -363,8 +368,8 @@ BLOCK_SPECS = [
         "shortName": "南麓别墅带",
         "zoneType": "res_low",
         "phase": 1,
-        "notes": "【低密度住宅】顺着山麓支道 CO_S1_SOUTH 与山脚高速 HW_P1_BASE 之间的弧形缓坡铺设（东端主动避开 TN_P1_IC 立交预留圈！），背山面海最安静。",
-        "mask": DRY_BUILD & (~BARRIER_P1) & (~TWIN_HILLS_PAD) & (yy > Y_CO_S1_SOUTH) & (yy < Y_HW_P1_BASE) & (xx >= 566) & (xx <= 702),
+        "notes": "【低密度住宅】顺着山麓支道 CO_S1_SOUTH 与山脚高速 EX_S_RING 之间的弧形缓坡铺设（东端主动避开 IC_P1_TRUMPET 立交预留圈！），背山面海最安静。",
+        "mask": DRY_BUILD & (~BARRIER_P1) & (~TWIN_HILLS_PAD) & (yy > Y_CO_S1_SOUTH) & (yy < Y_EX_S_RING) & (xx >= 566) & (xx <= 702),
     },
     {
         "id": "ZB_P1_TEMP_IND",
@@ -431,7 +436,7 @@ BLOCK_SPECS = [
         "shortName": "东侧TOD宅",
         "zoneType": "res_high",
         "phase": 2,
-        "notes": "【高密度住宅】顺着滨海支道、弧形主干道与西孤山公园西坡自然围合！上班族下楼就是电车与中央站，步行通勤不买私家车。",
+        "notes": "【高密度住宅】顺着滨海支道、弧形主干道与西宣山公园西坡自然围合！上班族下楼就是电车与中央站，步行通勤不买私家车。",
         "mask": DRY_BUILD & (~BARRIER_P2) & (~TWIN_HILLS_PAD) & (yy > Y_CO_S2_SHORE) & (yy < Y_AR_S2_ARC) & (xx > X_CBD_TOD_SPLIT + 2.5) & (xx <= 548),
     },
     {
@@ -445,12 +450,13 @@ BLOCK_SPECS = [
     },
     {
         "id": "ZB_P2_CIVIC_PLAZA",
-        "name": "双孤山西麓政务中心广场",
+        "name": "双山西麓政务中心广场",
         "shortName": "政务广场",
         "zoneType": "park_civic",
         "phase": 2,
         "notes": "【政务广场与公园】位于主CBD与老城黄金交界处、山脚高速北侧弧形平地，集中摆放市政厅、福利局与中央银行，全市享 buff！",
-        "mask": DRY_BUILD & (~BARRIER_P2) & (~TWIN_HILLS_PAD) & (yy > Y_CIVIC_TOP + 2.5) & (yy < Y_HW_P1_BASE) & (xx > X_CBD_TOD_SPLIT - 14.0) & (xx <= 553),
+        "mask": DRY_BUILD & (~BARRIER_P2) & (~TWIN_HILLS_PAD) & (yy > Y_CIVIC_TOP + 2.5) & (yy < Y_EX_S_RING) & (xx > X_CBD_TOD_SPLIT - 14.0) & (xx <= 553),
+        "fallback_mask": DRY_BUILD & (~TWIN_HILLS_PAD) & (xx >= 529) & (xx <= 554) & (yy >= 821) & (yy <= 864),
     },
     {
         "id": "ZB_P2_OFF_HIGH_W",
@@ -629,6 +635,10 @@ extracted_masks = {}
 print("=== Extracting & Validating Organic Curved Zoning Blocks ===")
 for spec in BLOCK_SPECS:
     ring, area = mask_to_organic_polygon(spec["mask"], smooth_sigma=1.25, tol=1.45, min_area=80)
+    if not ring and spec.get("fallback_mask") is not None:
+        ring, area = mask_to_organic_polygon(spec["fallback_mask"], smooth_sigma=1.25, tol=1.45, min_area=80)
+        if ring:
+            print(f"  [FALLBACK] {spec['id']} used fallback mask (primary area=0)")
     if not ring:
         print(f"  [ERROR] Failed to extract polygon for {spec['id']} (area={area})")
         continue
@@ -662,6 +672,7 @@ for spec in BLOCK_SPECS:
     blocks_out.append(blk)
 
 # Pairwise overlap check per active phase
+all_overlaps = []
 for ph in (1, 2):
     active = [b for b in blocks_out if b["phase"] <= ph and not (b.get("retirePhase") and ph >= b["retirePhase"])]
     overlaps = []
@@ -670,6 +681,7 @@ for ph in (1, 2):
             ov = int((extracted_masks[active[i]["id"]] & extracted_masks[active[j]["id"]]).sum())
             if ov > 5:
                 overlaps.append((active[i]["id"], active[j]["id"], ov))
+    all_overlaps.extend(overlaps)
     print(f"Phase {ph} active blocks: {len(active)} | Pairwise overlaps (>5px): {overlaps}")
 
 # ==============================================================================
@@ -677,22 +689,22 @@ for ph in (1, 2):
 # ==============================================================================
 facilities_out = [
     # --- 政务行政 (fac_gov) ---
-    {"id": "FAC_GOV1", "name": "市政厅 (City Hall)", "shortName": "市政厅", "layer": "fac_gov", "phase": 2, "color": "#a855f7",
-     "notes": "摆在老城与主CBD黄金交界的双孤山西麓政务广场，顺弧形支路面向中央海湾，降贷款利息、拉满全城幸福度。",
+    {"id": "FAC_GOV1", "name": "宣彤市政厅", "shortName": "宣彤市政厅", "layer": "fac_gov", "phase": 2, "color": "#a855f7",
+     "notes": "摆在老城与主CBD黄金交界的双山西麓政务广场，顺弧形支路面向中央海湾，降贷款利息、拉满全城幸福度。",
      "coords": [[536, 844]]},
     {"id": "FAC_GOV2", "name": "福利局 & 中央银行", "shortName": "银行福利局", "layer": "fac_gov", "phase": 2, "color": "#a855f7",
      "notes": "紧挨市政厅摆放于政务广场西侧，减少犯罪与失业，拉高全城写字楼办公税收。",
      "coords": [[514, 846]]},
 
     # --- 教育学校 (fac_edu) ---
-    {"id": "FAC_EDU1", "name": "老城第一小学 (P1)", "shortName": "第一小学", "layer": "fac_edu", "phase": 1, "color": "#38bdf8",
+    {"id": "FAC_EDU1", "name": "彤湾第一小学", "shortName": "彤湾一小", "layer": "fac_edu", "phase": 1, "color": "#38bdf8",
      "notes": "小学噪音小但最怕堵车，藏在老城西南排屋坊安静支道旁（CO_S1_SOUTH 北侧），孩子步行上学不穿大马路。",
      "coords": [[598, 814]]},
-    {"id": "FAC_EDU2", "name": "市立第一中学 (P1/P2)", "shortName": "第一中学", "layer": "fac_edu", "phase": 1, "color": "#0284c7",
+    {"id": "FAC_EDU2", "name": "宣彤一中", "shortName": "宣彤一中", "layer": "fac_edu", "phase": 1, "color": "#0284c7",
      "notes": "中学辐射范围大，放在鞍部主干道 AR_S1_RAD 与中轴 AR_S1_ARC 附近，方便学生坐公交或 T1 电车。",
      "coords": [[634, 766]]},
     {"id": "FAC_EDU3", "name": "CBD东社区第二小学 (P2)", "shortName": "CBD二小", "layer": "fac_edu", "phase": 2, "color": "#38bdf8",
-     "notes": "位于中央站东侧 TOD 滨海高层公寓安静背街（西孤山西侧平地），就近消化密集学龄儿童。",
+     "notes": "位于中央站东侧 TOD 滨海高层公寓安静背街（西宣山西侧平地），就近消化密集学龄儿童。",
      "coords": [[526, 754]]},
     {"id": "FAC_EDU4", "name": "西城工人子弟第三小学 (P2)", "shortName": "西城三小", "layer": "fac_edu", "phase": 2, "color": "#38bdf8",
      "notes": "摆在西门户南侧产业工人花园社区内，完全在工业区上风侧，空气洁净。",
@@ -709,9 +721,9 @@ facilities_out = [
      "notes": "P1 开局只盖便宜小诊所即可（千万别上来盖大医院免得维护费破产），摆在老城中轴东段商住坊。",
      "coords": [[678, 768]]},
     {"id": "FAC_MED2", "name": "静安公墓 / 火葬场 (P1)", "shortName": "静安公墓", "layer": "fac_health", "phase": 1, "color": "#9f1239",
-     "notes": "摆在老城东南山麓松林边（主动避开 TN_P1_IC 立交预留圈），既不占好地价，灵车又能秒上支道。",
+     "notes": "摆在老城东南山麓松林边（主动避开 IC_P1_TRUMPET 立交预留圈），既不占好地价，灵车又能秒上支道。",
      "coords": [[742, 816]]},
-    {"id": "FAC_MED3", "name": "南岸中心综合大医院 (P2)", "shortName": "中心医院", "layer": "fac_health", "phase": 2, "color": "#e11d48",
+    {"id": "FAC_MED3", "name": "宣彤市中心医院", "shortName": "市中心医院", "layer": "fac_health", "phase": 2, "color": "#e11d48",
      "notes": "摆在中央站纵干道 AR_S2_STA 与山脚高速 HW_W_GATE 交汇口旁！救护车出门 2 秒上高速救全城，且不吵住宅。",
      "coords": [[448, 856]]},
     {"id": "FAC_MED4", "name": "西城社区诊所 (P2)", "shortName": "西城诊所", "layer": "fac_health", "phase": 2, "color": "#f43f5e",
@@ -754,8 +766,8 @@ facilities_out = [
     {"id": "FAC_UT6", "name": "西北垃圾回收与焚烧发电厂 (P2)", "shortName": "垃圾焚烧", "layer": "fac_utility", "phase": 2, "color": "#64748b",
      "notes": "摆在西北重工北区，垃圾车走西翼高速外环不进城，黑烟吹向无人北山出界。",
      "coords": [[174, 492]]},
-    {"id": "FAC_UT7", "name": "西孤山顶全城电信信号塔 (P2)", "shortName": "西孤电信塔", "layer": "fac_utility", "phase": 2, "color": "#14b8a6",
-     "notes": "插在西孤山 (564,738) 山顶公园最高点，无线信号全覆盖主CBD与老城，写字楼网速满格税收暴涨！",
+    {"id": "FAC_UT7", "name": "双山电信塔", "shortName": "双山电信塔", "layer": "fac_utility", "phase": 2, "color": "#14b8a6",
+     "notes": "插在西宣山 (564,738) 山顶公园最高点，无线信号全覆盖主CBD与老城，写字楼网速满格税收暴涨！",
      "coords": [[564, 738]]},
     {"id": "FAC_UT8", "name": "西门户邮政总局 & 公交电车库 (P2)", "shortName": "邮政电车库", "layer": "fac_utility", "phase": 2, "color": "#8b5cf6",
      "notes": "紧挨 TN_PR_W 与西门户大货车环路，邮车、公交车与 T1 有轨电车出门直上主干道 AR_S2_ARC。",
@@ -788,7 +800,7 @@ zoning_obj = {
         "zoningPrinciples": [
             "【弧形顺岸贴路涂色 · 拒绝豆腐块】所有街坊严格沿着 v3.0 弧形滨海大道、放射支路与半山等高线涂色，主干道两侧 P1 记得各空 1 格种树留给 P2 升 6 车道电车！",
             "【办公楼做隔音墙 + 海边永远留公园】临海第一排永远留公园绿带拉满地价；高/低密办公楼夹在高速/货车环/大商场与住宅之间，后面的社区零噪音投诉！",
-            "【双孤山禁推平 + 立交预留圈不盖房】西孤山 (564,738) 与东孤山 (675,803) 保留为山体公园；TN_P1_IC (715,846) 外圈 200m 种树不涂房，P2 原位升立交零拆迁！",
+            "【双山禁推平 + 立交预留圈不盖房】西宣山 (564,738) 与东彤山 (675,803) 保留为山体公园；IC_P1_TRUMPET (715,846) 外圈 200m 种树不涂房，P2 原位升立交零拆迁！",
             "【P2 拆旧工业洗白 + 补齐东湾半岛 S3】P2 买下西北走廊后立刻拆掉 P1 东北角临时工业洗白成低密办公，同时向东顺岸展开北欧风东湾半岛 S3。",
         ],
     },
@@ -808,12 +820,26 @@ zoning_obj = {
     "facilities": facilities_out,
 }
 
-with open(os.path.join(DATA_DIR, "zoning.json"), "w", encoding="utf-8") as f:
-    json.dump(zoning_obj, f, ensure_ascii=False, indent=2)
+if APPLY and "--force" not in sys.argv:
+    canonical = os.path.join(CONTENT_DIR, "zoning.json")
+    if os.path.exists(canonical):
+        with open(canonical, "r", encoding="utf-8") as f:
+            old = json.load(f)
+        if len(blocks_out) != len(old.get("blocks", [])):
+            print(f"[ABORT] preview has {len(blocks_out)} blocks, canonical has {len(old.get('blocks', []))}.")
+            print("        Review generated/zoning.json, then use --apply --force only if the change is intentional.")
+            sys.exit(2)
+        if all_overlaps:
+            print(f"[ABORT] preview has {len(all_overlaps)} block overlap(s): {all_overlaps}")
+            print("        Review generated/zoning.json, then use --apply --force only if the change is intentional.")
+            sys.exit(2)
 
-with open(os.path.join(DATA_DIR, "zoning.js"), "w", encoding="utf-8") as f:
-    f.write("window.CS2_ZONING = ")
+with open(os.path.join(OUT_DIR, "zoning.json"), "w", encoding="utf-8") as f:
     json.dump(zoning_obj, f, ensure_ascii=False, indent=2)
-    f.write(";\n")
+    f.write("\n")
 
-print(f"\nSaved v3.0 organic data/zoning.json & data/zoning.js ({len(blocks_out)} curved blocks, {len(facilities_out)} facilities)!")
+print(f"\nWrote {os.path.join(OUT_DIR, 'zoning.json')} ({len(blocks_out)} blocks, {len(facilities_out)} facilities)")
+if not APPLY:
+    print("Preview only. Rerun with --apply to update content/zoning.json, then run python tools/build.py.")
+else:
+    print("Applied to content/zoning.json. Run python tools/build.py to regenerate data/zoning.js + manifest.json.")

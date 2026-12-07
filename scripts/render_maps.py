@@ -1,12 +1,39 @@
+import hashlib
 import json
 import math
 import os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+from PIL.PngImagePlugin import PngInfo
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+CONTENT_DIR = os.path.join(BASE_DIR, "content")
 RENDERS_DIR = os.path.join(BASE_DIR, "renders")
+MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.json")
 os.makedirs(RENDERS_DIR, exist_ok=True)
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_meta():
+    if not os.path.exists(MANIFEST_PATH):
+        return {}
+    try:
+        with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
+            m = json.load(f)
+        return {
+            "schemaVersion": m.get("schemaVersion"),
+            "contentVersions": m.get("contentVersions", {}),
+            "contentHash": m.get("contentHash", ""),
+            "buildId": m.get("buildId", ""),
+        }
+    except Exception:
+        return {}
 
 FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
 FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
@@ -168,7 +195,28 @@ def save_out(canvas, ov, title, subtitle, side_heading, items, fname):
     total.paste(hdr, (0, 0))
     total.paste(body, (0, hdr.height))
     out = os.path.join(RENDERS_DIR, fname)
-    total.convert("RGB").save(out, quality=94)
+    meta = build_meta()
+    info = PngInfo()
+    info.add_text("Title", title)
+    info.add_text("Source", "content/*.json")
+    info.add_text("ContentHash", meta.get("contentHash", ""))
+    info.add_text("BuildId", meta.get("buildId", ""))
+    total.convert("RGB").save(out, pnginfo=info)
+    sidecar = {
+        "file": fname,
+        "sha256": file_sha256(out),
+        "title": title,
+        "subtitle": subtitle,
+        "sideHeading": side_heading,
+        "renderer": "scripts/render_maps.py",
+        "schemaVersion": meta.get("schemaVersion"),
+        "contentVersions": meta.get("contentVersions", {}),
+        "contentHash": meta.get("contentHash", ""),
+        "buildId": meta.get("buildId", ""),
+    }
+    with open(os.path.join(RENDERS_DIR, fname[:-4] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(sidecar, f, ensure_ascii=False, indent=2)
+        f.write("\n")
     print("Generated:", out, total.size)
 
 
@@ -226,11 +274,11 @@ def draw_traffic_layer(ov, feats, sub_map, scale, offset, max_phase=5, label_maj
 
 
 def main():
-    with open(os.path.join(DATA_DIR, "strategy.json"), encoding="utf-8") as f:
+    with open(os.path.join(CONTENT_DIR, "strategy.json"), encoding="utf-8") as f:
         strategy = json.load(f)
-    with open(os.path.join(DATA_DIR, "traffic.json"), encoding="utf-8") as f:
+    with open(os.path.join(CONTENT_DIR, "traffic.json"), encoding="utf-8") as f:
         traffic = json.load(f)
-    with open(os.path.join(DATA_DIR, "zoning.json"), encoding="utf-8") as f:
+    with open(os.path.join(CONTENT_DIR, "zoning.json"), encoding="utf-8") as f:
         zoning = json.load(f)
 
     im_4k = Image.open(os.path.join(BASE_DIR, "assets", "map-full-4k.jpg"))
@@ -328,7 +376,7 @@ def main():
         [
             ("#f97316", "[高速不穿城+20降级立交] 三色分层", "橙菱形=高速降快路(西津/东峡/晴澜等)；红菱形=快路降大道(宣中/东镜/镜湾北等)；黄=环岛。"),
             ("#facc15", "[东湾—镜湾三重直连] 彻底打破割裂", "东湾快速路走东镜平谷设【东镜立交DDI】+【东镜大道】直连学府大道，松涛山道直通镜湾环湖路！"),
-            ("#38bdf8", "[支道闭环+精准贴岸Quay] 零悬空蓝线", "全城 22 条支道全部两端实体交汇主干道；中环/澄江/月牙湾堤岸路精确贴合真实水线。"),
+            ("#38bdf8", "[支道闭环+精准贴岸Quay] 零悬空蓝线", "全城 23 条支道全部两端实体交汇主干道；中环/澄江/月牙湾堤岸路精确贴合真实水线。"),
             ("#2563eb", "[宣铁与货铁] 宣铁S1/S2 + 西津/东溟货铁", "宣铁S1贯通西津—宣彤站—宣彤东站—GW_E；西津与东溟重载货铁立体分离零进主城。"),
             ("#06b6d4", "[纯数字地铁+电车] 1/2/3/4号线 & T1-T5", "1号线宣湾环线、2号线南北科创、3号线东西空港、4号线东峡晴澜；T1线南延直通镜湾学府谷！"),
             ("#c084fc", "[云翼机场+四水航运] 西津北出+宣渡F1-F3", "云翼机场04/22逆风双跑道；邮轮南洋进—东峡—宣湾—西津北出；南洋/西津双货港+宣渡F1-F3。")
@@ -355,7 +403,7 @@ def main():
             dz.polygon(pts, fill=hex_to_rgba(col, 125))
             dz.line(pts + [pts[0]], fill=hex_to_rgba(col, 240), width=3)
 
-        # 2. Road underlay + P1->P2 TN_P1_IC interchange reserve ring
+        # 2. Road underlay + P1->P2 IC_P1_TRUMPET interchange reserve ring
         draw_traffic_layer(ovz, [r for r in traffic["features"] if r["category"] == "road"], sub_map, scz, ofz, max_phase=phase, label_major=False, dim_lines=True)
         ic_x, ic_y = tx_pts([[715, 846]], scz, ofz)[0]
         ic_r = 20.0 * scz
@@ -394,12 +442,12 @@ def main():
         1, (505, 628, 815, 935),
         "04_区域专精_P1起步期街区涂色与公共设施摆位图.png",
         "04｜区域专精 v3.0 (P1起步期)：双山湾有机弧形老城涂色与设施摆位",
-        "对应交互网页：zoning.html | 0-5,000人开局对照图（严格贴合弧形海湾街道 + 双孤山留白 + 立交预留圈）",
+        "对应交互网页：zoning.html | 0-5,000人开局对照图（严格贴合弧形海湾街道 + 双山留白 + 立交预留圈）",
         "P1 有机弧形涂色与摆位要点",
         [
-            ("#10b981", "弧形滨海公园 + 双孤山公园", "临海第一排严守公园绿带抬地价；西/东双孤山 100% 保留严禁推平。"),
+            ("#10b981", "弧形滨海公园 + 双山公园", "临海第一排严守公园绿带抬地价；西宣山/东彤山 100% 保留严禁推平。"),
             ("#38bdf8", "低密滨海水街 & 弧形商住坊", "顺着主干道 AR_S1_ARC 铺商住混合（两侧空1格种树留电车位），海湾放低密小店。"),
-            ("#22c55e", "弧湾中密排屋 & 南麓别墅带", "扇形中密排屋快速冲人口稳税收；最安静的山脚缓坡放低密别墅（避开 TN_P1_IC）。"),
+            ("#22c55e", "弧湾中密排屋 & 南麓别墅带", "扇形中密排屋快速冲人口稳税收；最安静的山脚缓坡放低密别墅（避开 IC_P1_TRUMPET）。"),
             ("#eab308", "东北下风角临时工业 [P2洗白]", "顺东北海岸弧线暂放小工业，西南风把烟吹向海面；P2 西拓后立刻拆掉改办公！"),
             ("#38bdf8", "小学/中学/诊所/消防/公墓", "小学藏在西南安静支道，公墓放东南林边；前期只盖小诊所，山脊插风机卖电。")
         ]
@@ -415,11 +463,11 @@ def main():
         [
             ("#7e22ce", "高/低密办公 (摩天墙 + 隔音带)", "CBD 后排摩天写字楼挡高速噪音；西缘低密办公带隔离货车环路；老城旧厂洗白办公。"),
             ("#1d4ed8", "高密商业 (中央站前 + 百货核)", "紧贴中央火车站与 T1 电车弧形大道，背后由弧形小巷走送货车绝不堵大门。"),
-            ("#15803d", "TOD 滨海高层公寓 (步行通勤)", "紧挨中央站与西孤山公园，白领步行坐火车/电车上班不买私家车。"),
+            ("#15803d", "TOD 滨海高层公寓 (步行通勤)", "紧挨中央站与西宣山公园，白领步行坐火车/电车上班不买私家车。"),
             ("#14b8a6", "东湾山海半岛 S3 (v3.0 新增)", "顺海岸弧线与南坡等高线 S 弯展开：滨海礁石绿带 + 北欧水街 + 梯田排屋 + 半山别墅。"),
             ("#eab308", "西北避风重工 & 300m 货车环", "重工业/电厂/焚烧厂放西北走廊（黑烟过北山出界）；西门户 300m 单向环路放轻工仓储。"),
             ("#d97706", "西南洁净良田 & 山麓林场", "严格避开 ECO_S 生态红线与心形湖，自产粮食木材零污染省进口费。"),
-            ("#a855f7", "26 座全覆盖公共设施", "市政厅坐镇政务广场；综合医院贴高速匝道；西孤山顶插电信塔；S3 配套独立校医消。")
+            ("#a855f7", "26 座全覆盖公共设施", "宣彤市政厅坐镇政务广场；宣彤市中心医院贴高速匝道；双山山顶插电信塔；S3 配套独立校医消。")
         ]
     )
 

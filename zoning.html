@@ -104,7 +104,7 @@
       <div class="card-title"><span>政府职能与公共设施 (26座)</span><button id="btn-all-fac" style="padding:1px 6px;font-size:11px;">全选/关</button></div>
       <div id="fac-controls"></div>
       <label class="zone-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
-        <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.0 有机弧形路网与立交预留圈</span>
+        <input type="checkbox" id="chk-roads" checked /><span>叠加 v3.3 五级逐级降级路网与立交预留圈</span>
       </label>
       <label class="zone-row">
         <input type="checkbox" id="chk-strat" /><span>叠加片区边界与 ECO 生态红线</span>
@@ -137,7 +137,7 @@
     <div class="card" id="insp-empty">
       <div class="card-title">v3.0 有机街坊与设施说明</div>
       <div style="color:var(--muted);line-height:1.6;">
-        本页已与 <b>v3.0 有机弧形路网</b> 100% 对齐：所有街坊色块严格贴合海湾弧线大道、放射支路与半山等高线 S 弯，<b>0% 入水、0% 侵占双孤山与生态红线</b>，并完整补齐 <b>P2 东湾山海半岛 (S3)</b>。<br><br>
+        本页已与 <b>v3.3 五级逐级降级路网</b> 100% 对齐：所有街坊色块严格贴合海湾弧线大道、放射支路与半山等高线 S 弯，<b>0% 入水、0% 侵占双山与生态红线</b>，并完整补齐 <b>P2 东湾山海半岛 (S3)</b>。<br><br>
         <b>快捷操作：</b><br>
         • 点击任意<b>弧形涂色街坊</b>或<b>圆形设施图标</b>，查看游戏内选哪个图标涂、为什么放这儿<br>
         • 切到 <b>✎ 调整弧形边界</b>：拖白点微调轮廓，点边中点 <b>+</b> 插点，右键白点删点<br>
@@ -167,7 +167,7 @@
 <script src="./data/zoning.js"></script>
 <script>
 (function() {
-  const KEY = "cs2_zoning_v3_organic";
+  const KEY = "cs2_zoning_v3_0_xuantong";
   let data = null;
   try { const s = localStorage.getItem(KEY); if (s) data = JSON.parse(s); } catch(e) {}
   if (!data) data = JSON.parse(JSON.stringify(window.CS2_ZONING));
@@ -251,7 +251,7 @@
     });
     svg.appendChild(zg);
 
-    // 2. Underlay v3.0 Organic P1-P2 Road Network + TN_P1_IC Reserve Ring
+    // 2. Underlay v3.3 Step-down P1-P2 Road Network + IC_P1_TRUMPET Reserve Ring
     if (state.showRoads && roadData) {
       const rg = svgEl("g", { opacity: 0.84, "pointer-events":"none" });
       const rOrder = {road_alley:0, road_local:1, road_collector:2, road_arterial:3, road_express:4, road_highway:5};
