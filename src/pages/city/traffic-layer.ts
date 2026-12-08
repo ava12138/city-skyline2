@@ -17,7 +17,8 @@ import { shortPhaseName } from "../../shared/shell";
 import { clearDraft, saveDraft } from "../../shared/storage";
 import { markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
 import trafficPalette from "../../shared/traffic-palette.json";
-import { trafficGroupOf } from "./layers";
+import { MODE_PRESETS, trafficGroupOf } from "./layers";
+import { LINE_TOL_PX, PICK_PRIORITY, POINT_TOL_PX, priorityOfSubType } from "./pick";
 
 const METRO_LINE_ORDER = ["M1", "M2", "M3", "M4"];
 const IC_GLYPH_COLORS = {
@@ -35,6 +36,15 @@ const IC_TYPE_LABELS = {
   spui: "SPUI",
   directional_y: "定向 Y",
   roundabout_asym: "环岛",
+};
+/**
+ * 道路上的 `shoreType` 说的是「这条路沿岸这一段怎么处理」，不是「这条路是不是堤岸」。
+ * `linkedShoreId` / `linkedRoadId` 只记录陆侧退线接驳关系。
+ */
+const SHORE_TYPE_TEXT = {
+  quay: "本路沿岸段按硬质堤岸施工。",
+  natural: "本路按退线处理，沿岸保留自然岸坡（零堤岸）。",
+  mixed: "本路只在码头口等必要收边处铺短段堤岸，其余接回自然缓坡。",
 };
 const ROUTE_CAT_STYLE = {
   road: { label: "路网", color: trafficPalette.categories.road || "#f97316" },
@@ -96,6 +106,27 @@ export function createTrafficLayer(ctx) {
 
   let trafficShapes = [];
   let shapesGroup = null;
+  /**
+   * 这一帧的线/点要素整批用字符串建（见 draw()）。`featureLayer` 是它们所在的
+   * `<g>`，`featureById` / `shapeMeta` 供鼠标委托与选中态装饰回查。
+   */
+  let featureLayer = null;
+  const featureById = new Map();
+  const shapeMeta = new Map();
+  /**
+   * 几何拾取的登记表：这一帧真正画出来的要素/岸段。
+   * 拾取只认这里登记的对象，所以模式、图层勾选、阶段、骨架读法、共线绿道让位
+   * 这些规则全都在 draw() 里生效一次，不会在拾取里再写一套。
+   */
+  let pickableFeatures = [];
+  let pickableShores = [];
+  /** 这一帧画过的 id（含骨架底纹），用来判断"选中项是否已被收起"。 */
+  const drawnFeatureIds = new Set();
+  const drawnShoreIds = new Set();
+  /** 上一帧因为与岸线共线而被让位的滨水绿道数量（写进岸线图例说明）。 */
+  let mergedShoreGreenways = 0;
+  /** 图例内容签名：没变化就不重写 DOM，避免每次 render 都触发侧栏重排。 */
+  let lastShoreLegendHtml = "";
   const metroLineChips = [];
   const routeChips = new Map();
 
@@ -182,8 +213,105 @@ export function createTrafficLayer(ctx) {
   const selectedFeatureId = () => (selection()?.kind === "feature" ? selection().id : null);
   const selectedShoreId = () => (selection()?.kind === "shore" ? selection().id : null);
 
+  const orderOf = (f) =>
+    f.type === "point" ? (f.subType === "road_interchange" ? 105 : 99) : subMap[f.subType]?.order ?? 10;
+
+  /** 某阶段可见的线/点要素（draw 与位图预热共用，同一真值来源）。 */
+  function visibleFeatsFor(phase, groups, mode) {
+    const activeIds = ctx.index().trafficToSite;
+    const feats = data.features.filter((f) => {
+      if (activeIds.has(f.id)) return false; // drawn once by the site layer
+      const group = trafficGroupOf(f.subType);
+      if (group && groups[group] === false) return false;
+      if (state.visSub[f.subType] === false) return false;
+      if (mode === "integrated" && ["transit_bus", "transit_microbus"].includes(f.subType)) return false;
+      return state.phaseOnly ? f.phase === phase : f.phase <= phase;
+    });
+    feats.sort((a, b) => orderOf(a) - orderOf(b));
+    return feats;
+  }
+
+  /** 单要素的画笔决策（样式真值：draw 与 warmPaints 共用）。 */
+  function paintForFeature(f) {
+    const meta = subMap[f.subType] || { width: 3, color: f.color };
+    const glowReserve = state.highlightReserve && isReservedFeature(f);
+    const isShoreLinked = !!(f.linkedShoreId || f.shoreType);
+    const strokeColor = featureColor(f, meta.color);
+    return {
+      meta,
+      glowReserve,
+      isShoreLinked,
+      strokeColor,
+      strokeW: glowReserve ? meta.width + 1.4 : meta.width,
+      dash: trafficDash(f, meta),
+      outlineCond: f.style === "bridge" || meta.id === "road_highway" || meta.id === "air_runway",
+    };
+  }
+
+  function visibleShorelinesFor(phase) {
+    return (data.shorelines || []).filter((s) => s.phase <= phase && phase < (s.retirePhase ?? Infinity));
+  }
   function visibleShorelinesNow() {
-    return (data.shorelines || []).filter((s) => s.phase <= ctx.phase());
+    return visibleShorelinesFor(ctx.phase());
+  }
+
+  /**
+   * 滨水绿道和岸线画的是同一条水边线，但绿道通常沿退线平行后退（视觉上 5–15px）。
+   * 岸线按需打开时，先算出"与岸线并行"的绿道（≥55% 顶点落在任一岸线线段
+   * 14px 内），draw() 里让它们让位，避免同一条水边线画两遍。
+   * 用 24px 网格存岸线线段做邻域查询，单帧 79 段岸线 / 24 条绿道 < 1ms。
+   */
+  function collinearShoreGreenways(shorelines) {
+    const CELL = 24;
+    const RADIUS = 14;
+    const NEAR_RATIO = 0.55;
+    const grid = new Map();
+    const addSegment = (ax, ay, bx, by) => {
+      const x0 = Math.floor((Math.min(ax, bx) - RADIUS) / CELL);
+      const x1 = Math.floor((Math.max(ax, bx) + RADIUS) / CELL);
+      const y0 = Math.floor((Math.min(ay, by) - RADIUS) / CELL);
+      const y1 = Math.floor((Math.max(ay, by) + RADIUS) / CELL);
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cy = y0; cy <= y1; cy++) {
+          const key = `${cx},${cy}`;
+          const bucket = grid.get(key);
+          if (bucket) bucket.push(ax, ay, bx, by);
+          else grid.set(key, [ax, ay, bx, by]);
+        }
+      }
+    };
+    for (const s of shorelines) {
+      const coords = s.coords || [];
+      for (let i = 0; i < coords.length - 1; i++) addSegment(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]);
+    }
+    if (!grid.size) return null;
+    const nearShore = (x, y) => {
+      const bucket = grid.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`);
+      if (!bucket) return false;
+      for (let i = 0; i < bucket.length; i += 4) {
+        const ax = bucket[i];
+        const ay = bucket[i + 1];
+        const dx = bucket[i + 2] - ax;
+        const dy = bucket[i + 3] - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const px = ax + t * dx - x;
+        const py = ay + t * dy - y;
+        if (px * px + py * py <= RADIUS * RADIUS) return true;
+      }
+      return false;
+    };
+    const merged = new Set();
+    for (const f of data.features) {
+      if (f.subType !== "road_greenway" || f.type !== "polyline") continue;
+      const coords = f.coords || [];
+      if (coords.length < 2) continue;
+      let near = 0;
+      for (const [x, y] of coords) if (nearShore(x, y)) near++;
+      if (near / coords.length >= NEAR_RATIO) merged.add(f.id);
+    }
+    return merged.size ? merged : null;
   }
 
   function shoreMeta(s) {
@@ -206,8 +334,50 @@ export function createTrafficLayer(ctx) {
   }
 
   function setFeatureHover(id, on) {
-    if (!id) return;
+    if (!id) {
+      if (ctx.canvasMode()) clearLinkedHoverGlow();
+      return;
+    }
+    if (ctx.canvasMode()) {
+      // 线/点在位图里没有 DOM 节点：linked 高亮走 SVG 克隆层；glyph 有 DOM 走原路径。
+      const f = data.features.find((x) => x.id === id);
+      const isLineDot = f && ((f.type === "polyline" && f.coords?.length > 1) || (f.type === "point" && f.subType !== "road_interchange"));
+      if (on && isLineDot) {
+        const g = ensureLinkedHoverGlow();
+        if (f.type === "polyline") {
+          const meta = subMap[f.subType] || { width: 3 };
+          const dash = trafficDash(f, meta);
+          const stroke = featureColor(f, meta.color);
+          g.innerHTML = `<polyline points="${(f.coords || []).map((p) => p.join(",")).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${meta.width}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linecap="round" stroke-linejoin="round" class="feat-shape is-hover-linked" />`;
+        } else {
+          const [px, py] = f.coords[0];
+          g.innerHTML = `<circle cx="${px}" cy="${py}" r="8" fill="${featureColor(f, metaFallback(f))}" stroke="#ffffff" stroke-width="2.5" class="feat-shape is-hover-linked" />`;
+        }
+        return;
+      }
+      clearLinkedHoverGlow();
+      const el = ctx.svg.querySelector(`[data-feature-id="${id}"]`);
+      if (el) el.classList.toggle("is-hover-linked", on);
+      return;
+    }
     ctx.svg.querySelectorAll(`[data-feature-id="${id}"]`).forEach((el) => el.classList.toggle("is-hover-linked", on));
+  }
+
+  function metaFallback(f) {
+    return subMap[f.subType]?.color || f.color;
+  }
+
+  function ensureLinkedHoverGlow() {
+    let g = ctx.svg.querySelector("#hover-linked");
+    if (!g) {
+      g = svgEl("g", { id: "hover-linked", "pointer-events": "none" });
+      ctx.svg.appendChild(g);
+    }
+    return g;
+  }
+
+  function clearLinkedHoverGlow() {
+    ctx.svg.querySelector("#hover-linked")?.remove();
   }
 
   function setShoreHover(id, on) {
@@ -253,11 +423,24 @@ export function createTrafficLayer(ctx) {
     group.appendChild(tg);
   }
 
-  function renderShoreLegend(visible) {
+  /**
+   * 岸线图例：4 类做法 + 一个按区段分组的下拉定位。
+   * 之前把当前阶段所有岸段平铺成 chip（78 个按钮），HUD 会盖住三分之一地图；
+   * 现在默认只有分类行和一行下拉，要定位某一段时从下拉里选。
+   */
+  function renderShoreLegend(visible, mergedCount) {
     const countEl = document.getElementById("shore-legend-count");
     const body = document.getElementById("shore-legend-body");
     if (!body) return;
     if (countEl) countEl.textContent = String(visible.length);
+    const noteHtml = `<div class="shore-legend-note">${escapeHtml(UI.copy?.shoreLegendNote || "短齿表示挡土墙或码头泊位；点岸段查看退线、堤岸和陆侧道路。")}${
+      mergedCount ? `<br />已隐藏 ${mergedCount} 条与岸线共线的滨水绿道` : ""
+    }</div>`;
+    if (!visible.length) {
+      const empty = `<div class="shore-legend-note">当前阶段还没有岸线</div>`;
+      if (body.innerHTML !== empty) body.innerHTML = empty;
+      return;
+    }
     const classes = data.shoreClasses || {};
     const used = [...new Set(visible.map((s) => s.shoreClass))];
     const ids = Object.keys(classes);
@@ -268,31 +451,55 @@ export function createTrafficLayer(ctx) {
     visible.forEach((s) => {
       counts[s.shoreClass] = (counts[s.shoreClass] || 0) + 1;
     });
-    body.innerHTML =
-      ids
-        .map((id) => {
-          const m = classes[id] || shoreMeta({ shoreClass: id, elevationM: "—" });
-          const count = counts[id] ? ` · ${counts[id]} 段` : "";
-          return `<div class="shore-legend-row"><span class="shore-legend-key" style="--c:${escapeHtml(m.color)}"></span><b>${escapeHtml(m.name)}</b><span>${escapeHtml(String(m.elevationM))} m${count}</span></div>`;
-        })
-        .join("") +
-      `<div class="shore-chips">${visible
-        .map((s) => {
-          const m = shoreMeta(s);
-          return `<button class="shore-chip${selectedShoreId() === s.id ? " active" : ""}" data-select-shore="${escapeHtml(s.id)}" title="${escapeHtml(s.name)}">${escapeHtml(s.zone)} · ${escapeHtml(m.short || s.shoreClass)}</button>`;
-        })
-        .join("")}</div>` +
-      `<div class="shore-legend-note">${escapeHtml(UI.copy?.shoreLegendNote || "朝水侧短齿为挡土墙 / 码头泊位 · 点击岸线或滨水道路联动")}</div>`;
-    body.querySelectorAll("[data-select-shore]").forEach((btn) => {
-      btn.onclick = () => {
-        const hadCorridor = !!state.corridorCode;
-        ctx.setSelection({ kind: "shore", id: btn.dataset.selectShore });
-        ctx.tooltip.style.display = "none";
-        ctx.syncSelectionUrl();
-        if (hadCorridor) ctx.requestRender();
-        else ctx.requestSelectionRefresh();
-      };
-    });
+    const rows = ids
+      .map((id) => {
+        const m = classes[id] || shoreMeta({ shoreClass: id, elevationM: "—" });
+        const count = counts[id] ? ` · ${counts[id]} 段` : "";
+        const tip = `${m.name}${m.short && m.short !== m.name ? `（${m.short}）` : ""}：${m.cs2Build || ""}`;
+        return `<div class="shore-legend-row" title="${escapeHtml(tip)}"><span class="shore-legend-key" style="--c:${escapeHtml(m.color)}"></span><b>${escapeHtml(m.name)}</b><span>${escapeHtml(String(m.elevationM))} m${count}</span></div>`;
+      })
+      .join("");
+    const zones = [...new Set(visible.map((s) => s.zone))].sort();
+    const options = zones
+      .map((zone) => {
+        const list = visible.filter((s) => s.zone === zone);
+        return `<optgroup label="${escapeHtml(zone)} · ${list.length} 段">${list
+          .map((s) => {
+            const label = s.name.length > 20 ? s.name.slice(0, 20) + "…" : s.name;
+            return `<option value="${escapeHtml(s.id)}">${escapeHtml(label)}</option>`;
+          })
+          .join("")}</optgroup>`;
+      })
+      .join("");
+    const html =
+      rows +
+      `<div class="shore-jump-row"><label for="shore-jump">岸段定位</label><select id="shore-jump" aria-label="按区段定位岸线"><option value="">选择岸段…</option>${options}</select></div>` +
+      noteHtml;
+    // The legend only changes with the visible shoreline set, not on every
+    // render; writing it each pass also re-fires the rail MutationObserver.
+    if (html !== lastShoreLegendHtml) {
+      lastShoreLegendHtml = html;
+      body.innerHTML = html;
+      const jump = body.querySelector("#shore-jump");
+      if (jump) {
+        jump.onchange = () => {
+          const id = jump.value;
+          if (!id) return;
+          const shore = visible.find((s) => s.id === id);
+          const hadCorridor = !!state.corridorCode;
+          ctx.setSelection({ kind: "shore", id });
+          ctx.tooltip.style.display = "none";
+          ctx.syncSelectionUrl();
+          if (shore) focusShore(shore);
+          if (hadCorridor) ctx.requestRender();
+          else ctx.requestSelectionRefresh();
+        };
+      }
+    }
+    const jump = body.querySelector("#shore-jump");
+    if (!jump) return;
+    const current = selectedShoreId();
+    if (current && visible.some((s) => s.id === current) && jump.value !== current) jump.value = current;
   }
 
   function drawReserveBadges(container, marks, occupied) {
@@ -516,20 +723,9 @@ export function createTrafficLayer(ctx) {
       grp.appendChild(
         svgEl("polyline", { class: "shore-line", points: pts, stroke: meta.color, "stroke-width": width, "stroke-dasharray": dash })
       );
+      // 命中热区只留着 tooltip / 光标；选中统一走 main.ts 的几何拾取，
+      // 否则 mousedown 会抢在 pointer 手势前面把平移吃掉。
       const hit = svgEl("polyline", { class: "shore-hit", points: pts, "stroke-width": Math.max(14, width + 9) });
-      const selectShore = (e) => {
-        e.stopPropagation();
-        ctx.tooltip.style.display = "none";
-        const hadCorridor = !!state.corridorCode;
-        if (selectedShoreId() === s.id) ctx.setSelection(null);
-        else {
-          ctx.setSelection({ kind: "shore", id: s.id });
-          state.corridorCode = null;
-        }
-        ctx.syncSelectionUrl();
-        if (hadCorridor) ctx.requestRender();
-        else ctx.requestSelectionRefresh();
-      };
       const hoverShore = (e) => {
         ctx.tooltip.style.display = "block";
         ctx.tooltip.style.left = e.clientX + 12 + "px";
@@ -541,10 +737,26 @@ export function createTrafficLayer(ctx) {
         ctx.tooltip.style.display = "none";
         setFeatureHover(s.linkedRoadId, false);
       };
-      hit.onmousedown = selectShore;
       hit.onmousemove = hoverShore;
       hit.onmouseleave = leaveShore;
       grp.appendChild(hit);
+      drawnShoreIds.add(s.id);
+      pickableShores.push({
+        kind: "shore",
+        id: s.id,
+        name: s.name,
+        subType: s.shoreClass,
+        typeLabel: meta.name,
+        phase: s.phase,
+        shape: "line",
+        coords: s.coords,
+        priority: PICK_PRIORITY.shore,
+        tolPx: 10,
+        selection: { kind: "shore", id: s.id },
+        domAttr: "data-shore-id",
+        domValue: s.id,
+        color: meta.color,
+      });
 
       if (state.highlightShore || isSelected || isLinked) {
         const mid = s.coords[Math.floor(s.coords.length / 2)];
@@ -558,7 +770,6 @@ export function createTrafficLayer(ctx) {
           class: "shore-anchor",
           "data-shore-id": s.id,
         });
-        dot.onmousedown = selectShore;
         dot.onmousemove = hoverShore;
         dot.onmouseleave = leaveShore;
         grp.appendChild(dot);
@@ -579,39 +790,50 @@ export function createTrafficLayer(ctx) {
     const preset = opts.preset;
     const groups = opts.groups || {};
     const contextOnly = opts.contextOnly !== undefined ? !!opts.contextOnly : preset.contextRoads;
+    const sink = opts.sink || null;
+    lastSink = sink;
+    if (sink) sink.layerAlpha.traffic = preset.trafficLayerOpacity * (contextOnly ? 0.72 : 1);
     trafficShapes = [];
+    pickableFeatures = [];
+    pickableShores = [];
+    drawnFeatureIds.clear();
+    drawnShoreIds.clear();
     shapesGroup = svgEl("g", {
       class: "layer-traffic",
       opacity: preset.trafficLayerOpacity * (contextOnly ? 0.72 : 1),
     });
     if (contextOnly) shapesGroup.style.pointerEvents = "none";
+    // 用地模式只画色块 / 片区 / 设施：交通图层是压暗的上下文，不再冒路名和“预留”角标。
+    const trafficLabels = !!opts.showLabels && !contextOnly;
     const visibleShorelines = opts.showShore ? visibleShorelinesNow() : [];
+    // 岸线按需打开时，与岸线共线的滨水绿道不重复绘制（同一条水边线只留一套）。
+    const mergedGreenways = opts.showShore ? collinearShoreGreenways(visibleShorelines) : null;
+    mergedShoreGreenways = mergedGreenways ? mergedGreenways.size : 0;
     const selectedFeature = data.features.find((f) => f.id === selectedFeatureId());
 
     if (opts.showShore) renderShoreLayer(shapesGroup, visibleShorelines);
 
-    const activeIds = ctx.index().trafficToSite;
-    const feats = data.features.filter((f) => {
-      if (activeIds.has(f.id)) return false; // drawn once by the site layer
-      const group = trafficGroupOf(f.subType);
-      if (group && groups[group] === false) return false;
-      if (state.visSub[f.subType] === false) return false;
-      if (mode === "integrated" && ["transit_bus", "transit_microbus"].includes(f.subType)) return false;
-      return state.phaseOnly ? f.phase === phase : f.phase <= phase;
-    });
+    const feats = visibleFeatsFor(phase, groups, mode);
 
-    const orderOf = (f) =>
-      f.type === "point" ? (f.subType === "road_interchange" ? 105 : 99) : subMap[f.subType]?.order ?? 10;
     const currentShore = selectedShoreId();
     const reserveMarks = [];
     const labels = opts.labels;
     const interactive = !contextOnly;
+    // 一批字符串建 DOM：1556 个节点里绝大部分是这些线/点，逐个
+    // createElementNS + setAttribute 才是重建一次 12 ms 的主因。
+    featureLayer = svgEl("g", { class: "feature-layer" });
+    featureById.clear();
+    shapeMeta.clear();
+    hoveringFeatureId = null;
+    const markup = [];
+    const glyphNodes = [];
 
-    feats.sort((a, b) => orderOf(a) - orderOf(b)).forEach((f) => {
+    feats.forEach((f) => {
       const sel = f.id === selectedFeatureId();
-      const meta = subMap[f.subType] || { width: 3, color: f.color };
-      const glowReserve = state.highlightReserve && isReservedFeature(f);
-      const isShoreLinked = !!(f.linkedShoreId || f.shoreType);
+      // 共线绿道让位给岸线；被选中的那一条仍然画出来，方便核对/编辑。
+      if (mergedGreenways && mergedGreenways.has(f.id) && !sel) return;
+      drawnFeatureIds.add(f.id);
+      const { meta, glowReserve, isShoreLinked, strokeColor, strokeW, dash, outlineCond } = paintForFeature(f);
       const dim = (state.highlightReserve && !glowReserve) || (state.highlightShore && !isShoreLinked);
       const linkedToSelectedShore = !!currentShore && f.linkedShoreId === currentShore;
       const modeDim = interactive && state.readMode === "skeleton" && isContextFeature(f) && !sel && !linkedToSelectedShore;
@@ -628,37 +850,40 @@ export function createTrafficLayer(ctx) {
 
       if (f.type === "polyline") {
         const pts = f.coords.map((p) => p.join(",")).join(" ");
-        const strokeColor = featureColor(f, meta.color);
-        const strokeW = glowReserve ? meta.width + 1.4 : meta.width;
-        const dash = trafficDash(f, meta);
-        if (f.style === "bridge" || meta.id === "road_highway" || meta.id === "air_runway") {
-          shapesGroup.appendChild(
-            svgEl("polyline", {
-              points: pts,
-              fill: "none",
-              stroke: "#0f172a",
-              "stroke-width": strokeW + 2.8,
-              "stroke-linecap": "round",
-              "stroke-linejoin": "round",
-            })
+        if (sink) {
+          sink.lines.push({
+            coords: f.coords,
+            stroke: strokeColor,
+            width: strokeW,
+            dash,
+            outline: outlineCond ? "#0f172a" : null,
+            outlineWidth: strokeW + 2.8,
+            id: f.id,
+            isContext: isContextFeature(f),
+            isReserve: isReservedFeature(f),
+            shoreLinked: isShoreLinked,
+            corridorMatch,
+            linkedShoreId: f.linkedShoreId || null,
+          });
+        } else {
+          const featureAttr = featureAttrs(f);
+          if (outlineCond) {
+            markup.push(
+              `<polyline points="${pts}" fill="none" stroke="#0f172a" stroke-width="${strokeW + 2.8}" stroke-linecap="round" stroke-linejoin="round" />`
+            );
+          }
+          markup.push(
+            `<polyline points="${pts}" fill="none" stroke="${strokeColor}" stroke-width="${strokeW}"` +
+              (dash ? ` stroke-dasharray="${dash}"` : "") +
+              ` stroke-linecap="round" stroke-linejoin="round" class="${staticClass}"${featureAttr} />`
           );
         }
-        const ln = svgEl("polyline", {
-          points: pts,
-          fill: "none",
-          stroke: strokeColor,
-          "stroke-width": strokeW,
-          "stroke-dasharray": dash,
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          class: staticClass,
-        });
-        if (interactive) bindFeat(ln, f);
-        shapesGroup.appendChild(ln);
-        trafficShapes.push({ el: ln, f, kind: "line", stroke: strokeColor, width: strokeW });
+        featureById.set(f.id, f);
+        shapeMeta.set(f.id, { kind: "line", stroke: strokeColor, width: strokeW });
+        if (interactive) registerFeaturePick(f, strokeColor);
 
         if (
-          opts.showLabels &&
+          trafficLabels &&
           !modeDim &&
           !dim &&
           f.subType !== "road_local" &&
@@ -670,58 +895,112 @@ export function createTrafficLayer(ctx) {
           const m = f.coords[Math.floor(f.coords.length / 2)];
           labels.push({ x: m[0], y: m[1] - 8, text: displayLabel(f), cls: "feat-label", priority: labelPriority(f), force: sel });
         }
-        if (deferred && opts.showLabels && !modeDim && !dim && (!state.corridorCode || corridorMatch)) {
+        if (deferred && trafficLabels && !modeDim && !dim && (!state.corridorCode || corridorMatch)) {
           const m = f.coords[Math.floor(f.coords.length / 2)];
           reserveMarks.push({ x: m[0], y: m[1] + 18 });
         }
       } else if (f.type === "point" && f.subType === "road_interchange") {
         const [px, py] = f.coords[0];
         const sz = sel ? 14 : 11.5;
+        // 立交符号是嵌套图形，单独建节点；它排在所有线/点之后（order 105），
+        // 所以先插整批字符串、再把符号组 append 进去即可保序。
         const g = svgEl("g", { class: staticClass + " ic-glyph" + (glowReserve ? " ic-pulse" : "") });
+        g.dataset.featureId = f.id;
+        g.dataset.subType = f.subType;
+        if (f.linkedShoreId) g.dataset.linkedShoreId = f.linkedShoreId;
         drawInterchangeGlyph(g, f, px, py, sz, sel);
-        if (interactive) bindFeat(g, f);
-        shapesGroup.appendChild(g);
-        trafficShapes.push({ el: g, f, kind: "glyph", stroke: "", width: 0 });
-        if (opts.showLabels && !modeDim && !dim) {
+        glyphNodes.push(g);
+        featureById.set(f.id, f);
+        shapeMeta.set(f.id, { kind: "glyph", stroke: "", width: 0 });
+        if (interactive) registerFeaturePick(f, IC_GLYPH_COLORS[f.icType] || "#f97316");
+        if (trafficLabels && !modeDim && !dim) {
           labels.push({ x: px, y: py - sz - 8, text: displayLabel(f), cls: "feat-label", priority: 100, force: sel });
         }
-        if (deferred && opts.showLabels && !modeDim && !dim) reserveMarks.push({ x: px, y: py + sz + 10 });
+        if (deferred && trafficLabels && !modeDim && !dim) reserveMarks.push({ x: px, y: py + sz + 10 });
       } else if (f.type === "point") {
         const [px, py] = f.coords[0];
         const baseR = glowReserve ? 9.5 : 8;
         const stroke = glowReserve ? "#fde047" : "#fff";
-        const c = svgEl("circle", {
-          cx: px,
-          cy: py,
-          r: baseR,
-          fill: featureColor(f, meta.color),
-          stroke,
-          "stroke-width": 2.5,
-          class: staticClass,
-        });
-        if (interactive) bindFeat(c, f);
-        shapesGroup.appendChild(c);
-        trafficShapes.push({ el: c, f, kind: "point", stroke, width: 2.5, r: baseR });
-        if (opts.showLabels && !modeDim && !dim) {
+        const fill = featureColor(f, meta.color);
+        if (sink) {
+          sink.dots.push({
+            x: px,
+            y: py,
+            r: baseR,
+            fill,
+            stroke,
+            strokeWidth: 2.5,
+            id: f.id,
+            isContext: isContextFeature(f),
+            isReserve: isReservedFeature(f),
+            shoreLinked: isShoreLinked,
+            corridorMatch,
+            linkedShoreId: f.linkedShoreId || null,
+          });
+        } else {
+          markup.push(
+            `<circle cx="${px}" cy="${py}" r="${baseR}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"` +
+              ` class="${staticClass}"${featureAttrs(f)} />`
+          );
+        }
+        featureById.set(f.id, f);
+        shapeMeta.set(f.id, { kind: "point", stroke, width: 2.5, r: baseR });
+        if (interactive) registerFeaturePick(f, fill);
+        if (trafficLabels && !modeDim && !dim) {
           labels.push({ x: px, y: py - 14, text: displayLabel(f), cls: "feat-label", priority: labelPriority(f), force: sel });
         }
-        if (deferred && opts.showLabels && !modeDim && !dim) reserveMarks.push({ x: px, y: py + 18 });
+        if (deferred && trafficLabels && !modeDim && !dim) reserveMarks.push({ x: px, y: py + 18 });
       }
     });
 
+    // 一批插入 + 符号组补在末尾；随后一次性建回 trafficShapes（选中态装饰用）。
+    featureLayer.innerHTML = markup.join("");
+    glyphNodes.forEach((g) => featureLayer.appendChild(g));
+    shapesGroup.appendChild(featureLayer);
+    trafficShapes = [];
+    featureLayer.querySelectorAll("[data-feature-id]").forEach((el) => {
+      const id = el.getAttribute("data-feature-id");
+      const f = featureById.get(id);
+      const meta = shapeMeta.get(id);
+      if (f && meta) trafficShapes.push({ el, f, kind: meta.kind, stroke: meta.stroke, width: meta.width, r: meta.r });
+    });
+    bindFeatureHoverEvents(featureLayer);
+
     if (state.showStops && interactive) {
       const stopGroup = svgEl("g", { class: "all-stops-layer", "pointer-events": "none" });
+      const stopMarkup = [];
       feats.forEach((f) => {
+        // 地铁站由专用圆环图层绘制（常显），这里只补公交 / 电车细站。
+        if (f.subType === "transit_metro") return;
         const list = f.stops || f.stations;
         if (!Array.isArray(list) || !list.length) return;
         const col = featureColor(f);
         list.forEach((st) => {
           if (ctx.siteAt(st.at[0], st.at[1], phase)) return;
-          stopGroup.appendChild(
-            svgEl("circle", { cx: st.at[0], cy: st.at[1], r: 2.3, fill: "#ffffff", stroke: col, "stroke-width": 1.3 })
+          if (sink) {
+            sink.dots.push({
+              x: st.at[0],
+              y: st.at[1],
+              r: 2.3,
+              fill: "#ffffff",
+              stroke: col,
+              strokeWidth: 1.3,
+              id: "",
+              isContext: false,
+              isReserve: false,
+              shoreLinked: false,
+              corridorMatch: false,
+              linkedShoreId: null,
+              plain: true,
+            });
+            return;
+          }
+          stopMarkup.push(
+            `<circle cx="${st.at[0]}" cy="${st.at[1]}" r="2.3" fill="#ffffff" stroke="${col}" stroke-width="1.3" />`
           );
         });
       });
+      if (!sink || stopMarkup.length) stopGroup.innerHTML = stopMarkup.join("");
       shapesGroup.appendChild(stopGroup);
     }
 
@@ -735,57 +1014,114 @@ export function createTrafficLayer(ctx) {
     frag.appendChild(shapesGroup);
     return {
       feats,
-      shoreCount: visibleShorelinesNow().length,
-      shorelines: visibleShorelinesNow(),
+      shoreCount: visibleShorelines.length,
+      shorelines: visibleShorelines,
+      shoreMergedGreenways: mergedShoreGreenways,
       layer: shapesGroup,
       occupied,
     };
   }
 
-  function bindFeat(el, f) {
-    el.dataset.featureId = f.id;
-    el.dataset.subType = f.subType;
-    if (f.subType === "transit_metro") el.dataset.metroLine = metroLineKey(f) || "INFRA";
-    if (f.linkedShoreId) el.dataset.linkedShoreId = f.linkedShoreId;
-    el.onmousedown = (e) => {
-      if (String(ctx.tool()).startsWith("draw_")) return;
-      e.stopPropagation();
-      ctx.tooltip.style.display = "none";
-      const hadCorridor = !!state.corridorCode;
-      if (selectedFeatureId() === f.id) ctx.setSelection(null);
-      else {
-        ctx.setSelection({ kind: "feature", id: f.id });
-        state.corridorCode = null;
+  /**
+   * 登记一个可拾取要素。骨架读法下的底纹（is-context）只作背景：
+   * 与 CSS 的 `.skeleton .is-context { pointer-events: none }` 保持一致，不进入拾取。
+   * 选中不再写在 mousedown 上——统一由 main.ts 的手势 + 几何拾取负责，
+   * 否则"从线上按下拖动"会被 mousedown 抢走。
+   */
+  function registerFeaturePick(f, color) {
+    if (state.readMode === "skeleton" && isContextFeature(f)) return;
+    const meta = subMap[f.subType];
+    const isLine = f.type === "polyline";
+    pickableFeatures.push({
+      kind: "feature",
+      id: f.id,
+      name: f.name,
+      subType: f.subType,
+      typeLabel: meta?.shortName || meta?.name || f.subType,
+      phase: f.phase,
+      shape: isLine ? "line" : "point",
+      coords: f.coords,
+      priority: priorityOfSubType(f.subType),
+      tolPx: isLine ? LINE_TOL_PX : POINT_TOL_PX,
+      selection: { kind: "feature", id: f.id },
+      domAttr: "data-feature-id",
+      domValue: f.id,
+      color,
+    });
+  }
+
+  /**
+   * 线/点要素的 tooltip 与双击改用组级委托。以前每个节点挂 4 个闭包
+   * （mouseenter/mousemove/mouseleave/dblclick），一次建场要多造 1500+ 个闭包，
+   * 节点一多光 GC 就能吃掉几毫秒；现在一组一份监听。
+   */
+  let hoveringFeatureId = null;
+
+  /**
+   * 线/点要素的公共属性。`data-sub-type` / `data-metro-line` 是 smoke 与拾取回查
+   * 依赖的约定（以前由 bindFeat 逐个 setAttribute，现在随 markup 一起发出）。
+   */
+  function featureAttrs(f) {
+    let attrs = ` data-feature-id="${escapeHtml(f.id)}" data-sub-type="${escapeHtml(f.subType)}"`;
+    if (f.subType === "transit_metro") attrs += ` data-metro-line="${escapeHtml(metroLineKey(f) || "INFRA")}"`;
+    if (f.linkedShoreId) attrs += ` data-linked-shore-id="${escapeHtml(f.linkedShoreId)}"`;
+    return attrs;
+  }
+
+  function featureTooltipHtml(f) {
+    const meta = subMap[f.subType];
+    let extra = "";
+    if (f.icType) extra = `<span class="tip-warn">点击选中后可查看现实航拍立交示例图（双击直开）</span>`;
+    else if (f.linkedShoreId) extra = `<span class="tip-moss">陆侧关联岸段 ${f.linkedShoreId} · 点击查看退线与堤岸做法</span>`;
+    else if (f.shoreNote) extra = `<span class="tip-moss">${f.shoreNote}</span>`;
+    else if (ctx.index().trafficToSite.has(f.id)) extra = `<span class="tip-moss">已并入设施站，点击查看合并信息</span>`;
+    return `<b>${escapeHtml(f.name)}</b><span class="tip-accent">${escapeHtml(meta ? meta.name : "")} · P${f.phase} · ${escapeHtml(f.id)}</span><span class="tip-note">${escapeHtml(f.notes || "")}</span>${extra}`;
+  }
+
+  function showFeatureTooltip(f, event) {
+    ctx.tooltip.style.display = "block";
+    ctx.tooltip.style.left = event.clientX + 12 + "px";
+    ctx.tooltip.style.top = event.clientY + 12 + "px";
+    ctx.tooltip.innerHTML = featureTooltipHtml(f);
+  }
+
+  function featureOfTarget(target) {
+    const el = target instanceof Element ? target.closest("[data-feature-id]") : null;
+    return el ? featureById.get(el.getAttribute("data-feature-id")) || null : null;
+  }
+
+  function bindFeatureHoverEvents(group) {
+    group.addEventListener("mouseover", (event) => {
+      const f = featureOfTarget(event.target);
+      if (!f) return;
+      if (hoveringFeatureId && hoveringFeatureId !== f.id) {
+        const prev = featureById.get(hoveringFeatureId);
+        if (prev?.linkedShoreId) setShoreHover(prev.linkedShoreId, false);
       }
-      ctx.syncSelectionUrl();
-      if (hadCorridor) ctx.requestRender();
-      else ctx.requestSelectionRefresh();
-    };
-    el.ondblclick = (e) => {
-      if (f.icType) {
-        e.stopPropagation();
-        ctx.openIcModal(f.icType);
-      }
-    };
-    el.onmouseenter = () => {
+      hoveringFeatureId = f.id;
       if (f.linkedShoreId) setShoreHover(f.linkedShoreId, true);
-    };
-    el.onmousemove = (e) => {
-      const meta = subMap[f.subType];
-      ctx.tooltip.style.display = "block";
-      ctx.tooltip.style.left = e.clientX + 12 + "px";
-      ctx.tooltip.style.top = e.clientY + 12 + "px";
-      let extra = "";
-      if (f.icType) extra = `<span class="tip-warn">点击选中后可查看现实航拍立交示例图（双击直开）</span>`;
-      else if (f.linkedShoreId) extra = `<span class="tip-moss">关联岸线 ${f.linkedShoreId} · 点击查看堤岸详情</span>`;
-      else if (f.shoreNote) extra = `<span class="tip-moss">${f.shoreNote}</span>`;
-      else if (ctx.index().trafficToSite.has(f.id)) extra = `<span class="tip-moss">已并入设施站，点击查看合并信息</span>`;
-      ctx.tooltip.innerHTML = `<b>${escapeHtml(f.name)}</b><span class="tip-accent">${escapeHtml(meta ? meta.name : "")} · P${f.phase} · ${escapeHtml(f.id)}</span><span class="tip-note">${escapeHtml(f.notes || "")}</span>${extra}`;
-    };
-    el.onmouseleave = () => {
+      showFeatureTooltip(f, event);
+    });
+    group.addEventListener("mousemove", (event) => {
+      if (!hoveringFeatureId) return;
+      ctx.tooltip.style.left = event.clientX + 12 + "px";
+      ctx.tooltip.style.top = event.clientY + 12 + "px";
+    });
+    group.addEventListener("mouseout", (event) => {
+      const f = featureOfTarget(event.target);
+      if (!f) return;
+      const to = event.relatedTarget instanceof Element ? event.relatedTarget.closest("[data-feature-id]") : null;
+      if (to && to.getAttribute("data-feature-id") === f.id) return;
+      hoveringFeatureId = null;
       ctx.tooltip.style.display = "none";
       if (f.linkedShoreId) setShoreHover(f.linkedShoreId, false);
-    };
+    });
+    group.addEventListener("dblclick", (event) => {
+      const f = featureOfTarget(event.target);
+      if (!f || !f.icType) return;
+      event.stopPropagation();
+      ctx.openIcModal(f.icType);
+    });
   }
 
   /** Selection accents: shape classes + the one shared selection tag. */
@@ -879,9 +1215,51 @@ export function createTrafficLayer(ctx) {
         tagged = true;
       }
     }
-    if (state.highlightShore || currentShore) renderShoreLegend(visibleShorelinesNow());
+    if (state.highlightShore || currentShore) renderShoreLegend(visibleShorelinesNow(), mergedShoreGreenways);
     syncMetroLineChips();
+    if (ctx.canvasMode()) decorateGlows();
     return tagged;
+  }
+
+  /**
+   * Canvas 模式：位图负责所有 alpha/宽度变化，SVG 只补 CSS filter 的辉光克隆
+   * （sel-glow / corridor-focus / reserve-glow / shore-linked 都是 drop-shadow）。
+   */
+  let lastSink = null;
+  function decorateGlows() {
+    if (!shapesGroup || !lastSink) return;
+    shapesGroup.querySelector(".glow-layer")?.remove();
+    const sel = selectedFeatureId();
+    const shore = selectedShoreId();
+    const parts = [];
+    const ptsOf = (co) => co.map((p) => p.join(",")).join(" ");
+    const dashAttr = (dash) => (dash ? ` stroke-dasharray="${dash}"` : "");
+    for (const l of lastSink.lines) {
+      const w = l.width;
+      if (sel && l.id === sel) {
+        parts.push(`<polyline points="${ptsOf(l.coords)}" fill="none" stroke="${l.stroke}" stroke-width="${w + 2.4}"${dashAttr(l.dash)} stroke-linecap="round" stroke-linejoin="round" class="feat-shape is-selected sel-glow" />`);
+      } else if (state.corridorCode && l.corridorMatch) {
+        parts.push(`<polyline points="${ptsOf(l.coords)}" fill="none" stroke="${l.stroke}" stroke-width="${w}"${dashAttr(l.dash)} stroke-linecap="round" stroke-linejoin="round" class="feat-shape corridor-focus corridor-match" />`);
+      } else if (state.highlightReserve && l.isReserve) {
+        parts.push(`<polyline points="${ptsOf(l.coords)}" fill="none" stroke="${l.stroke}" stroke-width="${w}"${dashAttr(l.dash)} stroke-linecap="round" stroke-linejoin="round" class="feat-shape is-reserve reserve-glow" />`);
+      } else if (shore && l.linkedShoreId === shore) {
+        parts.push(`<polyline points="${ptsOf(l.coords)}" fill="none" stroke="#ffd166" stroke-width="${w + 2}"${dashAttr(l.dash)} stroke-linecap="round" stroke-linejoin="round" class="feat-shape shore-linked is-linked" />`);
+      }
+    }
+    for (const d of lastSink.dots) {
+      if (d.plain) continue;
+      if (sel && d.id === sel) {
+        parts.push(`<circle cx="${d.x}" cy="${d.y}" r="10.5" fill="${d.fill}" stroke="#fde047" stroke-width="2.5" class="feat-shape is-selected sel-glow" />`);
+      } else if (state.highlightReserve && d.isReserve) {
+        parts.push(`<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="${d.fill}" stroke="#fde047" stroke-width="2.5" class="feat-shape is-reserve reserve-glow" />`);
+      } else if (shore && d.linkedShoreId === shore) {
+        parts.push(`<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="${d.fill}" stroke="#ffd166" stroke-width="2.5" class="feat-shape shore-linked is-linked" />`);
+      }
+    }
+    if (!parts.length) return;
+    const layer = svgEl("g", { class: "glow-layer", "pointer-events": "none" });
+    layer.innerHTML = parts.join("");
+    shapesGroup.appendChild(layer);
   }
 
   function drawEditing(frag) {
@@ -956,6 +1334,8 @@ export function createTrafficLayer(ctx) {
 
   // ---- sidebar / chrome ---------------------------------------------------
 
+  /** Rail legends rebuild at most once per changed signature, not per render. */
+  let lastIcLegendHtml = "";
   function renderInterchangeLegend() {
     const box = document.getElementById("ic-type-legend");
     if (!box) return;
@@ -965,7 +1345,7 @@ export function createTrafficLayer(ctx) {
       .forEach((f) => {
         counts[f.icType] = (counts[f.icType] || 0) + 1;
       });
-    box.innerHTML =
+    const html =
       `<div class="ic-legend-title">立交型式 · ${Object.values(counts).reduce((a, b) => a + b, 0)} 处</div>` +
       Object.entries(IC_GLYPH_COLORS)
         .map(
@@ -973,8 +1353,12 @@ export function createTrafficLayer(ctx) {
             `<div class="ic-legend-row"><span class="ic-legend-dot" style="--c:${color}"></span><b>${IC_TYPE_LABELS[type]}</b><span>${counts[type] || 0}</span></div>`
         )
         .join("");
+    if (html === lastIcLegendHtml) return;
+    lastIcLegendHtml = html;
+    box.innerHTML = html;
   }
 
+  let lastRouteLegendHtml = "";
   function renderRouteLegend() {
     const box = document.getElementById("route-legend");
     if (!box) return;
@@ -986,7 +1370,7 @@ export function createTrafficLayer(ctx) {
         const code = routeCode(f);
         if (code) counts[code] = (counts[code] || 0) + 1;
       });
-    box.innerHTML =
+    const html =
       `<span class="route-legend-title">干线路牌</span>` +
       routes
         .map(
@@ -994,6 +1378,9 @@ export function createTrafficLayer(ctx) {
             `<span class="route-legend-item" title="${code} · ${counts[code] || 0} 段可见"><i>${code}</i><small>${counts[code] || 0}</small></span>`
         )
         .join("");
+    if (html === lastRouteLegendHtml) return;
+    lastRouteLegendHtml = html;
+    box.innerHTML = html;
   }
 
   function syncRouteCatChips() {
@@ -1152,7 +1539,7 @@ export function createTrafficLayer(ctx) {
     renderInterchangeLegend();
     renderRouteLegend();
     syncRouteCatChips();
-    renderShoreLegend(stats.shorelines || visibleShorelinesNow());
+    renderShoreLegend(stats.shorelines || visibleShorelinesNow(), stats.shoreMergedGreenways);
     document.querySelectorAll("#cat-controls .sub-count[data-subtype]").forEach((el) => {
       const visible = stats.feats.filter((f) => f.subType === el.dataset.subtype).length;
       el.textContent = String(visible);
@@ -1187,12 +1574,12 @@ export function createTrafficLayer(ctx) {
         else el.textContent = value;
       };
       set("sf-name", shore.name);
-      set("sf-class", `${meta.name} · ${meta.short}`);
+      set("sf-class", `${meta.name}${meta.short && meta.short !== meta.name ? ` · 图例简称「${meta.short}」` : ""}`);
       set("sf-zone", `${shore.zone} · P${shore.phase}`);
       set("sf-length", `${shore.lengthM} m`);
       set("sf-elev", `${shore.elevationM} m`);
       set("sf-setback", `${shore.setbackM} m`);
-      set("sf-road", shore.linkedRoadId ? `${shore.linkedRoadId}${road ? " · " + road.name : ""}` : "无");
+      set("sf-road", shore.linkedRoadId ? `${shore.linkedRoadId}${road ? " · " + road.name : ""}` : "无（独立岸段）");
       set("sf-cs2", meta.cs2Build);
       set("sf-notes", shore.notes);
       const gotoRoad = document.getElementById("btn-goto-road");
@@ -1249,14 +1636,19 @@ export function createTrafficLayer(ctx) {
     }
 
     const shoreCard = document.getElementById("shore-info-card");
-    const linkedShore = f.linkedShoreId ? (data.shorelines || []).find((s) => s.id === f.linkedShoreId) : null;
+    const visibleShorelines = visibleShorelinesNow();
+    const linkedShore = visibleShorelines.find((s) => s.id === f.linkedShoreId)
+      ?? visibleShorelines.find((s) => s.linkedRoadId === f.id);
     const gotoShore = document.getElementById("btn-goto-shore");
     if (gotoShore) gotoShore.hidden = !linkedShore;
     if (linkedShore) {
       const meta = shoreMeta(linkedShore);
       shoreCard.style.display = "block";
       shoreCard.style.border = `1px solid ${meta.color}`;
-      shoreCard.innerHTML = `<div class="shore-title" style="color:${escapeHtml(meta.color)}">关联真实岸线</div><div class="shore-note">${escapeHtml(linkedShore.name)} · ${escapeHtml(meta.name)} · 退线 ${escapeHtml(String(linkedShore.setbackM))} m</div>`;
+      shoreCard.innerHTML =
+        `<div class="shore-title" style="color:${escapeHtml(meta.color)}">陆侧关联岸段</div>` +
+        `<div class="shore-note">${escapeHtml(linkedShore.name)} · ${escapeHtml(meta.name)} · 退线 ${escapeHtml(String(linkedShore.setbackM))} m` +
+        `<br />${escapeHtml(SHORE_TYPE_TEXT[f.shoreType] || "关联只表示陆侧退线接驳，不要求道路贴着堤岸修建。")}</div>`;
       if (gotoShore) {
         gotoShore.onclick = () => {
           ctx.setSelection({ kind: "shore", id: linkedShore.id });
@@ -1270,7 +1662,7 @@ export function createTrafficLayer(ctx) {
       shoreCard.style.display = "block";
       const clr = f.shoreType === "quay" ? "#00e5ff" : f.shoreType === "natural" ? "#34d399" : "#fbbf24";
       shoreCard.style.border = `1px solid ${clr}`;
-      shoreCard.innerHTML = `<div class="shore-title" style="color:${clr}">临海岸线工程标准</div><div class="shore-note">${escapeHtml(f.shoreNote || "")}</div>`;
+      shoreCard.innerHTML = `<div class="shore-title" style="color:${clr}">岸线做法</div><div class="shore-note">${escapeHtml(f.shoreNote || "")}</div>`;
     } else {
       shoreCard.style.display = "none";
     }
@@ -1504,6 +1896,7 @@ export function createTrafficLayer(ctx) {
     if (entry.kind === "shore") {
       const shore = (data.shorelines || []).find((s) => s.id === entry.id);
       if (!shore) return;
+      if (ctx.phase() < shore.phase || ctx.phase() >= (shore.retirePhase ?? Infinity)) ctx.setPhase(shore.phase);
       ctx.setSelection({ kind: "shore", id: shore.id });
       focusShore(shore);
     } else {
@@ -1620,6 +2013,69 @@ export function createTrafficLayer(ctx) {
     };
   }
 
+  /** 预热位图用：某阶段的纯 lines/dots spec（无 DOM/pick 副作用，忽略选中）。 */
+  function warmPaints(phase) {
+    const mode = ctx.mode();
+    const preset = MODE_PRESETS[mode];
+    const groups = ctx.groups();
+    const contextOnly = !!preset.contextRoads;
+    const feats = visibleFeatsFor(phase, groups, mode);
+    const visShore = groups.shore ? visibleShorelinesFor(phase) : [];
+    const mergedGreenways = groups.shore ? collinearShoreGreenways(visShore) : null;
+    const lines = [];
+    const dots = [];
+    for (const f of feats) {
+      if (mergedGreenways && mergedGreenways.has(f.id)) continue;
+      const { meta, glowReserve, isShoreLinked, strokeColor, strokeW, dash, outlineCond } = paintForFeature(f);
+      if (f.type === "polyline") {
+        if (!f.coords || f.coords.length < 2) continue;
+        lines.push({
+          coords: f.coords,
+          stroke: strokeColor,
+          width: strokeW,
+          dash,
+          outline: outlineCond ? "#0f172a" : null,
+          outlineWidth: strokeW + 2.8,
+          id: f.id,
+          isContext: isContextFeature(f),
+          isReserve: isReservedFeature(f),
+          shoreLinked: isShoreLinked,
+          corridorMatch: false,
+          linkedShoreId: f.linkedShoreId || null,
+        });
+      } else if (f.type === "point" && f.subType !== "road_interchange") {
+        const [px, py] = f.coords[0];
+        dots.push({
+          x: px,
+          y: py,
+          r: glowReserve ? 9.5 : 8,
+          fill: strokeColor,
+          stroke: glowReserve ? "#fde047" : "#fff",
+          strokeWidth: 2.5,
+          id: f.id,
+          isContext: isContextFeature(f),
+          isReserve: isReservedFeature(f),
+          shoreLinked: isShoreLinked,
+          corridorMatch: false,
+          linkedShoreId: f.linkedShoreId || null,
+        });
+      }
+    }
+    if (state.showStops && !contextOnly) {
+      for (const f of feats) {
+        if (f.subType === "transit_metro") continue;
+        const list = f.stops || f.stations;
+        if (!Array.isArray(list) || !list.length) continue;
+        const col = featureColor(f);
+        for (const st of list) {
+          if (ctx.siteAt(st.at[0], st.at[1], phase)) continue;
+          dots.push({ x: st.at[0], y: st.at[1], r: 2.3, fill: "#ffffff", stroke: col, strokeWidth: 1.3, id: "", isContext: false, isReserve: false, shoreLinked: false, corridorMatch: false, linkedShoreId: null, plain: true });
+        }
+      }
+    }
+    return { lines, dots, layerTraffic: preset.trafficLayerOpacity * (contextOnly ? 0.72 : 1) };
+  }
+
   return {
     state,
     views: VIEWS,
@@ -1644,6 +2100,7 @@ export function createTrafficLayer(ctx) {
     setReadMode,
     draw,
     drawEditing,
+    warmPaints,
     decorateSelection,
     renderChrome,
     renderInspector,
@@ -1689,5 +2146,22 @@ export function createTrafficLayer(ctx) {
     buildViewSheet,
     visibleShorelines: visibleShorelinesNow,
     canAddPoint: () => false,
+    /** 当前帧登记的可拾取对象（要素 + 岸段）；拾取只认这里。 */
+    pickables: () => pickableFeatures.concat(pickableShores),
+    /** canvas 模式几何 hover 用（见 main.ts showGeoHover）。 */
+    featureOf: (id) => data.features.find((x) => x.id === id) || null,
+    featureTooltipHtml,
+    clearLinkedHoverGlow,
+    /** 这个要素/岸段这一帧是否真的画出来了（用来提示"选中已隐藏"）。 */
+    isDrawn: (kind, id) => (kind === "shore" ? drawnShoreIds.has(id) : drawnFeatureIds.has(id)),
+    /** 重新打开某一类要素（"重新打开并选中"用）。 */
+    setSubtypeVisible(subType, on) {
+      if (!(subType in state.visSub)) return false;
+      state.visSub[subType] = !!on;
+      const input = document.getElementById("chk_" + subType);
+      if (input) input.checked = !!on;
+      syncRouteCatChips();
+      return true;
+    },
   };
 }

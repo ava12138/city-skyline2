@@ -43,21 +43,25 @@ export interface BlockPaint {
 }
 
 export interface LinePaint {
-  path: string;
+  /** Raw polyline vertices (moveTo/lineTo — no Path2D string parsing). */
+  coords: number[][];
   stroke: string;
   width: number;
   dash: string;
-  /** Dark casing drawn under the line (bridge / highway / runway). */
+  /** Dark casing drawn under the line (bridge / highway / runway).  The SVG
+   *  casing carries no .feat-shape class, so CSS dims never touch it. */
   outline: string | null;
   outlineWidth: number;
-  /** Feature identity + paint-level flags so `drawScene` can reproduce the
-   *  CSS dim/glow cascade without the layers recomputing anything. */
+  /** Feature identity + the flags the CSS cascade keys on.  Selection state
+   *  is NOT here (select changes do not re-run the layers' draw()): the trace
+   *  resolves it live from SceneView. */
   id: string;
   isContext: boolean;
   isReserve: boolean;
   shoreLinked: boolean;
   corridorMatch: boolean;
-  glow: string | null;
+  /** For the has-shore-selection / linked restyles. */
+  linkedShoreId: string | null;
 }
 
 export interface DotPaint {
@@ -72,7 +76,9 @@ export interface DotPaint {
   isReserve: boolean;
   shoreLinked: boolean;
   corridorMatch: boolean;
-  glow: string | null;
+  linkedShoreId: string | null;
+  /** Stop dots have no .feat-shape class: never dimmed, never restyled. */
+  plain?: boolean;
 }
 
 export interface SceneSpec {
@@ -112,6 +118,32 @@ export interface SceneDrawOptions {
   size?: number;
   /** 结构缓存键（main 计算）；缺省则本帧不进 LRU。 */
   cacheKey?: string;
+  /** 线网层结构键（readMode/highlight/phaseOnly/…；选中态走临时层不缓存）。 */
+  trafficCacheKey?: string;
+  /** 策略层键（dataVersion|mode|showStrat）。 */
+  strategyCacheKey?: string;
+}
+
+/** 策略层与阶段无关（不随 phase 变化），用独立固定位图，不占 LRU 名额。 */
+let strategyLayer: { key: string; pr: number; canvas: HTMLCanvasElement | OffscreenCanvas } | null = null;
+
+function paintStrategy(ctx: CanvasRenderingContext2D, spec: SceneSpec, opts: SceneDrawOptions): void {
+  if (!spec.strategy || !opts.strategyCacheKey) {
+    if (spec.strategy) traceStrategy(ctx, spec.strategy);
+    return;
+  }
+  const size = opts.size || 1600;
+  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  if (!strategyLayer || strategyLayer.key !== opts.strategyCacheKey || strategyLayer.pr !== pr) {
+    const off = getOffscreen(size, pr);
+    if (!off) return;
+    traceStrategy(off.ctx, spec.strategy);
+    strategyLayer = { key: opts.strategyCacheKey, pr, canvas: off.canvas };
+  }
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(strategyLayer.canvas as CanvasImageSource, 0, 0, size, size);
+  ctx.restore();
 }
 
 /** Size the backing store for `dpr` and install the map-unit transform. */
@@ -169,8 +201,7 @@ function dashedPath(ctx: CanvasRenderingContext2D, dash: string): void {
   ctx.setLineDash(dash.split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n)));
 }
 
-function drawStrategy(ctx: CanvasRenderingContext2D, strategy: StrategyPaint | null): void {
-  if (!strategy) return;
+function traceStrategy(ctx: CanvasRenderingContext2D, strategy: StrategyPaint): void {
   if (strategy.playableRect) {
     const [x0, y0, x1, y1] = strategy.playableRect;
     ctx.lineWidth = 2;
@@ -214,12 +245,13 @@ function drawStrategy(ctx: CanvasRenderingContext2D, strategy: StrategyPaint | n
  * alpha, and only a true content change re-traces.  Zone spotlight is a
  * per-element alpha, so it paints uncached (sidebar hover, not a hot path).
  */
-const MAX_CACHED = 3;
+const MAX_CACHED = 6;
 const bitmapCache = new Map<string, { canvas: HTMLCanvasElement | OffscreenCanvas; pr: number; size: number }>();
 
 /** Drop cached bitmaps (dataVersion bump, renderer switch, resize). */
 export function invalidateSceneCache(): void {
   bitmapCache.clear();
+  strategyLayer = null;
 }
 
 export function sceneCacheStats() {
@@ -235,6 +267,49 @@ function getOffscreen(size: number, pr: number) {
   if (!ctx) return null;
   ctx.setTransform(pr, 0, 0, pr, 0, 0);
   return { canvas, ctx };
+}
+
+/** Generic flat offscreen layer with LRU by structural key. */
+function paintLayerBitmap(
+  ctx: CanvasRenderingContext2D,
+  cacheKey: string | undefined,
+  layer: number,
+  size: number,
+  pr: number,
+  trace: (c: CanvasRenderingContext2D) => void
+): void {
+  if (layer <= 0.003) return;
+  const blit = (canvas: HTMLCanvasElement | OffscreenCanvas) => {
+    ctx.save();
+    ctx.globalAlpha = layer;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas as CanvasImageSource, 0, 0, size, size);
+    ctx.restore();
+  };
+  if (!cacheKey) {
+    const off = getOffscreen(size, pr);
+    if (!off) return;
+    trace(off.ctx);
+    blit(off.canvas);
+    return;
+  }
+  let entry = bitmapCache.get(cacheKey);
+  if (!entry || entry.pr !== pr || entry.size !== size) {
+    const off = getOffscreen(size, pr);
+    if (!off) return;
+    trace(off.ctx);
+    entry = { canvas: off.canvas, pr, size };
+    bitmapCache.set(cacheKey, entry);
+    while (bitmapCache.size > MAX_CACHED) {
+      const oldest = bitmapCache.keys().next().value as string;
+      if (oldest === undefined) break;
+      bitmapCache.delete(oldest);
+    }
+  } else {
+    bitmapCache.delete(cacheKey);
+    bitmapCache.set(cacheKey, entry);
+  }
+  blit(entry.canvas);
 }
 
 function traceBlocks(ctx: CanvasRenderingContext2D, spec: SceneSpec, spot: string): void {
@@ -259,61 +334,121 @@ function traceBlocks(ctx: CanvasRenderingContext2D, spec: SceneSpec, spot: strin
   ctx.globalAlpha = 1;
 }
 
+/**
+ * Per-feature dim cascade, replicating style.css L373–381 exactly: all rules
+ * are `!important` with equal specificity, so the LAST matching line wins
+ * (highlight-shore overrides corridor overrides has-selection …).
+ * Selection-driven dims (has-selection / has-shore-selection / has-corridor)
+ * are baked too — the traffic bitmap key carries the selection signature.
+ */
+function trafficAlpha(l: { id: string; isContext: boolean; isReserve: boolean; shoreLinked: boolean; corridorMatch: boolean }, view: SceneView): number {
+  let a = 1;
+  if (view.selectedKind === "feature" && l.id !== view.selectedId && !l.shoreLinked) a = 0.32;
+  if (view.selectedKind === "shore" && !l.shoreLinked) a = 0.24;
+  if (view.corridorCode && !l.corridorMatch && !l.shoreLinked) a = 0.16;
+  if (view.readMode === "skeleton" && l.isContext && l.id !== view.selectedId && !l.shoreLinked) a = 0.16;
+  if (view.highlightReserve && !l.isReserve) a = 0.18;
+  if (view.highlightShore && !l.shoreLinked) a = 0.18;
+  return a;
+}
+
+function traceLine(ctx: CanvasRenderingContext2D, l: LinePaint, view: SceneView): void {
+  const co = l.coords;
+  if (!co || co.length < 2) return;
+  const selected = view.selectedKind === "feature" && l.id === view.selectedId;
+  const linkedToShore = view.selectedKind === "shore" && !!view.selectedShoreId && l.linkedShoreId === view.selectedShoreId;
+  const alpha = trafficAlpha(l, view);
+  if (alpha <= 0.003) return;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (l.outline) {
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1; // the SVG casing has no .feat-shape class: never dimmed
+    ctx.strokeStyle = l.outline;
+    ctx.lineWidth = l.outlineWidth;
+    ctx.beginPath();
+    ctx.moveTo(co[0][0], co[0][1]);
+    for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = linkedToShore ? "#ffd166" : l.stroke;
+  ctx.lineWidth = selected ? l.width + 2.4 : linkedToShore ? l.width + 2 : l.width;
+  if (l.dash) ctx.setLineDash(l.dash.split(/[\s,]+/).map(Number));
+  else ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(co[0][0], co[0][1]);
+  for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
+  ctx.stroke();
+}
+
+function traceDot(ctx: CanvasRenderingContext2D, d: DotPaint, view: SceneView): void {
+  const selected = !d.plain && view.selectedKind === "feature" && d.id === view.selectedId;
+  const linkedToShore = !d.plain && view.selectedKind === "shore" && !!view.selectedShoreId && d.linkedShoreId === view.selectedShoreId;
+  const alpha = d.plain ? 1 : trafficAlpha(d, view);
+  if (alpha <= 0.003) return;
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(d.x, d.y, selected ? 10.5 : d.r, 0, Math.PI * 2);
+  ctx.fillStyle = d.fill;
+  ctx.fill();
+  ctx.strokeStyle = selected ? "#fde047" : linkedToShore ? "#ffd166" : d.stroke;
+  ctx.lineWidth = d.strokeWidth;
+  ctx.stroke();
+}
+
+function traceTraffic(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView): void {
+  ctx.globalAlpha = 1;
+  for (const l of spec.lines) traceLine(ctx, l, view);
+  for (const d of spec.dots) traceDot(ctx, d, view);
+  // stop dots are drawn by the layer as plain dots without the .feat-shape
+  // class: the CSS dims never touch them either.
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
 function paintBlockBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions): void {
   if (!spec.blocks.length) return;
   const size = opts.size || 1600;
   const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
   const layer = (view.canvasOpacity ? view.canvasOpacity.zones : spec.layerAlpha.zones) * (view.blockDim ? 0.42 : 1);
-  if (layer <= 0.003) return;
   const spot = view.zoneSpotlight || "";
-  const blit = (canvas: HTMLCanvasElement | OffscreenCanvas) => {
-    ctx.save();
-    ctx.globalAlpha = layer;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(canvas as CanvasImageSource, 0, 0, size, size);
-    ctx.restore();
-  };
-  if (!opts.cacheKey || spot) {
-    // 慢路径（侧栏聚光 / 无结构键）：临时离屏一次，不进 LRU。
-    const off = getOffscreen(size, pr);
-    if (!off) return;
-    traceBlocks(off.ctx, spec, spot);
-    blit(off.canvas);
-    return;
-  }
-  const key = spot ? opts.cacheKey + "|spot:" + spot : opts.cacheKey;
-  let entry = bitmapCache.get(key);
-  if (!entry || entry.pr !== pr || entry.size !== size) {
-    const off = getOffscreen(size, pr);
-    if (!off) return;
-    traceBlocks(off.ctx, spec, spot);
-    entry = { canvas: off.canvas, pr, size };
-    bitmapCache.set(key, entry);
-    while (bitmapCache.size > MAX_CACHED) {
-      const oldest = bitmapCache.keys().next().value as string;
-      if (oldest === undefined) break;
-      bitmapCache.delete(oldest);
-    }
-  } else {
-    bitmapCache.delete(key);
-    bitmapCache.set(key, entry);
-  }
-  blit(entry.canvas);
+  paintLayerBitmap(ctx, spot ? "" : opts.cacheKey, layer, size, pr, (c) => traceBlocks(c, spec, spot));
 }
 
-/** 空闲预热：把一个阶段的块位图预先画进 LRU（不 blit）。 */
-export function warmBitmap(cacheKey: string, spec: SceneSpec, opts: SceneDrawOptions = {}): void {
-  if (!cacheKey || !spec.blocks.length) return;
+function paintTrafficBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions): void {
+  if (!spec.lines.length && !spec.dots.length) return;
   const size = opts.size || 1600;
   const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
-  if (bitmapCache.has(cacheKey)) {
-    bitmapCache.delete(cacheKey);
-    bitmapCache.set(cacheKey, bitmapCache.get(cacheKey)!);
+  const selected = view.selectedKind === "feature" || view.selectedKind === "shore" || !!view.corridorCode;
+  if (selected) {
+    // 选中态 dim 是临时状态（阶段切换通常先清选中）：临时离屏重 trace，
+    // 不占用阶段位图的 LRU 名额。flatten 语义仍成立。
+    paintLayerBitmap(ctx, undefined, spec.layerAlpha.traffic, size, pr, (c) => traceTraffic(c, spec, view));
     return;
+  }
+  paintLayerBitmap(ctx, opts.trafficCacheKey, spec.layerAlpha.traffic, size, pr, (c) => traceTraffic(c, spec, view));
+}
+
+/** 空闲预热：把某阶段的块 / 线网位图预先画进 LRU（不 blit）。 */
+export function warmLayerBitmap(kind: "blocks" | "traffic", cacheKey: string, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions = {}): void {
+  const size = opts.size || 1600;
+  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  const content = kind === "blocks" ? spec.blocks.length : spec.lines.length + spec.dots.length;
+  if (!cacheKey || !content) return;
+  if (bitmapCache.has(cacheKey)) {
+    const hit = bitmapCache.get(cacheKey)!;
+    if (hit.pr === pr && hit.size === size) {
+      bitmapCache.delete(cacheKey);
+      bitmapCache.set(cacheKey, hit);
+      return;
+    }
+    bitmapCache.delete(cacheKey);
   }
   const off = getOffscreen(size, pr);
   if (!off) return;
-  traceBlocks(off.ctx, spec, "");
+  if (kind === "blocks") traceBlocks(off.ctx, spec, "");
+  else traceTraffic(off.ctx, spec, view);
   bitmapCache.set(cacheKey, { canvas: off.canvas, pr, size });
   while (bitmapCache.size > MAX_CACHED) {
     const oldest = bitmapCache.keys().next().value as string;
@@ -343,8 +478,9 @@ export function drawScene(
     ctx.rect(opts.clip[0], opts.clip[1], opts.clip[2], opts.clip[3]);
     ctx.clip();
   }
-  drawStrategy(ctx, spec.strategy);
+  if (spec.strategy) paintStrategy(ctx, spec, opts);
   paintBlockBitmap(ctx, spec, view, opts);
+  paintTrafficBitmap(ctx, spec, view, opts);
   ctx.restore();
 }
 

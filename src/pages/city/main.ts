@@ -35,7 +35,7 @@ import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
 import { createMetroStationLayer } from "./metro-stations";
 import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
-import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, warmBitmap } from "./scene-canvas";
+import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, warmLayerBitmap } from "./scene-canvas";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -270,6 +270,7 @@ const ctx = {
   trafficStatusEl,
   zoningStatusEl,
   mode: () => state.mode,
+  groups: () => state.groups,
   phase: () => (state.scenePhase == null ? state.phase : state.scenePhase),
   setPhase: (phase) => setPhase(phase),
   selection: () => state.selection,
@@ -821,6 +822,29 @@ function sceneCacheKey(phase) {
   return [dataVersion, state.mode, phase, g.zones ? 1 : 0, vz].join("|");
 }
 
+/** 线网位图键：影响 lines/dots trace 的结构状态（选中态走临时层，不进键）。 */
+function trafficCacheKey(phase) {
+  const g = state.groups;
+  const vs = Object.keys(traffic.state.visSub)
+    .filter((k) => traffic.state.visSub[k])
+    .join(",");
+  return [
+    sceneCacheKey(phase),
+    "t",
+    g.road ? 1 : 0, g.rail ? 1 : 0, g.transit ? 1 : 0, g.airwater ? 1 : 0, g.shore ? 1 : 0,
+    vs,
+    traffic.state.readMode,
+    traffic.state.phaseOnly ? 1 : 0,
+    traffic.state.highlightReserve ? 1 : 0,
+    traffic.state.highlightShore ? 1 : 0,
+  ].join("|");
+}
+
+/** 策略层键：与阶段无关。 */
+function strategyCacheKey() {
+  return "strat|" + dataVersion + "|" + state.mode + "|" + (state.showStrat ? 1 : 0);
+}
+
 function paintCanvasScene() {
   if (!ctx.canvasMode() || !sceneCtx || !sceneCanvas || !lastScene) return;
   sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -828,12 +852,15 @@ function paintCanvasScene() {
   ensureCanvasSize(sceneCanvas, sceneCtx, 1600);
   const pr = sceneCanvas.width / 1600;
   const view = canvasView();
+  const skey = strategyCacheKey();
   if (lastScene.compare) {
     const split = lastScene.split;
-    drawScene(sceneCtx, lastScene.left, view, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left) + "|c" });
-    drawScene(sceneCtx, lastScene.right, view, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right) + "|c" });
+    // 分屏只读：SVG 路径会剥掉 has-selection/corridor 类，位图侧同步剥掉选中 dim。
+    const view2 = { ...view, selectedKind: null, selectedId: null, selectedShoreId: null, corridorCode: null };
+    drawScene(sceneCtx, lastScene.left, view2, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left), trafficCacheKey: trafficCacheKey(state.compare.left), strategyCacheKey: skey });
+    drawScene(sceneCtx, lastScene.right, view2, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right), trafficCacheKey: trafficCacheKey(state.compare.right), strategyCacheKey: skey });
   } else {
-    drawScene(sceneCtx, lastScene.spec, view, { pixelRatio: pr, cacheKey: sceneCacheKey(state.phase) });
+    drawScene(sceneCtx, lastScene.spec, view, { pixelRatio: pr, cacheKey: sceneCacheKey(state.phase), trafficCacheKey: trafficCacheKey(state.phase), strategyCacheKey: skey });
   }
 }
 
@@ -932,25 +959,36 @@ let warmToken = 0;
 function scheduleWarming() {
   if (!ctx.canvasMode() || !sceneCanvas) return;
   const token = ++warmToken;
-  const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 400));
+  const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 120));
   idle(() => {
     if (token !== warmToken || !ctx.canvasMode()) return;
     const order = [state.phase + 1, state.phase - 1, state.phase + 2, state.phase - 2].filter((p) => p >= 1 && p <= 5);
+    const view = { selectedKind: null, selectedId: null, readMode: traffic.state.readMode, highlightReserve: traffic.state.highlightReserve, highlightShore: traffic.state.highlightShore };
+    let warmed = false;
     for (const ph of order) {
       const key = sceneCacheKey(ph);
-      if (hasBitmap(key)) continue;
-      const paints = zoning.blockPaints(ph);
-      if (!paints.length) continue;
-      warmBitmap(
-        key,
-        { strategy: null, blocks: paints, lines: [], dots: [], layerAlpha: { zones: 1, traffic: 1 } },
-        { pixelRatio: sceneCanvas.width / 1600 }
-      );
-      // 链式预热：一次空闲一张，直到相邻档都进缓存。
-      scheduleWarming();
+      const tkey = trafficCacheKey(ph);
+      const needBlocks = !hasBitmap(key);
+      const needTraffic = !hasBitmap(tkey);
+      if (!needBlocks && !needTraffic) continue;
+      const spec = emptySpec();
+      if (needTraffic) {
+        const wp = traffic.warmPaints(ph);
+        spec.lines = wp.lines;
+        spec.dots = wp.dots;
+        spec.layerAlpha.traffic = wp.layerTraffic;
+      }
+      if (needBlocks) spec.blocks = zoning.blockPaints(ph);
+      const hasContent = spec.blocks.length || spec.lines.length || spec.dots.length;
+      if (!hasContent) continue;
+      if (needTraffic) warmLayerBitmap("traffic", tkey, spec, view, { pixelRatio: sceneCanvas.width / 1600 });
+      if (needBlocks) warmLayerBitmap("blocks", key, spec, view, { pixelRatio: sceneCanvas.width / 1600 });
+      warmed = true;
       break;
     }
-  }, { timeout: 3000 });
+    // 链式预热：每建一张让出一个任务再画下一张。
+    if (warmed) scheduleWarming();
+  }, { timeout: 600 });
 }
 
 function updateCounts(result) {
@@ -1565,6 +1603,31 @@ function showGeoHover(hit, clientX, clientY) {
     tooltip.style.left = clientX + 12 + "px";
     tooltip.style.top = clientY + 12 + "px";
     tooltip.innerHTML = zoning.blockTooltipHtml(block);
+    geoTooltipOn = true;
+  } else if (hit.kind === "feature") {
+    const f = traffic.featureOf(hit.id);
+    if (!f) return;
+    let g = svg.querySelector("#hover-geo");
+    if (!g) {
+      g = svgEl("g", { id: "hover-geo", "pointer-events": "none" });
+      svg.appendChild(g);
+    }
+    if (f.type === "polyline" && (f.coords || []).length > 1) {
+      const pts = f.coords.map((p) => p.join(",")).join(" ");
+      g.innerHTML =
+        `<polyline points="${pts}" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}" stroke-width="3"` +
+        ` stroke-linecap="round" stroke-linejoin="round" class="feat-shape is-hover-target" />`;
+    } else if (f.coords && f.coords.length) {
+      const [px, py] = f.coords[0];
+      g.innerHTML =
+        `<circle cx="${px}" cy="${py}" r="9" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}"` +
+        ` stroke-width="2.5" class="feat-shape is-hover-target" />`;
+    }
+    geoHoverEl = g;
+    tooltip.style.display = "block";
+    tooltip.style.left = clientX + 12 + "px";
+    tooltip.style.top = clientY + 12 + "px";
+    tooltip.innerHTML = traffic.featureTooltipHtml(f);
     geoTooltipOn = true;
   }
 }

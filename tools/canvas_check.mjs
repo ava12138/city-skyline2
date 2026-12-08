@@ -106,15 +106,37 @@ class Cdp {
 }
 
 // The SVG groups whose paint duty the canvas has taken over, in paint order.
-// Stage 2: append the traffic feature groups here.
-const REF_SELECTORS = ["strategy-overlay", "block-layer"];
+const REF_SELECTORS = ["strategy-overlay", "block-layer", "feature-layer", "all-stops-layer"];
 
 async function rasterSvg(cdp) {
+  const REF_IGNORE = "g.ic-glyph, g.reserve-badge, g.route-shield"; // 这些留在 SVG，位图不负责
   return cdp.eval(`(async () => {
     const svg = document.getElementById('svg-main');
     const parts = [];
     ${JSON.stringify(REF_SELECTORS)}.forEach((cls) => {
-      svg.querySelectorAll('g.' + cls).forEach((g) => parts.push(g.outerHTML));
+      svg.querySelectorAll('g.' + cls).forEach((g) => {
+        const clone = g.cloneNode(true);
+        clone.querySelectorAll(${JSON.stringify(REF_IGNORE)}).forEach((n) => n.remove());
+        // 独立 SVG 文档拿不到页面 CSS（.skeleton/.has-selection dim 等）。
+        // 根组补一次祖先链 opacity；每个节点只内联自身 computed opacity，
+        // 否则父组与子节点会双乘。
+        const chain = (function ancestorsOpacity(el) {
+          let a = 1;
+          const p = el.parentElement;
+          if (p && p.id !== 'svg-main') a = (parseFloat(getComputedStyle(p).opacity) || 1) * ancestorsOpacity(p);
+          return a;
+        })(g);
+        (function inlineOpacity(orig, copy, isRoot) {
+          if (orig.nodeType === 1) {
+            const own = parseFloat(getComputedStyle(orig).opacity) || 1;
+            const val = isRoot ? own * chain : own;
+            if (val < 0.999) copy.setAttribute("opacity", String(val));
+            const kc = copy.children, ko = orig.children;
+            for (let i = 0; i < kc.length; i++) inlineOpacity(ko[i], kc[i], false);
+          }
+        })(g, clone, true);
+        parts.push(clone.outerHTML);
+      });
     });
     const doc = '<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">' + parts.join('') + '</svg>';
     const img = new Image();

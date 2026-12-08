@@ -264,6 +264,9 @@ async function main() {
       };
       out.phase = {};
       for (const p of [1, 2, 3, 4, 5]) out.phase[p] = await phase(p);
+      await new Promise((r) => setTimeout(r, 1400));
+      out.phaseWarm = {};
+      for (const p of [4, 3, 2, 1, 5]) out.phaseWarm[p] = await phase(p);
       // pick a visible polyline and toggle selection
       const feat = document.querySelector('#svg-main .layer-traffic polyline.feat-shape[data-feature-id]');
       const id = feat && feat.dataset.featureId;
@@ -309,6 +312,9 @@ async function main() {
       metric(result, "city-traffic-phase-" + p, v.sync);
       metric(result, "city-traffic-phase-paint-" + p, v.paint);
     }
+    for (const [p, v] of Object.entries(traffic.phaseWarm || {})) {
+      metric(result, "city-traffic-phasewarm-" + p, v.sync);
+    }
     metric(result, "city-traffic-select", traffic.select.sync);
     metric(result, "city-traffic-select-paint", traffic.select.paint);
     metric(result, "city-traffic-deselect", traffic.deselect.sync);
@@ -341,6 +347,9 @@ async function main() {
       };
       out.phase = {};
       for (const p of [1, 2, 3, 4, 5]) out.phase[p] = await phase(p);
+      await new Promise((r) => setTimeout(r, 1400));
+      out.phaseWarm = {};
+      for (const p of [4, 3, 2, 1, 5]) out.phaseWarm[p] = await phase(p);
       const block = document.querySelector('#svg-main polygon[data-zone-id]');
       const id = block && block.dataset.zoneId;
       out.blockId = id;
@@ -365,6 +374,9 @@ async function main() {
     for (const [p, v] of Object.entries(zoning.phase)) {
       metric(result, "city-zoning-phase-" + p, v.sync);
       metric(result, "city-zoning-phase-paint-" + p, v.paint);
+    }
+    for (const [p, v] of Object.entries(zoning.phaseWarm || {})) {
+      metric(result, "city-zoning-phasewarm-" + p, v.sync);
     }
     metric(result, "city-zoning-select", zoning.select.sync);
     metric(result, "city-zoning-select-paint", zoning.select.paint);
@@ -397,6 +409,11 @@ async function main() {
       };
       out.phase = {};
       for (const p of [1, 2, 3, 4, 5]) out.phase[p] = await phase(p);
+      // 第二轮（warm）：给用户等价的操作间隔，让空闲预热建好相邻阶段位图。
+      // canvas 渲染器的切换成本在命中后才有意义（guide §6 Stage 2/3 口径）。
+      await new Promise((r) => setTimeout(r, 1400));
+      out.phaseWarm = {};
+      for (const p of [4, 3, 2, 1, 5]) out.phaseWarm[p] = await phase(p);
       const pin = document.querySelector('#svg-main .fac-pin');
       const pinId = pin && pin.dataset.siteId;
       const hit = () => document.querySelector('#svg-main .fac-pin[data-site-id="' + pinId + '"]');
@@ -437,6 +454,9 @@ async function main() {
     for (const [p, v] of Object.entries(integrated.phase)) {
       metric(result, "city-integrated-phase-" + p, v.sync);
       metric(result, "city-integrated-phase-paint-" + p, v.paint);
+    }
+    for (const [p, v] of Object.entries(integrated.phaseWarm || {})) {
+      metric(result, "city-integrated-phasewarm-" + p, v.sync);
     }
     metric(result, "city-integrated-select", integrated.select.sync);
     metric(result, "city-integrated-clear", integrated.clear.sync);
