@@ -133,7 +133,7 @@ function paintStrategy(ctx: CanvasRenderingContext2D, spec: SceneSpec, opts: Sce
     return;
   }
   const size = opts.size || 1600;
-  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  const pr = effPr(size, (opts.pixelRatio || 1) * (opts.scale || 1));
   if (!strategyLayer || strategyLayer.key !== opts.strategyCacheKey || strategyLayer.pr !== pr) {
     const off = getOffscreen(size, pr);
     if (!off) return;
@@ -245,7 +245,25 @@ function traceStrategy(ctx: CanvasRenderingContext2D, strategy: StrategyPaint): 
  * alpha, and only a true content change re-traces.  Zone spotlight is a
  * per-element alpha, so it paints uncached (sidebar hover, not a hot path).
  */
-const MAX_CACHED = 6;
+/**
+ * Memory budget (guide §4.2/§9#5): 1600² × dpr1 RGBA ≈ 10 MB per layer
+ * bitmap.  Keep blocks+traffic LRU plus the persistent strategy bitmap within
+ * ~40 MB at DPR 1; shrink the entry count automatically at DPR 2.
+ */
+const MEMORY_BUDGET = 42 * 1024 * 1024;
+let cacheHits = 0;
+let cacheMisses = 0;
+let cacheTraces = 0;
+
+function maxCachedLayers(size: number, pr: number): number {
+  const bytesPer = size * pr * size * pr * 4;
+  return Math.max(2, Math.floor(MEMORY_BUDGET / bytesPer));
+}
+
+/** 高分屏下位图降回 1×：缓存的是地图单位的扁平层，2× 会让单层到 40 MB。 */
+function effPr(size: number, pr: number): number {
+  return size * pr * size * pr * 4 > 16 * 1024 * 1024 ? 1 : pr;
+}
 const bitmapCache = new Map<string, { canvas: HTMLCanvasElement | OffscreenCanvas; pr: number; size: number }>();
 
 /** Drop cached bitmaps (dataVersion bump, renderer switch, resize). */
@@ -255,7 +273,13 @@ export function invalidateSceneCache(): void {
 }
 
 export function sceneCacheStats() {
-  return { entries: bitmapCache.size, max: MAX_CACHED };
+  return {
+    entries: bitmapCache.size,
+    hits: cacheHits,
+    misses: cacheMisses,
+    traces: cacheTraces,
+    max: bitmapCache.size,
+  };
 }
 
 function getOffscreen(size: number, pr: number) {
@@ -295,42 +319,75 @@ function paintLayerBitmap(
   }
   let entry = bitmapCache.get(cacheKey);
   if (!entry || entry.pr !== pr || entry.size !== size) {
+    cacheMisses += 1;
+    cacheTraces += 1;
     const off = getOffscreen(size, pr);
     if (!off) return;
     trace(off.ctx);
     entry = { canvas: off.canvas, pr, size };
     bitmapCache.set(cacheKey, entry);
-    while (bitmapCache.size > MAX_CACHED) {
+    const cap = maxCachedLayers(size, pr);
+    while (bitmapCache.size > cap) {
       const oldest = bitmapCache.keys().next().value as string;
       if (oldest === undefined) break;
       bitmapCache.delete(oldest);
     }
   } else {
+    cacheHits += 1;
     bitmapCache.delete(cacheKey);
     bitmapCache.set(cacheKey, entry);
   }
   blit(entry.canvas);
 }
 
+/**
+ * Trace blocks in style-runs: consecutive same-style polygons share ONE
+ * beginPath…fill+stroke (canvas paths hold many subpaths).  Within a run
+ * every polygon has the same fill and (for non-transport types) the stroke
+ * IS the fill, so re-composition order is invisible; across runs DOM order is
+ * preserved.  1600² per-polygon tracing costs ~60-90 ms of software raster;
+ * runs cut most of the call overhead.
+ */
 function traceBlocks(ctx: CanvasRenderingContext2D, spec: SceneSpec, spot: string): void {
   ctx.lineJoin = "round";
+  let open = false;
+  let key = "";
+  let cur: BlockPaint | null = null;
+  const flush = () => {
+    if (!open || !cur) {
+      open = false;
+      cur = null;
+      return;
+    }
+    const elem = spot ? (cur.zoneType === spot ? 1 : 0.08) : 1;
+    if (elem > 0.003) {
+      ctx.globalAlpha = elem * cur.fillAlpha;
+      ctx.fillStyle = cur.fill;
+      ctx.fill();
+      ctx.globalAlpha = elem;
+      ctx.strokeStyle = cur.stroke;
+      ctx.lineWidth = cur.strokeWidth;
+      ctx.stroke();
+    }
+    open = false;
+    cur = null;
+  };
   for (const b of spec.blocks) {
-    const elem = spot ? (b.zoneType === spot ? 1 : 0.08) : 1;
-    if (elem <= 0.003) continue;
+    if (!b.coords || b.coords.length < 3) continue;
+    const bk = b.fill + "|" + b.stroke + "|" + b.strokeWidth + "|" + b.fillAlpha + "|" + b.zoneType;
+    if (bk !== key) flush();
+    key = bk;
+    if (!open) {
+      ctx.beginPath();
+      open = true;
+      cur = b;
+    }
     const co = b.coords;
-    if (!co || co.length < 3) continue;
-    ctx.beginPath();
     ctx.moveTo(co[0][0], co[0][1]);
     for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
     ctx.closePath();
-    ctx.globalAlpha = elem * b.fillAlpha;
-    ctx.fillStyle = b.fill;
-    ctx.fill();
-    ctx.globalAlpha = elem;
-    ctx.strokeStyle = b.stroke;
-    ctx.lineWidth = b.strokeWidth;
-    ctx.stroke();
   }
+  flush();
   ctx.globalAlpha = 1;
 }
 
@@ -352,65 +409,95 @@ function trafficAlpha(l: { id: string; isContext: boolean; isReserve: boolean; s
   return a;
 }
 
-function traceLine(ctx: CanvasRenderingContext2D, l: LinePaint, view: SceneView): void {
-  const co = l.coords;
-  if (!co || co.length < 2) return;
-  const selected = view.selectedKind === "feature" && l.id === view.selectedId;
-  const linkedToShore = view.selectedKind === "shore" && !!view.selectedShoreId && l.linkedShoreId === view.selectedShoreId;
-  const alpha = trafficAlpha(l, view);
-  if (alpha <= 0.003) return;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  if (l.outline) {
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1; // the SVG casing has no .feat-shape class: never dimmed
-    ctx.strokeStyle = l.outline;
-    ctx.lineWidth = l.outlineWidth;
-    ctx.beginPath();
-    ctx.moveTo(co[0][0], co[0][1]);
-    for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = alpha;
-  ctx.strokeStyle = linkedToShore ? "#ffd166" : l.stroke;
-  ctx.lineWidth = selected ? l.width + 2.4 : linkedToShore ? l.width + 2 : l.width;
-  if (l.dash) ctx.setLineDash(l.dash.split(/[\s,]+/).map(Number));
-  else ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.moveTo(co[0][0], co[0][1]);
-  for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
-  ctx.stroke();
-}
-
-function traceDot(ctx: CanvasRenderingContext2D, d: DotPaint, view: SceneView): void {
-  const selected = !d.plain && view.selectedKind === "feature" && d.id === view.selectedId;
-  const linkedToShore = !d.plain && view.selectedKind === "shore" && !!view.selectedShoreId && d.linkedShoreId === view.selectedShoreId;
-  const alpha = d.plain ? 1 : trafficAlpha(d, view);
-  if (alpha <= 0.003) return;
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.arc(d.x, d.y, selected ? 10.5 : d.r, 0, Math.PI * 2);
-  ctx.fillStyle = d.fill;
-  ctx.fill();
-  ctx.strokeStyle = selected ? "#fde047" : linkedToShore ? "#ffd166" : d.stroke;
-  ctx.lineWidth = d.strokeWidth;
-  ctx.stroke();
-}
-
+/**
+ * Trace lines/dots in style-runs: consecutive same-style polylines share one
+ * path + stroke (casing first, then the main stroke, exactly the SVG markup
+ * order per feature).  Cross-style adjacency keeps DOM order; the casing
+ * style forces its own run, so bridge/highway casings never reorder against
+ * differently-styled neighbours' fills.  Per-feature flags resolve via view
+ * (selection is not baked into the spec).
+ */
 function traceTraffic(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView): void {
   ctx.globalAlpha = 1;
-  for (const l of spec.lines) traceLine(ctx, l, view);
-  for (const d of spec.dots) traceDot(ctx, d, view);
-  // stop dots are drawn by the layer as plain dots without the .feat-shape
-  // class: the CSS dims never touch them either.
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  let key = "";
+  let run: LinePaint | null = null;
+  let rAlpha = 1;
+  let rStroke = "";
+  let rWidth = 0;
+  let rDash = "";
+  let rOutline: string | null = null;
+  let rOutlineWidth = 0;
+  let rSelected = false;
+  const flush = () => {
+    if (!run) return;
+    if (rOutline) {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1; // the SVG casing has no .feat-shape class: it never dims
+      ctx.strokeStyle = rOutline;
+      ctx.lineWidth = rOutlineWidth;
+      ctx.stroke();
+    }
+    if (rAlpha > 0.003) {
+      ctx.globalAlpha = rAlpha;
+      ctx.strokeStyle = rStroke;
+      ctx.lineWidth = rWidth;
+      ctx.setLineDash(rDash ? rDash.split(/[\s,]+/).map(Number) : []);
+      ctx.stroke();
+    }
+    run = null;
+  };
+  for (const l of spec.lines) {
+    const co = l.coords;
+    if (!co || co.length < 2) continue;
+    const alpha = trafficAlpha(l, view);
+    const selected = view.selectedKind === "feature" && l.id === view.selectedId;
+    const linkedToShore = view.selectedKind === "shore" && !!view.selectedShoreId && l.linkedShoreId === view.selectedShoreId;
+    const stroke = linkedToShore ? "#ffd166" : l.stroke;
+    const width = selected ? l.width + 2.4 : linkedToShore ? l.width + 2 : l.width;
+    const bk = stroke + "|" + width + "|" + l.dash + "|" + alpha.toFixed(3) + "|" + (l.outline || "x") + "|" + (l.outlineWidth || 0);
+    if (bk !== key || rSelected !== selected) {
+      flush();
+      ctx.beginPath();
+      key = bk;
+      rAlpha = alpha;
+      rStroke = stroke;
+      rWidth = width;
+      rDash = l.dash;
+      rOutline = l.outline;
+      rOutlineWidth = l.outlineWidth;
+      rSelected = selected;
+      run = l;
+    }
+    ctx.moveTo(co[0][0], co[0][1]);
+    for (let i = 1; i < co.length; i++) ctx.lineTo(co[i][0], co[i][1]);
+  }
+  flush();
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  // dots: individual (few, cheap)
+  for (const d of spec.dots) {
+    const selected = !d.plain && view.selectedKind === "feature" && d.id === view.selectedId;
+    const linkedToShore = !d.plain && view.selectedKind === "shore" && !!view.selectedShoreId && d.linkedShoreId === view.selectedShoreId;
+    const alpha = d.plain ? 1 : trafficAlpha(d, view);
+    if (alpha <= 0.003) continue;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, selected ? 10.5 : d.r, 0, Math.PI * 2);
+    ctx.fillStyle = d.fill;
+    ctx.fill();
+    ctx.strokeStyle = selected ? "#fde047" : linkedToShore ? "#ffd166" : d.stroke;
+    ctx.lineWidth = d.strokeWidth;
+    ctx.stroke();
+  }
   ctx.globalAlpha = 1;
 }
 
 function paintBlockBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions): void {
   if (!spec.blocks.length) return;
   const size = opts.size || 1600;
-  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  const pr = effPr(size, (opts.pixelRatio || 1) * (opts.scale || 1));
   const layer = (view.canvasOpacity ? view.canvasOpacity.zones : spec.layerAlpha.zones) * (view.blockDim ? 0.42 : 1);
   const spot = view.zoneSpotlight || "";
   paintLayerBitmap(ctx, spot ? "" : opts.cacheKey, layer, size, pr, (c) => traceBlocks(c, spec, spot));
@@ -419,7 +506,7 @@ function paintBlockBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: 
 function paintTrafficBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions): void {
   if (!spec.lines.length && !spec.dots.length) return;
   const size = opts.size || 1600;
-  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  const pr = effPr(size, (opts.pixelRatio || 1) * (opts.scale || 1));
   const selected = view.selectedKind === "feature" || view.selectedKind === "shore" || !!view.corridorCode;
   if (selected) {
     // 选中态 dim 是临时状态（阶段切换通常先清选中）：临时离屏重 trace，
@@ -433,12 +520,13 @@ function paintTrafficBitmap(ctx: CanvasRenderingContext2D, spec: SceneSpec, view
 /** 空闲预热：把某阶段的块 / 线网位图预先画进 LRU（不 blit）。 */
 export function warmLayerBitmap(kind: "blocks" | "traffic", cacheKey: string, spec: SceneSpec, view: SceneView, opts: SceneDrawOptions = {}): void {
   const size = opts.size || 1600;
-  const pr = (opts.pixelRatio || 1) * (opts.scale || 1);
+  const pr = effPr(size, (opts.pixelRatio || 1) * (opts.scale || 1));
   const content = kind === "blocks" ? spec.blocks.length : spec.lines.length + spec.dots.length;
   if (!cacheKey || !content) return;
   if (bitmapCache.has(cacheKey)) {
     const hit = bitmapCache.get(cacheKey)!;
     if (hit.pr === pr && hit.size === size) {
+      cacheHits += 1;
       bitmapCache.delete(cacheKey);
       bitmapCache.set(cacheKey, hit);
       return;
@@ -449,8 +537,10 @@ export function warmLayerBitmap(kind: "blocks" | "traffic", cacheKey: string, sp
   if (!off) return;
   if (kind === "blocks") traceBlocks(off.ctx, spec, "");
   else traceTraffic(off.ctx, spec, view);
+  cacheTraces += 1;
   bitmapCache.set(cacheKey, { canvas: off.canvas, pr, size });
-  while (bitmapCache.size > MAX_CACHED) {
+  const cap = maxCachedLayers(size, pr);
+  while (bitmapCache.size > cap) {
     const oldest = bitmapCache.keys().next().value as string;
     if (oldest === undefined) break;
     bitmapCache.delete(oldest);

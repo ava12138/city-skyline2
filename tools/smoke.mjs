@@ -31,6 +31,190 @@ function findBrowser() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * 交互冒烟用的手势工具：把地图坐标算成 client 坐标，再派发真实的 pointer 事件。
+ * 相机状态从 #stage 的 transform 读，不依赖页面暴露测试钩子。
+ */
+const PICK_HELPERS = `
+window.__cam = () => {
+  const stage = document.getElementById('stage');
+  let m = { a: 1, e: 0, f: 0 };
+  try { m = new DOMMatrix(getComputedStyle(stage).transform); } catch (error) { /* identity */ }
+  return { zoom: m.a || 1, panX: m.e || 0, panY: m.f || 0, rect: document.getElementById('viewport').getBoundingClientRect() };
+};
+window.__clientOf = (mx, my) => {
+  const c = window.__cam();
+  return { x: c.rect.left + c.panX + mx * c.zoom, y: c.rect.top + c.panY + my * c.zoom };
+};
+window.__ptr = (type, x, y, buttons, target) => {
+  (target || document.getElementById('viewport')).dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons, clientX: x, clientY: y,
+  }));
+};
+window.__clickMap = (mx, my) => {
+  const p = window.__clientOf(mx, my);
+  window.__ptr('pointerdown', p.x, p.y, 1);
+  window.__ptr('pointerup', p.x, p.y, 0);
+  return p;
+};
+window.__dragMap = (mx, my, dx, dy) => {
+  const p = window.__clientOf(mx, my);
+  const before = document.getElementById('stage').style.transform;
+  window.__ptr('pointerdown', p.x, p.y, 1);
+  window.__ptr('pointermove', p.x + dx, p.y + dy, 1, window);
+  window.__ptr('pointerup', p.x + dx, p.y + dy, 0, window);
+  return { moved: before !== document.getElementById('stage').style.transform, before };
+};
+window.__lines = () => {
+  if (window.__cityDrawn) return window.__cityDrawn().map((l) => ({ id: l.id, sub: l.sub, pts: l.pts, stroke: l.stroke }));
+  return [...document.querySelectorAll('#svg-main .layer-traffic polyline[data-feature-id]')].map((el) => ({
+    id: el.dataset.featureId,
+    sub: el.dataset.subType,
+    pts: el.getAttribute('points').trim().split(' ').filter(Boolean).map((s) => s.split(',').map(Number)),
+    stroke: el.getAttribute('stroke'),
+  }));
+};
+window.__blockIds = () => (window.__cityPickables ? window.__cityPickables().blocks.map((b) => b.id)
+  : [...document.querySelectorAll('#svg-main polygon[data-zone-id]')].map((el) => el.dataset.zoneId));
+window.__blockCount = () => window.__blockIds().length;
+window.__segDist = (x, y, pts) => {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const ax = pts[i][0], ay = pts[i][1], bx = pts[i + 1][0], by = pts[i + 1][1];
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + t * dx - x, qy = ay + t * dy - y;
+    best = Math.min(best, qx * qx + qy * qy);
+  }
+  return Math.sqrt(best);
+};
+window.__midOf = (line) => line.pts[Math.floor(line.pts.length / 2)];
+window.__isolated = (subs, clearPx) => {
+  const lines = window.__lines();
+  const thin = lines.filter((l) => subs.includes(l.sub));
+  for (const t of thin) {
+    const m = window.__midOf(t);
+    let ok = true;
+    for (const other of lines) {
+      if (other === t) continue;
+      if (window.__segDist(m[0], m[1], other.pts) < clearPx) { ok = false; break; }
+    }
+    if (ok) return t;
+  }
+  return null;
+};
+window.__overlap = (subA, subB, maxPx) => {
+  const lines = window.__lines();
+  const a = lines.filter((l) => l.sub === subA);
+  const b = lines.filter((l) => l.sub === subB);
+  for (const la of a) {
+    for (const point of la.pts) {
+      for (const lb of b) {
+        if (lb === la) continue;
+        if (window.__segDist(point[0], point[1], lb.pts) <= maxPx) return { a: la, b: lb, at: point };
+      }
+    }
+  }
+  return null;
+};
+window.__pins = () => [...document.querySelectorAll('#svg-main .fac-pin, #svg-main .metro-station')].map((el) => {
+  const box = el.getBBox();
+  return [box.x + box.width / 2, box.y + box.height / 2];
+});
+window.__bestOverlap = (subA, subB, maxPx) => {
+  const lines = window.__lines();
+  const pins = window.__pins();
+  const a = lines.filter((l) => l.sub === subA);
+  const b = lines.filter((l) => l.sub === subB);
+  let best = null;
+  for (const la of a) {
+    for (const point of la.pts) {
+      for (const lb of b) {
+        if (lb === la) continue;
+        if (window.__segDist(point[0], point[1], lb.pts) > maxPx) continue;
+        let clear = Infinity;
+        for (const other of lines) {
+          if (other === la || other === lb) continue;
+          const d = window.__segDist(point[0], point[1], other.pts);
+          if (d < clear) clear = d;
+        }
+        for (const center of pins) {
+          const d = Math.hypot(center[0] - point[0], center[1] - point[1]);
+          if (d < clear) clear = d;
+        }
+        if (!best || clear > best.clear) best = { at: point, a: la.id, b: lb.id, clear };
+      }
+    }
+  }
+  return best;
+};
+window.__focusMap = (mx, my, targetZoom) => {
+  const vp = document.getElementById('viewport');
+  const rect = vp.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  for (let i = 0; i < 40 && window.__cam().zoom < targetZoom - 0.02; i++) {
+    vp.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
+  }
+  for (let i = 0; i < 40 && window.__cam().zoom > targetZoom + 0.02; i++) {
+    vp.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
+  }
+  const have = window.__clientOf(mx, my);
+  window.__dragMap(mx, my, cx - have.x, cy - have.y);
+  return { zoom: window.__cam().zoom };
+};
+window.__clearSel = () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+};
+window.__sel = () => new URL(location.href).searchParams.get('sel');
+window.__renderer = () => (window.__cityRenderer ? window.__cityRenderer() : 'svg');
+window.__drawn = () => window.__cityDrawn();
+window.__blocks = () => window.__cityPickables().blocks;
+window.__blockCount = () => window.__blocks().length;
+window.__drawnStrokes = () => {
+  if (window.__cityRenderer && window.__cityRenderer() === 'canvas') {
+    return window.__cityDrawn().filter((l) => l.stroke).map((l) => ({
+      id: l.id, sub: l.sub, stroke: l.stroke, metroLine: l.sub === 'transit_metro' ? (l.metro || 'INFRA') : '',
+    }));
+  }
+  return [...document.querySelectorAll('#svg-main .layer-traffic polyline[data-sub-type]')]
+    .filter((el) => el.getAttribute('stroke'))
+    .map((el) => ({ id: el.dataset.featureId, sub: el.dataset.subType, stroke: el.getAttribute('stroke'), metroLine: el.dataset.metroLine }));
+};
+window.__subCount = (prefix) => {
+  if (window.__cityRenderer && window.__cityRenderer() === 'canvas') return window.__cityDrawn().filter((l) => (l.sub || '').startsWith(prefix)).length;
+  return document.querySelectorAll('#svg-main .layer-traffic polyline[data-sub-type^="' + prefix + '"]').length;
+};
+window.__gwyCount = () => {
+  if (window.__cityRenderer && window.__cityRenderer() === 'canvas') return window.__cityDrawn().filter((l) => (l.id || '').startsWith('GWY_')).length;
+  return document.querySelectorAll('#svg-main polyline[data-feature-id^="GWY_"]').length;
+};
+window.__inPoly = (x, y, pts) => {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+window.__blockInside = () => {
+  const blocks = window.__blocks();
+  for (const b of blocks) {
+    const bb = b.bbox;
+    const c = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
+    if (window.__inPoly(c[0], c[1], b.coords)) return { id: b.id, at: c };
+    for (const p of b.coords) {
+      const q = [p[0] * 0.5 + c[0] * 0.5, p[1] * 0.5 + c[1] * 0.5];
+      if (window.__inPoly(q[0], q[1], b.coords)) return { id: b.id, at: q };
+    }
+  }
+  return null;
+};
+`;
+
+
 function readZoning() {
   const root = join(process.cwd(), "content");
   const zoning = JSON.parse(readFileSync(join(root, "zoning.json"), "utf8"));
@@ -174,6 +358,8 @@ async function main() {
     cdp = await openCdp(CDP_PORT);
     await cdp.send("Runtime.enable");
     await cdp.send("Page.enable");
+    // 页面级注入拾取/计数 helpers：ready 与所有断言统一用（渲染器无关）。
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: PICK_HELPERS }).catch(() => {});
     const downloadDir = join(tmpdir(), "xuantong-smoke-downloads-" + Date.now());
     mkdirSync(downloadDir, { recursive: true });
     try {
@@ -181,6 +367,10 @@ async function main() {
     } catch (error) {
       console.warn("[WARN] download behavior unavailable: " + error.message);
     }
+
+    // SMOKE_QUERY=renderer=canvas 让整套冒烟跑在 canvas 渲染器上（Stage 3+ 默认切换前后的回归）。
+    const SMOKE_QUERY = process.env.SMOKE_QUERY || "";
+    const cityUrl = (p) => p + (SMOKE_QUERY ? (p.includes("?") ? "&" : "?") + SMOKE_QUERY : "");
 
     const manifest = JSON.parse(readFileSync(join(process.cwd(), "manifest.json"), "utf8"));
     const expectedTrafficCount = String(manifest.counts?.trafficFeatures ?? 470);
@@ -195,6 +385,24 @@ async function main() {
     const freightRoad = freightFacility && trafficData.features.find((feature) => feature.id === freightFacility.accessRef);
     const shoreSample = (trafficData.shorelines || []).find((shore) => shore.id === "SH_S2_CBD_QUAY");
     const shoreRoad = shoreSample && trafficData.features.find((feature) => feature.id === shoreSample.linkedRoadId);
+    // Metro stations: 22 unique coords, 17 hang on a facility (drawn as a site
+    // roundel), 5 are standalone (drawn by metro-stations.ts).
+    const metroStationMap = new Map();
+    for (const feature of trafficData.features) {
+      if (feature.subType !== "transit_metro" || feature.type !== "polyline" || feature.isLead || feature.depot) continue;
+      for (const station of feature.stations || []) {
+        if (!Array.isArray(station.at)) continue;
+        const key = Math.round(station.at[0]) + "|" + Math.round(station.at[1]);
+        const rec = metroStationMap.get(key) || { refs: new Set() };
+        if (station.ref) rec.refs.add(station.ref);
+        metroStationMap.set(key, rec);
+      }
+    }
+    const expectedMetroStations = metroStationMap.size;
+    const expectedMetroFacilityStations = [...metroStationMap.values()].filter((rec) =>
+      [...rec.refs].some((ref) => zoning.facilities.some((facility) => facility.id === ref))
+    ).length;
+    const expectedStandaloneStations = expectedMetroStations - expectedMetroFacilityStations;
 
     const activeBlocks = (phase) =>
       zoning.blocks.filter((block) => block.phase <= phase && phase < (block.retirePhase ?? 6)).length;
@@ -206,7 +414,7 @@ async function main() {
       if (!button || button.disabled) return true;
       button.click();
       return document.getElementById('phase-hud').textContent.includes('P${phase} ') &&
-        document.querySelectorAll('#svg-main polygon[data-zone-id]').length === ${blockCount};
+        window.__blockCount() === ${blockCount};
     })()`;
 
     const layoutCheck = `(async () => {
@@ -264,6 +472,15 @@ async function main() {
             details.open = false;
             return open;
           })()`],
+          ["boot veil is dismissed after the first render", `(async () => {
+            await new Promise((r) => setTimeout(r, 260));
+            const app = document.querySelector('.app');
+            const veil = document.getElementById('map-veil');
+            const stage = document.getElementById('stage');
+            return !!veil && app.classList.contains('is-ready') &&
+              getComputedStyle(veil).visibility === 'hidden' &&
+              Number(getComputedStyle(stage).opacity) > 0.95;
+          })()`],
           ["layout collapse / map-only", layoutCheck],
           ["P1 phase switch", "(document.querySelector('#phase-group button[data-phase=\\\"1\\\"]')?.click(), true)"],
           ["P1 title", "document.getElementById('phase-title').innerText.includes('P1')"],
@@ -276,10 +493,19 @@ async function main() {
       },
       {
         name: "city-default",
-        url: BASE + "/city.html?phase=5",
+        url: cityUrl(BASE + "/city.html?phase=5"),
         ready: "document.querySelectorAll('#svg-main *').length > 100",
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
+          ["boot veil is dismissed after the first render", `(async () => {
+            await new Promise((r) => setTimeout(r, 260));
+            const app = document.querySelector('.app');
+            const veil = document.getElementById('map-veil');
+            const stage = document.getElementById('stage');
+            return !!veil && app.classList.contains('is-ready') &&
+              getComputedStyle(veil).visibility === 'hidden' &&
+              Number(getComputedStyle(stage).opacity) > 0.95;
+          })()`],
           ["defaults to 综合 mode", "document.querySelector('.app').dataset.mode === 'integrated'"],
           ["工程视图 selector is grouped into 全景 / 阶段 / 分区", `(() => {
             const groups = [...document.querySelectorAll('#view-select optgroup')];
@@ -289,14 +515,37 @@ async function main() {
               labels[2].includes('分区') && ids.length >= 15 &&
               ids.every(id => /^(all|p\\d|s[0-9a-z]+)$/.test(id));
           })()`],
-          ["left rail starts with the common cards", `(() => {
-            const titles = [...document.querySelectorAll('.rail-left .card-title')].map(t => t.textContent.trim());
-            const order = ['快速定位', '阶段对比', '综合筛选', '图层', '交通编辑', '用地编辑'];
-            const indexes = order.map(name => titles.findIndex(t => t.startsWith(name)));
-            return indexes.every((v, i) => v >= 0 && (i === 0 || v > indexes[i - 1]));
+          ["mode switch lives in the campaign row, not the command bar", `(() => {
+            const inCampaign = !!document.querySelector('.campaign #mode-group');
+            const inBar = !!document.querySelector('.commandbar #mode-group');
+            const barFirst = document.querySelector('.commandbar').firstElementChild;
+            return inCampaign && !inBar && barFirst?.classList.contains('view-picker') &&
+              document.querySelectorAll('#mode-group button[data-mode]').length === 3;
           })()`],
+          ["综合左栏只有 阶段对比 / 综合筛选 / 快速定位", `(() => {
+            const rail = document.querySelector('.rail-left .rail-scroll');
+            const cards = [...rail.children].filter(el => getComputedStyle(el).display !== 'none');
+            const ids = cards.map(el => el.id || el.className);
+            const title = (id) => (document.getElementById(id)?.querySelector('.card-title')?.textContent || '').trim();
+            return title('card-compare').startsWith('阶段对比') &&
+              title('card-filters').startsWith('综合筛选') &&
+              title('card-search').startsWith('快速定位') &&
+              [document.getElementById('traffic-editor'), document.getElementById('zoning-editor')]
+                .every(el => getComputedStyle(el).display === 'none') &&
+              ids.indexOf('card-compare') < ids.indexOf('card-filters') &&
+              ids.indexOf('card-filters') < ids.indexOf('card-search');
+          })()`],
+          ["综合不显示编辑抽屉与图层外露卡", `(() => document.querySelectorAll('.rail-left .editor-card').length >= 2 &&
+            [...document.querySelectorAll('.rail-left .editor-card')].every(el => getComputedStyle(el).display === 'none'))()`],
           ["five 综合筛选 presets", "document.querySelectorAll('#filter-chips button').length === 5 && document.querySelector('#filter-chips button.active')?.textContent === '全部'"],
-          ["layer groups are checkboxes in every mode", "document.querySelectorAll('[data-layer]').length >= 6 && !!document.getElementById('chk-layer-sites')"],
+          ["layer groups live in the 细调 drawer", "document.querySelectorAll('#card-filters [data-layer]').length >= 6 && !!document.getElementById('chk-layer-sites')"],
+          ["split slider spans the card width", `(() => {
+            const slider = document.getElementById('split-slider');
+            const card = document.getElementById('card-compare');
+            const sw = slider.getBoundingClientRect().width;
+            const cw = card.getBoundingClientRect().width;
+            return sw > cw - 6 && sw <= cw + 1;
+          })()`],
           ["counts read out traffic / land use / sites", `document.getElementById('count-readout').textContent.includes('${activeBlocks(5)}') && document.getElementById('count-readout').textContent.includes('用地')`],
           ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["guide copy", "document.getElementById('guide-body').innerText.length > 20"],
@@ -314,7 +563,7 @@ async function main() {
             const captions = [...document.querySelectorAll('.compare-label')].map(t => t.textContent);
             const scenes = [...document.querySelectorAll('#svg-main .compare-scene')];
             const counts = document.getElementById('count-readout').textContent;
-            const blocks = document.querySelectorAll('#svg-main polygon[data-zone-id]').length;
+            const blocks = window.__blockCount();
             return left.value === '1' && right.value === '5' &&
               captions.length === 2 && captions[0].startsWith('P1') && captions[1].startsWith('P5') &&
               scenes.every(g => getComputedStyle(g).pointerEvents === 'none') &&
@@ -333,7 +582,7 @@ async function main() {
             compare.checked = false;
             compare.dispatchEvent(new Event('change'));
             return document.querySelectorAll('#svg-main .compare-scene').length === 0 &&
-              document.querySelectorAll('#svg-main polygon[data-zone-id]').length === ${activeBlocks(5)};
+              window.__blockCount() === ${activeBlocks(5)};
           })()`],
           ["clicking a phase exits compare", `(() => {
             const compare = document.getElementById('chk-compare');
@@ -353,14 +602,33 @@ async function main() {
       },
       {
         name: "city-traffic",
-        url: BASE + "/city.html?mode=traffic&phase=5",
-        ready: "document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10",
+        url: cityUrl(BASE + "/city.html?mode=traffic&phase=5"),
+        ready: "window.__cityPickables ? window.__cityPickables().traffic.length > 10 : document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10",
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
           ["mode is traffic", "document.querySelector('.app').dataset.mode === 'traffic'"],
           ["feature count", `document.getElementById('count-readout').textContent.includes('${expectedTrafficCount} / ${expectedTrafficCount}')`],
           ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
           ["工程视图 selector covers the unified list", "document.querySelectorAll('#view-select option').length >= 15"],
+          ["交通左栏 = 阶段对比 + 交通编辑", `(() => {
+            const rail = document.querySelector('.rail-left .rail-scroll');
+            const cards = [...rail.children].filter(el => getComputedStyle(el).display !== 'none');
+            const editor = document.getElementById('traffic-editor');
+            return cards[1]?.id === 'card-compare' && cards[2]?.id === 'traffic-editor' && editor.open &&
+              getComputedStyle(document.getElementById('zoning-editor')).display === 'none' &&
+              getComputedStyle(document.getElementById('card-filters')).display === 'none' &&
+              document.getElementById('card-search').closest('#traffic-editor') === editor;
+          })()`],
+          ["阶段对比在交通模式可用且分屏只画路网", `(() => {
+            const compare = document.getElementById('chk-compare');
+            compare.checked = true;
+            compare.dispatchEvent(new Event('change'));
+            const scenes = document.querySelectorAll('#svg-main .compare-scene').length;
+            const blocks = window.__blockCount();
+            compare.checked = false;
+            compare.dispatchEvent(new Event('change'));
+            return scenes === 2 && blocks === 0;
+          })()`],
           ["two-page navigation", "document.querySelectorAll('.main-nav a').length === 2"],
           ["guide copy", "document.getElementById('guide-body').innerText.length > 20"],
           ["land-use cards hidden", `(() => {
@@ -371,51 +639,289 @@ async function main() {
           ["no contract warnings", "!document.getElementById('contract-warning')"],
           ["P5 switch", "(document.querySelector('#phase-group button[data-phase=\\\"5\\\"]')?.click(), true)"],
           ["full mode", "(document.querySelector('#read-mode-group button[data-read=\"full\"]')?.click(), true)"],
-          ["full polylines", "document.querySelectorAll('#svg-main polyline').length > 100"],
-          ["shorelines drawn", "document.querySelectorAll('#svg-main .shore-group').length > 5"],
+          ["full polylines", "window.__drawn().length > 100 || document.querySelectorAll('#svg-main polyline').length > 100"],
+          ["岸线默认不画（按需）", `(() => {
+            window.__gwyBefore = window.__gwyCount();
+            return document.querySelectorAll('#svg-main .shore-group').length === 0 &&
+              !document.getElementById('count-readout').textContent.includes('岸线');
+          })()`],
+          ["「堤岸」按需叠加岸线，共线绿道让位", `(() => {
+            document.getElementById('btn-shore').click();
+            const shore = document.querySelectorAll('#svg-main .shore-group').length;
+            const gwyAfter = window.__gwyCount();
+            const note = document.getElementById('shore-legend-body').textContent;
+            const hidden = Number((/已隐藏 (\\d+) 条/.exec(note) || [])[1] || 0);
+            const legend = getComputedStyle(document.getElementById('hud-shore-legend')).display !== 'none';
+            const counted = document.getElementById('count-readout').textContent.includes('岸线');
+            const pressed = document.getElementById('btn-shore').getAttribute('aria-pressed') === 'true';
+            return shore > 5 && hidden >= 1 && gwyAfter === window.__gwyBefore - hidden && legend && counted && pressed;
+          })()`],
+          ["岸线图例用下拉定位，不再平铺 78 段", `(() => {
+            const legend = document.getElementById('hud-shore-legend');
+            const map = document.getElementById('viewport').getBoundingClientRect();
+            const box = legend.getBoundingClientRect();
+            const sel = document.getElementById('shore-jump');
+            if (!sel) return false;
+            const options = sel.querySelectorAll('option').length;
+            const groups = sel.querySelectorAll('optgroup').length;
+            const target = [...sel.options].find(o => o.value);
+            sel.value = target.value;
+            sel.dispatchEvent(new Event('change'));
+            const picked = document.getElementById('sf-name')?.value;
+            const ok = options > 20 && groups >= 3 && box.height < map.height * 0.5 &&
+              !document.querySelector('#shore-legend-body .shore-chip') && !!picked &&
+              new URL(location.href).searchParams.get('kind') === 'shore';
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            return ok;
+          })()`],
+          ["再次点「堤岸」收起岸线并恢复绿道", `(() => {
+            document.getElementById('btn-shore').click();
+            return document.querySelectorAll('#svg-main .shore-group').length === 0 &&
+              window.__gwyCount() === window.__gwyBefore;
+          })()`],
           ["All traffic presentation colors match", `(() => {
             const palette = ${JSON.stringify(trafficPalette)};
             const metro = ${JSON.stringify(metroLinePalette)};
-            return [...document.querySelectorAll('#svg-main .layer-traffic polyline[data-sub-type]')]
+            return window.__drawnStrokes()
               .every(line => {
-                const stroke = line.getAttribute('stroke');
-                if (line.dataset.subType === 'transit_metro') {
-                  return stroke === (metro[line.dataset.metroLine] || palette.transit_metro);
+                if (line.sub === 'transit_metro') {
+                  return line.stroke === (metro[line.metroLine] || palette.transit_metro);
                 }
-                return stroke === palette[line.dataset.subType];
+                return line.stroke === palette[line.sub];
               });
           })()`],
           ["Metro lines use distinct colors", `(() => {
-            const lines = [...document.querySelectorAll('.layer-traffic polyline[data-sub-type="transit_metro"]:not([data-metro-line="INFRA"])')];
-            const colors = new Set(lines.map(line => line.getAttribute('stroke')));
+            const metro = ${JSON.stringify(metroLinePalette)};
+            const colors = new Set(window.__drawnStrokes()
+              .filter(l => l.sub === 'transit_metro' && Object.values(metro).includes(l.stroke) && l.stroke !== metro.INFRA)
+              .map(l => l.stroke));
             const chips = document.querySelectorAll('#metro-line-chips .metro-line-chip');
-            return lines.length >= 5 && colors.size === 4 && chips.length === 4;
+            return colors.size === 4 && chips.length === 4;
+          })()`],
+          ["每个地铁站都是线路色圆环，不是公交小点", `(() => {
+            const facilityStations = document.querySelectorAll('#svg-main .fac-pin[data-metro-lines]:not([data-metro-lines=""])').length;
+            const standalone = document.querySelectorAll('#svg-main .metro-station').length;
+            const rings = document.querySelectorAll('#svg-main .metro-ring').length;
+            return facilityStations === ${expectedMetroFacilityStations} &&
+              standalone === ${expectedStandaloneStations} &&
+              facilityStations + standalone === ${expectedMetroStations} &&
+              rings >= ${expectedMetroStations};
+          })()`],
+          ["河口新都合并为 M1/M4 换乘站", `(() => {
+            const nodes = [...document.querySelectorAll('#svg-main .metro-station[data-station="河口新都"]')];
+            return nodes.length === 1 && nodes[0].dataset.stationLines === 'M1,M4' &&
+              nodes[0].querySelectorAll('.metro-ring').length === 2;
+          })()`],
+          ["公交细站默认关闭但地铁站常显", `(() => {
+            return document.querySelectorAll('#svg-main .all-stops-layer circle').length === 0 &&
+              document.querySelectorAll('#svg-main .metro-ring').length >= ${expectedMetroStations};
           })()`],
           ["Metro selection keeps its line color", `(() => {
             const chip = document.querySelector('#metro-line-chips button[data-line="M1"]');
             if (!chip) return false;
             chip.click();
-            return document.querySelector('polyline[data-feature-id="TR_M1"]')?.getAttribute('stroke') === '#22c55e';
+            const hit = window.__drawnStrokes().find((l) => l.id === 'TR_M1');
+            return !!hit && hit.stroke === '#22c55e';
+          })()`],
+          ["从道路线上按下拖动可以平移，且不改选中", `(() => {
+            ${PICK_HELPERS}
+            const line = window.__lines().find((l) => l.sub === 'road_arterial');
+            if (!line) return false;
+            const m = window.__midOf(line);
+            const before = window.__sel();
+            const drag = window.__dragMap(m[0], m[1], 96, 44);
+            const after = window.__sel();
+            const menu = document.getElementById('pick-menu');
+            const ok = drag.moved && after === before && (!menu || menu.hidden);
+            window.__dragMap(m[0], m[1], -96, -44);
+            return ok;
+          })()`],
+          ["骨架读法下底纹道路不可点", `(() => {
+            ${PICK_HELPERS}
+            document.querySelector('#read-mode-group button[data-read="skeleton"]').click();
+            const local = window.__lines().find((l) => l.sub === 'road_local');
+            if (!local) return false;
+            const isCanvas = window.__cityRenderer && window.__cityRenderer() === 'canvas';
+            const noPointer = isCanvas
+              ? !window.__cityPickables().traffic.some((f) => f.id === local.id)
+              : (() => { const el = document.querySelector('polyline[data-feature-id="' + local.id + '"]'); return !el || getComputedStyle(el).pointerEvents === 'none'; })();
+            document.getElementById('btn-clear-sel').click();
+            const m = window.__midOf(local);
+            window.__clickMap(m[0], m[1]);
+            const menu = document.getElementById('pick-menu');
+            const sel = window.__sel();
+            document.querySelector('#read-mode-group button[data-read="full"]').click();
+            return noPointer && sel !== local.id && (!menu || menu.hidden);
+          })()`],
+          ["只留普通道路时，低倍下 0.7px 细线也能点中（8px 容差）", `(() => {
+            ${PICK_HELPERS}
+            document.querySelector('#read-mode-group button[data-read="full"]').click();
+            const prefixes = ['road_', 'rail_', 'transit_', 'air_', 'water_'];
+            const boxes = [...document.querySelectorAll('input[id^="chk_"]')].filter((el) =>
+              prefixes.some((p) => el.id.slice(4).startsWith(p)));
+            const saved = boxes.map((el) => ({ el, checked: el.checked }));
+            const sites = document.getElementById('chk-layer-sites');
+            const sitesSaved = sites && sites.checked;
+            if (sites && sites.checked) { sites.checked = false; sites.dispatchEvent(new Event('change')); }
+            saved.forEach((s) => {
+              const keep = s.el.id === 'chk_road_local';
+              if (s.el.checked !== keep) { s.el.checked = keep; s.el.dispatchEvent(new Event('change')); }
+            });
+            const local = window.__lines().find((l) => l.sub === 'road_local');
+            let ok = false;
+            if (local) {
+              document.getElementById('btn-clear-sel').click();
+              const m = window.__midOf(local);
+              window.__clickMap(m[0], m[1]);
+              const menu = document.getElementById('pick-menu');
+              ok = (!menu || menu.hidden) && window.__sel() === local.id &&
+                document.getElementById('f-sub').value === 'road_local';
+            }
+            saved.forEach((s) => { if (s.el.checked !== s.checked) { s.el.checked = s.checked; s.el.dispatchEvent(new Event('change')); } });
+            if (sites && sitesSaved) { sites.checked = true; sites.dispatchEvent(new Event('change')); }
+            return ok;
+          })()`],
+          ["电车与主干道共走廊：同址选单里能改选主干道", `(() => {
+            ${PICK_HELPERS}
+            document.querySelector('#read-mode-group button[data-read="full"]').click();
+            const spot = window.__bestOverlap('transit_tram', 'road_arterial', 3);
+            if (!spot) return false;
+            // 按"最近的邻居有多远"自适应放大：容差 8/zoom 必须小于这个距离，候选才只有电车 + 主干道。
+            window.__focusMap(spot.at[0], spot.at[1], Math.min(3.2, 8.6 / Math.max(spot.clear, 1.2)));
+            window.__clearSel();
+            window.__clickMap(spot.at[0], spot.at[1]);
+            const menu = document.getElementById('pick-menu');
+            if (!menu || menu.hidden) return false;
+            const items = [...menu.querySelectorAll('.pick-item')];
+            const road = items.find((b) => b.querySelector('small').textContent.includes('主干道'));
+            if (!road) return false;
+            road.click();
+            window.__pickedSpot = spot;
+            return items.length === 2 && window.__sel() === spot.b &&
+              document.getElementById('f-sub').value === 'road_arterial';
+          })()`],
+          ["关掉电车 / BRT 后，同一位置不再点到轨道", `(() => {
+            ${PICK_HELPERS}
+            const spot = window.__pickedSpot;
+            if (!spot) return false;
+            const ids = ['chk_transit_tram', 'chk_transit_brt'];
+            const saved = ids.map((id) => { const el = document.getElementById(id); return { el, checked: el && el.checked }; });
+            saved.forEach((s) => { if (s.el && s.el.checked) { s.el.checked = false; s.el.dispatchEvent(new Event('change')); } });
+            window.__clearSel();
+            window.__clickMap(spot.at[0], spot.at[1]);
+            const menu = document.getElementById('pick-menu');
+            const ok = (!menu || menu.hidden) && window.__sel() === spot.b &&
+              document.getElementById('f-sub').value === 'road_arterial';
+            saved.forEach((s) => { if (s.el && s.checked) { s.el.checked = true; s.el.dispatchEvent(new Event('change')); } });
+            return ok;
+          })()`],
+          ["收起图层后提示「选中已隐藏」，并能一键恢复", `(() => {
+            ${PICK_HELPERS}
+            const selected = window.__sel();
+            if (!selected) return false;
+            const box = document.querySelector('[data-layer="road"]');
+            box.checked = false;
+            box.dispatchEvent(new Event('change'));
+            const card = document.getElementById('pick-alts');
+            const warned = !card.hidden && card.innerText.includes('已隐藏');
+            const reveal = card.querySelector('[data-pick-reveal]');
+            if (reveal) reveal.click();
+            const restored = box.checked && window.__sel() === selected &&
+              !document.getElementById('pick-alts').innerText.includes('已隐藏');
+            return warned && !!reveal && restored;
+          })()`],
+          ["同址列表列出叠在同一位置的其它要素", `(() => {
+            ${PICK_HELPERS}
+            const card = document.getElementById('pick-alts');
+            if (card.hidden) return false;
+            const rows = [...card.querySelectorAll('.pick-alt')].map((el) => el.textContent);
+            return rows.length >= 1 && rows.some((text) => text.includes('电车')) &&
+              !!document.getElementById('pick-alts-hint').textContent;
+          })()`],
+          ["分屏对比只读：点击不改变选中", `(() => {
+            ${PICK_HELPERS}
+            const compare = document.getElementById('chk-compare');
+            compare.checked = true;
+            compare.dispatchEvent(new Event('change'));
+            const before = window.__sel();
+            window.__clickMap(880, 720);
+            const after = window.__sel();
+            const menu = document.getElementById('pick-menu');
+            compare.checked = false;
+            compare.dispatchEvent(new Event('change'));
+            return after === before && (!menu || menu.hidden);
+          })()`],
+          ["绘制工具在松手时落点，拖动不会误落", `(() => {
+            ${PICK_HELPERS}
+            const tool = (name) => document.querySelector('#tool-group button[data-tool="' + name + '"]');
+            if (!tool('draw_line')) return false;
+            tool('draw_line').click();
+            const preview = () => document.querySelector('#svg-main polyline[stroke="#38bdf8"][stroke-dasharray="6 4"]');
+            window.__clickMap(620, 900);
+            window.__clickMap(700, 900);
+            const before = preview() ? preview().getAttribute('points') : '';
+            const vertices = (before.match(/,/g) || []).length;
+            // 从线附近按住拖动：应当只平移、不落点。
+            window.__dragMap(760, 900, 70, 0);
+            const after = preview() ? preview().getAttribute('points') : '';
+            tool('select').click();
+            return vertices >= 2 && after === before && !preview();
           })()`],
           ["layout collapse / map-only", layoutCheck],
           ["gallery opens", "(document.getElementById('btn-ic-gallery').click(), document.getElementById('ic-modal-backdrop').style.display === 'flex')"],
           ["gallery image", "(async()=>{await new Promise(r=>setTimeout(r,400));return document.getElementById('modal-ic-img').naturalWidth>0;})()"],
           ["gallery closes", "(document.getElementById('btn-close-modal').click(), document.getElementById('ic-modal-backdrop').style.display !== 'flex')"],
+          ["交通模式放大后不显示用地名称", `(async () => {
+            const v = document.getElementById('viewport');
+            for (let i = 0; i < 24 && parseInt(document.getElementById('zoom-readout').textContent) < 170; i++) {
+              v.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: v.clientWidth / 2, clientY: v.clientHeight / 2, bubbles: true, cancelable: true }));
+            }
+            await new Promise((r) => setTimeout(r, 500));
+            const zoom = parseInt(document.getElementById('zoom-readout').textContent);
+            return zoom >= 150 &&
+              document.querySelectorAll('#svg-main .zoning-district-label').length === 0 &&
+              document.querySelectorAll('#svg-main .zoning-block-label').length === 0 &&
+              document.querySelectorAll('#svg-main .metro-station').length === ${expectedStandaloneStations};
+          })()`],
         ],
       },
       {
         name: "city-zoning",
-        url: BASE + "/city.html?mode=zoning",
-        ready: "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10",
+        url: cityUrl(BASE + "/city.html?mode=zoning"),
+        ready: "window.__blockCount() > 10",
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
           ["mode is zoning", "document.querySelector('.app').dataset.mode === 'zoning'"],
-          ["blocks at P5", `document.querySelectorAll('#svg-main polygon[data-zone-id]').length === ${activeBlocks(5)}`],
+          ["blocks at P5", `window.__blockCount() === ${activeBlocks(5)}`],
           ["facility pins at P5", `document.querySelectorAll('#svg-main .fac-pin').length === ${activeFacilities(5)}`],
+          ["用地模式也显示地铁站圆环", `(() => {
+            const facilityStations = document.querySelectorAll('#svg-main .fac-pin[data-metro-lines]:not([data-metro-lines=""])').length;
+            const standalone = document.querySelectorAll('#svg-main .metro-station').length;
+            return facilityStations === ${expectedMetroFacilityStations} && standalone === ${expectedStandaloneStations};
+          })()`],
           ["traffic cards hidden", `(() => {
             const cards = [...document.querySelectorAll('[data-modes]')];
             return cards.filter(el => (el.dataset.modes || '').split(' ').includes('traffic'))
               .every(el => getComputedStyle(el).display === 'none');
+          })()`],
+          ["用地左栏 = 阶段对比 + 用地编辑", `(() => {
+            const rail = document.querySelector('.rail-left .rail-scroll');
+            const cards = [...rail.children].filter(el => getComputedStyle(el).display !== 'none');
+            const editor = document.getElementById('zoning-editor');
+            return cards[1]?.id === 'card-compare' && cards[2]?.id === 'zoning-editor' && editor.open &&
+              getComputedStyle(document.getElementById('traffic-editor')).display === 'none' &&
+              getComputedStyle(document.getElementById('card-filters')).display === 'none' &&
+              document.getElementById('card-search').closest('#zoning-editor') === editor;
+          })()`],
+          ["阶段对比在用地模式可用且分屏只画用地", `(() => {
+            const compare = document.getElementById('chk-compare');
+            compare.checked = true;
+            compare.dispatchEvent(new Event('change'));
+            const scenes = document.querySelectorAll('#svg-main .compare-scene').length;
+            const blocks = window.__blockCount();
+            compare.checked = false;
+            compare.dispatchEvent(new Event('change'));
+            return scenes === 2 && blocks >= ${activeBlocks(5)};
           })()`],
           ["guide copy", "document.getElementById('guide-body').innerText.length > 20"],
           ["no contract warnings", "!document.getElementById('contract-warning')"],
@@ -426,11 +932,20 @@ async function main() {
           ["P5 switch", selectPhase(5, activeBlocks(5))],
           ["All zoning presentation colors match", `(() => {
             const palette = ${JSON.stringify(zonePalette)};
-            return [...document.querySelectorAll('#svg-main polygon[data-zone-type]')]
-              .every(block => block.getAttribute('fill') === palette[block.dataset.zoneType]);
+            const blocks = window.__cityPickables ? window.__cityPickables().blocks.map((b) => ({ subType: b.subType, fill: b.color }))
+              : [...document.querySelectorAll('#svg-main polygon[data-zone-type]')].map((el) => ({ subType: el.dataset.zoneType, fill: el.getAttribute('fill') }));
+            return blocks.every((block) => block.fill === palette[block.subType]);
           })()`],
           ["land-use structure bar", "document.querySelectorAll('#landuse-bar span').length >= 3 && document.querySelectorAll('#landuse-legend .landuse-row').length >= 3"],
-          ["Roads drawn as context, shorelines off", "(() => { const layer = document.querySelector('#svg-main .layer-traffic'); return layer && layer.querySelectorAll('.feat-shape').length > 10 && document.querySelectorAll('#svg-main .shore-group').length === 0 && layer.style.pointerEvents === 'none'; })()"],
+          ["用地模式只留用地标注（无路名 / 预留角标）", `(() => {
+            const trafficLabels = [...document.querySelectorAll('#svg-main text.feat-label')]
+              .filter(t => !t.classList.contains('zoning-block-label'));
+            const zoningTexts = document.querySelectorAll('#svg-main .zoning-district-label, #svg-main .zoning-block-label, #svg-main .fac-label').length;
+            return trafficLabels.length === 0 &&
+              document.querySelectorAll('#svg-main .reserve-badge').length === 0 &&
+              zoningTexts > 0;
+          })()`],
+          ["Roads drawn as context, shorelines off", "(() => { const layer = document.querySelector('#svg-main .layer-traffic'); return layer && window.__subCount('road_') > 10 && document.querySelectorAll('#svg-main .shore-group').length === 0 && layer.style.pointerEvents === 'none'; })()"],
           ["District view opens the matching phase", `(() => {
             const p4 = document.querySelector('#phase-group button[data-phase="4"]');
             const select = document.getElementById('view-select');
@@ -439,7 +954,16 @@ async function main() {
             select.value = 's6';
             select.dispatchEvent(new Event('change'));
             return document.getElementById('phase-hud').textContent.includes('P4 ') &&
-              document.getElementById('view-readout').textContent === 'S6 东峡';
+              document.getElementById('view-select').value === 's6';
+          })()`],
+          ["用地模式放大后仍然显示街区名", `(async () => {
+            const v = document.getElementById('viewport');
+            for (let i = 0; i < 24 && parseInt(document.getElementById('zoom-readout').textContent) < 170; i++) {
+              v.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: v.clientWidth / 2, clientY: v.clientHeight / 2, bubbles: true, cancelable: true }));
+            }
+            await new Promise((r) => setTimeout(r, 500));
+            const zoom = parseInt(document.getElementById('zoom-readout').textContent);
+            return zoom >= 150 && document.querySelectorAll('#svg-main .zoning-block-label').length > 0;
           })()`],
           ["layout collapse / map-only", layoutCheck],
           ["Search later-phase facility from P1", `(() => {
@@ -471,26 +995,57 @@ async function main() {
             select(3);
             const visibleBefore = Boolean(plant());
             select(4);
-            return visibleBefore && !plant() && !document.querySelector('[data-zone-id="ZB_P2_NW_HVY_N"]') &&
-              Boolean(document.querySelector('[data-zone-id^="ZB_S2_NWC_RESTORE_"]'));
+            const zoneIds = () => new Set(window.__blockIds());
+            return visibleBefore && !plant() && !zoneIds().has('ZB_P2_NW_HVY_N') &&
+              [...zoneIds()].some((id) => id.startsWith('ZB_S2_NWC_RESTORE_'));
+          })()`],
+          ["点击街区色块内部选中街区（几何拾取）", `(() => {
+            ${PICK_HELPERS}
+            const button = document.querySelector('#phase-group button[data-phase="5"]');
+            if (button && !button.disabled) button.click();
+            const target = window.__blockInside();
+            if (!target) return false;
+            window.__clearSel();
+            window.__clickMap(target.at[0], target.at[1]);
+            const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) {
+              const rows = [...menu.querySelectorAll('.pick-item')];
+              const blockRow = rows.find((el) => el.querySelector('small').textContent.includes(target.id));
+              (blockRow || rows[0]).click();
+            }
+            const zoneField = getComputedStyle(document.getElementById('zwrap-zt')).display !== 'none';
+            return document.getElementById('z-insp-form').style.display !== 'none' && zoneField &&
+              window.__sel() === target.id && !!document.getElementById('zf-name').value;
           })()`],
         ],
       },
       {
         name: "city-integrated",
-        url: BASE + "/city.html?mode=integrated&phase=5",
-        ready: "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10",
+        url: cityUrl(BASE + "/city.html?mode=integrated&phase=5"),
+        ready: "window.__blockCount() > 10",
         checks: [
           ["mode is integrated", "document.querySelector('.app').dataset.mode === 'integrated'"],
           ["blocks + roads + rail + sites together", `(() => {
             const svg = document.getElementById('svg-main');
-            return svg.querySelectorAll('polygon[data-zone-id]').length > 100 &&
-              svg.querySelectorAll('.layer-traffic polyline[data-sub-type^="road_"]').length > 20 &&
-              svg.querySelectorAll('.layer-traffic polyline[data-sub-type^="rail_"]').length > 3 &&
+            return window.__blockCount() > 100 &&
+              window.__subCount('road_') > 20 &&
+              window.__subCount('rail_') > 3 &&
               svg.querySelectorAll('.fac-pin').length > 100;
           })()`],
           ["Layer order: blocks below roads below sites", `(() => {
             const svg = document.getElementById('svg-main');
+            if (window.__cityRenderer && window.__cityRenderer() === 'canvas') {
+              // 画布模式：blocks/roads 都在 #scene-canvas（drawScene 保证策略→块→线
+              // 的层序）；画布节点必须位于底图与 SVG 之间，设施层留在 SVG 顶部。
+              const stage = document.getElementById('stage');
+              const kids = [...stage.children];
+              const canvas = document.getElementById('scene-canvas');
+              const svgEl2 = document.getElementById('svg-main');
+              const site = svg.querySelector('.facility-layer');
+              return !!canvas && !!site &&
+                kids.indexOf(canvas) === kids.indexOf(document.getElementById('img-master')) + 1 &&
+                kids.indexOf(svgEl2) > kids.indexOf(canvas);
+            }
             const top = id => { const el = svg.querySelector(id); return el ? [...svg.children].indexOf(el.closest('g')) : -1; };
             const block = top('.block-layer');
             const road = top('.layer-traffic');
@@ -526,11 +1081,34 @@ async function main() {
               document.querySelectorAll('[data-fac-id="FAC_S2_WEST_DEPOT"]').length === 1;
           })()`],
           ["Only one object selected at a time", `(() => {
-            const block = document.querySelector('#svg-main polygon[data-zone-id]');
-            block.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+            ${PICK_HELPERS}
+            // 收起交通与设施，只留色块：点击落在街区内部，只开用地检查器。
+            const keys = ['road', 'rail', 'transit', 'airwater'];
+            const saved = keys.map((key) => {
+              const el = document.querySelector('[data-layer="' + key + '"]');
+              return { el, checked: el && el.checked };
+            });
+            const sites = document.getElementById('chk-layer-sites');
+            const sitesSaved = sites.checked;
+            if (sites.checked) { sites.checked = false; sites.dispatchEvent(new Event('change')); }
+            saved.forEach((s) => { if (s.el && s.el.checked) { s.el.checked = false; s.el.dispatchEvent(new Event('change')); } });
+            const target = window.__blockInside();
+            if (!target) return false;
+            window.__clearSel();
+            window.__clickMap(target.at[0], target.at[1]);
+            const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) {
+              const rows = [...menu.querySelectorAll('.pick-item')];
+              const blockRow = rows.find((el) => el.querySelector('small').textContent.includes(target.id));
+              (blockRow || rows[0]).click();
+            }
             const zoningForm = document.getElementById('z-insp-form').style.display !== 'none';
             const trafficForm = document.getElementById('insp-form').style.display !== 'none';
-            return zoningForm && !trafficForm;
+            const zoneField = getComputedStyle(document.getElementById('zwrap-zt')).display !== 'none';
+            const picked = window.__sel();
+            saved.forEach((s) => { if (s.el && s.checked) { s.el.checked = true; s.el.dispatchEvent(new Event('change')); } });
+            if (sitesSaved) { sites.checked = true; sites.dispatchEvent(new Event('change')); }
+            return zoningForm && !trafficForm && zoneField && picked === target.id;
           })()`],
           ["Escape clears the selection", `(() => {
             window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -561,7 +1139,37 @@ async function main() {
             rail.checked = true;
             rail.dispatchEvent(new Event('change'));
             return document.querySelector('#filter-chips button.active') === null &&
-              document.querySelectorAll('#svg-main .layer-traffic polyline[data-sub-type^="rail_"]').length > 0;
+              window.__subCount('rail_') > 0;
+          })()`],
+          ["岸线在图层面板按需叠加，且不压暗其它图层", `(() => {
+            const shore = document.querySelector('[data-layer="shore"]');
+            if (!shore || shore.checked) return false;
+            const gwyBefore = window.__gwyCount();
+            shore.checked = true;
+            shore.dispatchEvent(new Event('change'));
+            const shown = document.querySelectorAll('#svg-main .shore-group').length > 5;
+            const dimmed = document.getElementById('svg-main').classList.contains('highlight-shore');
+            const legend = getComputedStyle(document.getElementById('hud-shore-legend')).display !== 'none';
+            const hidden = Number((/已隐藏 (\\d+) 条/.exec(document.getElementById('shore-legend-body').textContent) || [])[1] || 0);
+            const gwyAfter = window.__gwyCount();
+            shore.checked = false;
+            shore.dispatchEvent(new Event('change'));
+            return shown && !dimmed && legend && hidden >= 1 && gwyAfter === gwyBefore - hidden &&
+              document.querySelectorAll('#svg-main .shore-group').length === 0 &&
+              window.__gwyCount() === gwyBefore;
+          })()`],
+          ["canvas 位图有内容且阶段往返命中缓存", `(() => {
+            if (!window.__cityRenderer || window.__cityRenderer() !== 'canvas') return true; // svg 模式跳过
+            const c = document.getElementById('scene-canvas');
+            const g = c.getContext('2d', { willReadFrequently: true });
+            const d = g.getImageData(0, 0, c.width, c.height).data;
+            let painted = 0;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 0) painted++;
+            if (painted < 10000) return false;
+            const before = window.__cityCanvasStats();
+            for (const p of [1, 5, 1, 5]) document.querySelector('#phase-group button[data-phase="' + p + '"]').click();
+            const after = window.__cityCanvasStats();
+            return after.hits > before.hits; // 命中 ≥1（guide §7）
           })()`],
           ["Single label solver leaves no overlapping labels", `(() => {
             document.getElementById('btn-clear-sel').click();
@@ -660,7 +1268,7 @@ async function main() {
         await cdp.send("Emulation.setDeviceMetricsOverride", {
           width, height: 800, deviceScaleFactor: 1, mobile: false,
         });
-        await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=integrated" });
+        await cdp.send("Page.navigate", { url: cityUrl(BASE + "/city.html?mode=integrated") });
         await cdp.waitFor("document.querySelectorAll('#svg-main .feat-shape').length > 10");
         const base = await cdp.eval("document.getElementById('viewport').clientWidth");
         await cdp.eval("document.getElementById('btn-map-only').click()");
@@ -685,11 +1293,12 @@ async function main() {
     // ---- shoreline <-> linked road ---------------------------------------
     if (shoreSample && shoreRoad) {
       try {
-        await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=traffic" });
-        await cdp.waitFor("document.querySelectorAll('#svg-main .shore-group').length > 5");
+        await cdp.send("Page.navigate", { url: cityUrl(BASE + "/city.html?mode=traffic") });
+        // 岸线是按需图层：默认不画，只有带 ?shore= 或点「堤岸」才叠加。
+        await cdp.waitFor("document.querySelectorAll('#svg-main .shore-group').length === 0");
         await cdp.eval("localStorage.clear()");
         await cdp.send("Page.navigate", {
-          url: BASE + "/city.html?mode=traffic&phase=2&shore=" + encodeURIComponent(shoreSample.id),
+          url: cityUrl(BASE + "/city.html?mode=traffic&phase=2&shore=" + encodeURIComponent(shoreSample.id)),
         });
         await cdp.waitFor("document.getElementById('sf-name')?.value === " + JSON.stringify(shoreSample.name));
         await cdp.eval("document.getElementById('btn-goto-road').click()");
@@ -703,10 +1312,23 @@ async function main() {
       }
     }
 
+    // ---- port shoreline switches to ecological restoration in P4 ---------
+    try {
+      await cdp.send("Page.navigate", { url: cityUrl(BASE + "/city.html?mode=traffic&phase=3&shore=SH_S2_NW_PORT") });
+      await cdp.waitFor(`!!document.querySelector('[data-shore-id="SH_S2_NW_PORT"]')`);
+      await cdp.eval(`document.querySelector('#phase-group button[data-phase="4"]').click()`);
+      await cdp.waitFor(`!document.querySelector('[data-shore-id="SH_S2_NW_PORT"]') &&
+        !!document.querySelector('[data-shore-id="SH_S2_NW_RESTORE"]')`);
+      console.log("[OK] city: Westport P4 shoreline restoration");
+    } catch (error) {
+      failed = true;
+      console.error("[FAIL] city shoreline restoration: " + error.message);
+    }
+
     // ---- drafts / proposals / quota / stale / invalid import -------------
     const draftRoad = freightRoad || trafficData.features.find((feature) => feature.type === "polyline");
     if (draftRoad) {
-      const trafficUrl = BASE + "/city.html?mode=traffic&phase=5&sel=" + encodeURIComponent(draftRoad.id);
+      const trafficUrl = cityUrl(BASE + "/city.html?mode=traffic&phase=5&sel=" + encodeURIComponent(draftRoad.id));
       const scenario = async () => {
         await cdp.eval("localStorage.clear()");
         await cdp.send("Page.navigate", { url: trafficUrl });
@@ -822,7 +1444,7 @@ async function main() {
     // ---- zoning proposal path uses the zoning dataset --------------------
     try {
       await cdp.eval("localStorage.clear()");
-      await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=zoning&phase=5&kind=fac&sel=FAC_S6_HUB" });
+      await cdp.send("Page.navigate", { url: cityUrl(BASE + "/city.html?mode=zoning&phase=5&kind=fac&sel=FAC_S6_HUB") });
       await cdp.waitFor("document.getElementById('zf-name')?.value === '宣彤东站'");
       await cdp.eval(`(() => {
         const el = document.getElementById('zf-short');

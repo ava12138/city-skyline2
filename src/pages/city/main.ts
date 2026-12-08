@@ -35,7 +35,7 @@ import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
 import { createMetroStationLayer } from "./metro-stations";
 import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
-import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, warmLayerBitmap } from "./scene-canvas";
+import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, sceneCacheStats, warmLayerBitmap } from "./scene-canvas";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -166,8 +166,9 @@ const initialMode = (() => {
 
 /**
  * Scene renderer switch (docs/CITY_CANVAS_RENDER_GUIDE.md §9): the URL query
- * wins and is remembered, otherwise the stored preference, otherwise `svg`.
- * The default only flips to `canvas` after the Stage 3 acceptance gate.
+ * wins and is remembered, otherwise the stored preference, otherwise `canvas`
+ * (flipped from `svg` after the Stage 3 acceptance gate passed: 1:1 bitmap
+ * parity + both-renderer smoke green; `?renderer=svg` stays as hard rollback).
  */
 const RENDERER_KEY = "cs2_ui_v2:cityRenderer";
 const initialRenderer = (() => {
@@ -186,7 +187,7 @@ const initialRenderer = (() => {
   } catch {
     /* ignore */
   }
-  return "svg";
+  return "canvas";
 })();
 
 const state = {
@@ -962,7 +963,8 @@ function scheduleWarming() {
   const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 120));
   idle(() => {
     if (token !== warmToken || !ctx.canvasMode()) return;
-    const order = [state.phase + 1, state.phase - 1, state.phase + 2, state.phase - 2].filter((p) => p >= 1 && p <= 5);
+    // 只预热前进方向一档（LRU 容量 = 当前对 + 相邻对，铺太宽会自相挤出）。
+    const order = [state.phase < 5 ? state.phase + 1 : state.phase - 1];
     const view = { selectedKind: null, selectedId: null, readMode: traffic.state.readMode, highlightReserve: traffic.state.highlightReserve, highlightShore: traffic.state.highlightShore };
     let warmed = false;
     for (const ph of order) {
@@ -2227,6 +2229,9 @@ window.__cityPickables = () => ({
   blocks: zoning.pickables(),
   sites: sites.pickables(),
 });
+window.__cityDrawn = () => traffic.drawnLines();
+/** 位图缓存命中率（perf / smoke 用）。 */
+window.__cityCanvasStats = () => sceneCacheStats();
 /** 地图单位坐标 → 当前帧候选（smoke / 调试用）。 */
 window.__cityPick = (x, y) =>
   collectCandidates(pickTargets(), x, y, {

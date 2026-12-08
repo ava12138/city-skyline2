@@ -448,6 +448,7 @@ async function main() {
       });
       out.longTasks = (window.__perf?.longTasks || []).map(x => x.dur);
       out.svgNodes = document.querySelectorAll('#svg-main *').length;
+      out.canvasStats = window.__cityCanvasStats ? window.__cityCanvasStats() : null;
       return out;
     })()`);
     result.integrated = integrated;
@@ -466,6 +467,11 @@ async function main() {
     metric(result, "city-integrated-compare-off", integrated.compareOff.sync);
     metric(result, "city-integrated-opacity-drag-max", Math.max(...integrated.opacityDrag.map((x) => x.sync)));
     metric(result, "city-integrated-split-drag-max", Math.max(...integrated.splitDrag.map((x) => x.sync)));
+    if (integrated.canvasStats) {
+      metric(result, "city-canvas-cache-hits", integrated.canvasStats.hits, "count");
+      metric(result, "city-canvas-cache-misses", integrated.canvasStats.misses, "count");
+      metric(result, "city-canvas-cache-entries", integrated.canvasStats.entries, "count");
+    }
 
     // Index phase switches.
     result.page = "index";

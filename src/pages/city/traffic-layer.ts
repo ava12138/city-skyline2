@@ -2148,6 +2148,15 @@ export function createTrafficLayer(ctx) {
     canAddPoint: () => false,
     /** 当前帧登记的可拾取对象（要素 + 岸段）；拾取只认这里。 */
     pickables: () => pickableFeatures.concat(pickableShores),
+    /** 当前帧画出的全部线（含骨架底纹，SVG/canvas 同口径；smoke 几何用）。 */
+    drawnLines: () => Array.from(drawnFeatureIds)
+      .map((fid) => {
+        const f = featureById.get(fid);
+        if (!f || f.type !== "polyline") return null;
+        const sm = shapeMeta.get(fid);
+        return { id: f.id, sub: f.subType, pts: f.coords, stroke: sm ? sm.stroke : "", metro: f.subType === "transit_metro" ? metroLineKey(f) : "" };
+      })
+      .filter(Boolean),
     /** canvas 模式几何 hover 用（见 main.ts showGeoHover）。 */
     featureOf: (id) => data.features.find((x) => x.id === id) || null,
     featureTooltipHtml,
