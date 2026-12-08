@@ -13,6 +13,13 @@ export interface FullMapExportOptions {
   fileName: string;
   opacity?: number;
   statusEl?: HTMLElement | null;
+  /**
+   * Canvas-renderer hook: paints the scene (blocks/roads/strategy) straight
+   * into the export bitmap at export resolution, before the SVG overlay is
+   * rasterized on top.  Omitted (= SVG renderer) → the SVG clone carries
+   * everything, as before.
+   */
+  scenePaint?: (ctx: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, target: { dx: number; dy: number; dw: number; dh: number }) => void;
 }
 
 export interface ViewSheetOptions {
@@ -29,6 +36,8 @@ export interface ViewSheetOptions {
   baseName: string;
   opacity?: number;
   statusEl?: HTMLElement | null;
+  /** Canvas-renderer hook; see FullMapExportOptions.scenePaint. */
+  scenePaint?: (ctx: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, target: { dx: number; dy: number; dw: number; dh: number }) => void;
 }
 
 const MAP_SIZE = 1600;
@@ -297,6 +306,13 @@ export async function buildViewSheet(
     layout.mapH
   );
 
+  // Canvas renderer: the shape layers live in #scene-canvas, not the SVG, so
+  // the scene must be painted into the sheet first (guide §4.4); the SVG
+  // clone then adds labels / sites / shorelines on top.
+  if (options.scenePaint) {
+    options.scenePaint(ctx, { x: layout.x0, y: layout.y0, w: layout.w, h: layout.h }, { dx: 0, dy: layout.header, dw: layout.width, dh: layout.mapH });
+  }
+
   const overlay = await rasterizeOverlay(
     options.svg,
     `${layout.x0} ${layout.y0} ${layout.w} ${layout.h}`,
@@ -357,6 +373,9 @@ export async function exportFullMapPng(options: FullMapExportOptions): Promise<v
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
     ctx.drawImage(options.baseImage, 0, 0, MAP_SIZE, MAP_SIZE);
+    if (options.scenePaint) {
+      options.scenePaint(ctx, { x: 0, y: 0, w: MAP_SIZE, h: MAP_SIZE }, { dx: 0, dy: 0, dw: MAP_SIZE, dh: MAP_SIZE });
+    }
     const overlay = await rasterizeOverlay(
       options.svg,
       `0 0 ${MAP_SIZE} ${MAP_SIZE}`,

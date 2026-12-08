@@ -35,7 +35,7 @@ import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
 import { createMetroStationLayer } from "./metro-stations";
 import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
-import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, sceneCacheStats, warmLayerBitmap } from "./scene-canvas";
+import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, paintSceneForExport, sceneCacheStats, warmLayerBitmap } from "./scene-canvas";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -857,7 +857,16 @@ function paintCanvasScene() {
   if (lastScene.compare) {
     const split = lastScene.split;
     // 分屏只读：SVG 路径会剥掉 has-selection/corridor 类，位图侧同步剥掉选中 dim。
-    const view2 = { ...view, selectedKind: null, selectedId: null, selectedShoreId: null, corridorCode: null };
+    // 且 compare 的 render 提前 return，不会走 applySelection→syncZoningDim 的
+    // opacity 改写 —— 分屏块层的真实 alpha 是 drawBlocks 时的 op×0.5。
+    const view2 = {
+      ...view,
+      selectedKind: null,
+      selectedId: null,
+      selectedShoreId: null,
+      corridorCode: null,
+      canvasOpacity: { ...view.canvasOpacity, zones: zoning.state.op * 0.5 },
+    };
     drawScene(sceneCtx, lastScene.left, view2, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left), trafficCacheKey: trafficCacheKey(state.compare.left), strategyCacheKey: skey });
     drawScene(sceneCtx, lastScene.right, view2, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right), trafficCacheKey: trafficCacheKey(state.compare.right), strategyCacheKey: skey });
   } else {
@@ -2073,6 +2082,34 @@ click("btn-export-json-zoning", () => downloadJSON("zoning.json", store.zoning))
 click("btn-export-js", () =>
   downloadText("traffic.js", "window.CS2_TRAFFIC = " + JSON.stringify(store.traffic, null, 2) + ";\n")
 );
+/**
+ * Canvas 模式导出：把当前场景（或分屏两侧）以导出分辨率重画进目标矩形。
+ * SVG 模式返回 null → export.ts 走整 SVG 光栅的老路。
+ */
+function makeScenePaint() {
+  if (!ctx.canvasMode() || !lastScene) return undefined;
+  const entries = lastScene.compare
+    ? (() => {
+        const view2 = {
+          ...canvasView(),
+          selectedKind: null,
+          selectedId: null,
+          selectedShoreId: null,
+          corridorCode: null,
+          canvasOpacity: { zones: zoning.state.op * 0.5, traffic: traffic.state.op },
+        };
+        const split = lastScene.split;
+        return [
+          { spec: lastScene.left, view: view2, clip: [0, 0, split, 1600] },
+          { spec: lastScene.right, view: view2, clip: [split, 0, 1600 - split, 1600] },
+        ];
+      })()
+    : [{ spec: lastScene.spec, view: canvasView(), clip: null }];
+  return (c2d, box, target) => {
+    for (const e of entries) paintSceneForExport(c2d, e.spec, e.view, box, target, e.clip ?? undefined);
+  };
+}
+
 click("btn-export-png", async () => {
   const { exportFullMapPng } = await import("../../shared/export");
   exportFullMapPng({
@@ -2081,15 +2118,20 @@ click("btn-export-png", async () => {
     fileName: state.mode === "zoning" ? "xuantong-city-zoning-map.png" : "xuantong-city-traffic-map.png",
     opacity: state.mode === "zoning" ? zoning.state.op : traffic.state.op,
     statusEl: state.mode === "zoning" ? zoningStatusEl : trafficStatusEl,
+    scenePaint: makeScenePaint(),
   });
 });
 click("btn-export-view", async () => {
   const { exportCurrentViewPng } = await import("../../shared/export");
-  exportCurrentViewPng(state.mode === "zoning" ? zoning.buildViewSheet() : traffic.buildViewSheet());
+  const sheet = state.mode === "zoning" ? zoning.buildViewSheet() : traffic.buildViewSheet();
+  sheet.scenePaint = makeScenePaint();
+  exportCurrentViewPng(sheet);
 });
 click("btn-export-pdf", async () => {
   const { exportCurrentViewPdf } = await import("../../shared/export");
-  exportCurrentViewPdf(state.mode === "zoning" ? zoning.buildViewSheet() : traffic.buildViewSheet());
+  const sheet = state.mode === "zoning" ? zoning.buildViewSheet() : traffic.buildViewSheet();
+  sheet.scenePaint = makeScenePaint();
+  exportCurrentViewPdf(sheet);
 });
 
 function exportProposal(dataset) {

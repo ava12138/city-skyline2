@@ -577,3 +577,55 @@ export function drawScene(
 export function emptySpec(): SceneSpec {
   return { strategy: null, blocks: [], lines: [], dots: [], layerAlpha: { zones: 1, traffic: 1 } };
 }
+
+/**
+ * Export path: paint the scene for `box` (map units) into an outW×outH pixel
+ * target with NO stage-CSS scaling — the canvas re-traces at the requested
+ * resolution, which is sharper than rasterizing the live SVG (guide §4.1).
+ * Group flatten semantics are kept: strategy straight, blocks and traffic via
+ * full-resolution temp layers blitted with their group alpha.
+ */
+export function paintSceneForExport(
+  ctx: CanvasRenderingContext2D,
+  spec: SceneSpec,
+  view: SceneView,
+  box: { x: number; y: number; w: number; h: number },
+  target: { dx: number; dy: number; dw: number; dh: number },
+  clip?: [number, number, number, number]
+): void {
+  const sx = target.dw / box.w;
+  const sy = target.dh / box.h;
+  const outW = target.dw;
+  const outH = target.dh;
+  ctx.save();
+  ctx.setTransform(sx, 0, 0, sy, target.dx - box.x * sx, target.dy - box.y * sy);
+  if (clip) {
+    ctx.beginPath();
+    ctx.rect(clip[0], clip[1], clip[2], clip[3]);
+    ctx.clip();
+  }
+  if (spec.strategy) traceStrategy(ctx, spec.strategy);
+  const paintFlat = (trace: (c: CanvasRenderingContext2D) => void, layer: number) => {
+    if (layer <= 0.003) return;
+    const off = document.createElement("canvas");
+    off.width = Math.max(1, Math.round(outW));
+    off.height = Math.max(1, Math.round(outH));
+    const octx = off.getContext("2d") as CanvasRenderingContext2D | null;
+    if (!octx) return;
+    octx.setTransform(sx, 0, 0, sy, -box.x * sx, -box.y * sy);
+    trace(octx);
+    ctx.save();
+    ctx.globalAlpha = layer;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, box.x, box.y, box.w, box.h);
+    ctx.restore();
+  };
+  if (spec.blocks.length) {
+    const layer = (view.canvasOpacity ? view.canvasOpacity.zones : spec.layerAlpha.zones) * (view.blockDim ? 0.42 : 1);
+    paintFlat((c) => traceBlocks(c, spec, view.zoneSpotlight || ""), layer);
+  }
+  if (spec.lines.length || spec.dots.length) {
+    paintFlat((c) => traceTraffic(c, spec, view), spec.layerAlpha.traffic);
+  }
+  ctx.restore();
+}
