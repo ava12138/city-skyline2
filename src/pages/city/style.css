@@ -25,6 +25,22 @@
 .gw-label { font-size: 13px; text-anchor: middle; }
 .ic-pin-label { font-size: 11px; }
 .fac-label { font-size: 11px; }
+.metro-station-label {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: #f8fafc;
+  paint-order: stroke;
+  stroke: #0f172a;
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.metro-station-layer { pointer-events: none; }
+.metro-station { pointer-events: auto; cursor: help; }
+.fac-pin.is-selected .metro-outline,
+.metro-station.is-selected .metro-outline { stroke: #facc15; stroke-width: 2.4; }
 .stop-label {
   font-family: var(--font-sans);
   font-size: 10.5px;
@@ -59,14 +75,34 @@
   justify-content: center;
 }
 
-/* ---- mode row: mode switch + engineering-view picker on one line --------- */
+/* ---- campaign row: mode switch lives with the phase axis ---------------- */
 
-.mode-row {
-  display: flex;
+.city-campaign { grid-template-columns: 176px auto minmax(0, 1fr) 176px; gap: 16px; }
+.city-campaign .campaign-title small { white-space: nowrap; }
+.mode-group { align-self: center; }
+.mode-group button {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  justify-content: center;
+  min-width: 52px;
+  padding: 7px 12px;
+  font-size: 13px;
 }
+@media (max-width: 1360px) {
+  .city-campaign { grid-template-columns: 160px auto minmax(0, 1fr) 160px; gap: 12px; }
+  .mode-group button { min-width: 46px; padding: 6px 8px; font-size: 12.5px; }
+}
+@media (max-width: 1180px) {
+  .city-campaign { grid-template-columns: 140px auto minmax(0, 1fr) 140px; gap: 10px; }
+  .mode-group button { min-width: 42px; padding: 5px 7px; font-size: 12px; }
+}
+@media (max-width: 1024px) {
+  .city-campaign { grid-template-columns: 120px auto minmax(0, 1fr) 120px; gap: 8px; }
+  .mode-group button { min-width: 38px; padding: 4px 6px; font-size: 11.5px; }
+}
+
+/* ---- command bar: engineering-view picker --------------------------------- */
+
 .view-picker {
   display: inline-flex;
   align-items: center;
@@ -189,6 +225,33 @@
 .editor-actions button.shore-active { border-color: var(--accent); color: var(--accent); }
 .editor-actions .gallery-btn { grid-column: 1 / -1; }
 
+/* 综合筛选的细调抽屉 */
+.filter-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-2);
+}
+.filter-detail > summary {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.filter-detail[open] > summary { margin-bottom: 6px; }
+
+/* 快速定位在编辑抽屉里时收成一块，不再像独立卡片 */
+.search-card.in-drawer {
+  padding: 10px 0 12px;
+  border-bottom: 1px dashed var(--line-2);
+}
+.search-card.in-drawer .card-title {
+  margin-bottom: 5px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
 .subhead-row {
   display: flex;
   align-items: baseline;
@@ -274,9 +337,26 @@
   .fac-label { font-size: 15px; }
   .gw-label { font-size: 15px; }
   .ic-pin-label { font-size: 13px; }
+  .metro-station-label { font-size: 14px; }
 }
 @media (max-width: 1360px) {
   .fac-label { font-size: 12.5px; }
+}
+
+/* Canvas scene layer (docs/CITY_CANVAS_RENDER_GUIDE.md §3).  Lives between the
+   base photo and #svg-main; only painted when the city renderer is "canvas". */
+#scene-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1600px;
+  height: 1600px;
+  pointer-events: none;
+  display: none;
+}
+
+#stage.renderer-canvas #scene-canvas {
+  display: block;
 }
 
 /* Real shoreline layer */
@@ -310,6 +390,9 @@
 #svg-main.has-shore-selection .layer-traffic .feat-shape:not(.shore-linked) { opacity: .24 !important; }
 #svg-main.has-corridor .layer-traffic .feat-shape:not(.corridor-match):not(.shore-linked) { opacity: .16 !important; }
 #svg-main.skeleton .layer-traffic .feat-shape.is-context:not(.is-selected):not(.shore-linked) { opacity: .16 !important; }
+/* 骨架读法下底纹只作背景：不可点、不出 tooltip。切"全量"读法后恢复可点，
+   要编辑支路就切全量——这条和 pick.ts 的 registerFeaturePick() 必须一致。 */
+#svg-main.skeleton .layer-traffic .feat-shape.is-context { pointer-events: none; }
 #svg-main.highlight-reserve .layer-traffic .feat-shape:not(.is-reserve) { opacity: .18 !important; }
 #svg-main.highlight-shore .layer-traffic .feat-shape:not(.shore-linked) { opacity: .18 !important; }
 
@@ -391,21 +474,28 @@
 .shore-group.is-emphasis .shore-line { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .65)); }
 .shore-anchor { cursor: pointer; }
 
-.hud-shore-legend { max-height: 52vh; overflow-y: auto; pointer-events: auto; }
-.shore-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-.shore-chip {
-  padding: 3px 6px;
+.hud-shore-legend { max-height: 46vh; overflow-y: auto; pointer-events: auto; }
+.shore-jump-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shore-jump-row label { flex: none; font-size: 12px; color: var(--muted); }
+.shore-jump-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
   border: 1px solid var(--line);
   border-radius: 2px;
   background: var(--panel-2);
-  color: var(--ink-2);
-  font-family: var(--font-mono);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 12px;
-  line-height: 1.3;
+  line-height: 1.4;
   cursor: pointer;
 }
-.shore-chip:hover { border-color: var(--accent); color: var(--accent); }
-.shore-chip.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.shore-jump-row select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Reading modes and phase summary */
 .reading-card .card-title { margin-bottom: 7px; }
@@ -986,7 +1076,7 @@
   cursor: pointer;
 }
 .compare-toggle input { flex-shrink: 0; }
-.compare-slider { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.compare-slider { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 .compare-slider:disabled { opacity: .35; }
 .compare-label {
   fill: var(--accent);
@@ -1118,3 +1208,96 @@
   .statusbar .status-left #metric-readout { display: none; }
   .draft-chip { max-width: 150px; }
 }
+/* ── 几何拾取的交互态（hover / 同址选单 / 同址列表） ────────
+ * 只加交互反馈，不动表现层：配色沿用 --panel / --line / --accent，
+ * 字号与右栏卡片一致，不引入新组件库。 */
+.viewport.pick-hover { cursor: pointer; }
+/* 触屏 / 笔：视口自己处理 pointer 拖动，别让浏览器把它当滚动，否则会收到 pointercancel。 */
+.viewport { touch-action: none; }
+.hud-shore-legend { touch-action: pan-y; }
+
+.is-hover-target {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 7px var(--accent-soft));
+}
+
+.pick-menu {
+  position: absolute;
+  z-index: 12;
+  min-width: 236px;
+  max-width: 330px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+}
+.pick-menu[hidden] { display: none; }
+.pick-menu-head {
+  padding: 2px 6px 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+.pick-item {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  grid-template-rows: auto auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-item:hover,
+.pick-item.is-active { background: var(--panel-2); }
+.pick-item[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.pick-dot { grid-row: 1 / span 2; align-self: center; width: 11px; height: 3px; border-radius: 2px; }
+.pick-name { grid-column: 2; font-size: 12.5px; line-height: 1.35; }
+.pick-item small {
+  grid-column: 2;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+#pick-alts .pick-alts-hint {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+.pick-alts-list { display: flex; flex-direction: column; gap: 3px; }
+.pick-alt {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  font: 12px/1.4 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.pick-alt:hover { border-color: var(--accent); }
+.pick-alt i { flex: none; width: 11px; height: 3px; border-radius: 2px; align-self: center; }
+.pick-alt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-alt small {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.pick-alts-warn { margin-bottom: 6px; color: var(--ochre); font-size: 12px; line-height: 1.5; }
+.pick-alts-warn .link-button { margin: 4px 0 0; display: flex; }

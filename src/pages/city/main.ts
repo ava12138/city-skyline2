@@ -33,7 +33,18 @@ import { createCityIndex } from "../../shared/cityIndex";
 import { createTrafficLayer } from "./traffic-layer";
 import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
-import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups } from "./layers";
+import { createMetroStationLayer } from "./metro-stations";
+import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
+import { ensureCanvasSize, drawSceneShellFrame } from "./scene-canvas";
+import {
+  AREA_TOL_PX,
+  DRAG_THRESHOLD_PX,
+  LINE_TOL_PX,
+  POINT_TOL_PX,
+  collectCandidates,
+  midpointOfCoords,
+  sameSelection,
+} from "./pick";
 
 initShell();
 initLayout();
@@ -57,8 +68,14 @@ const tooltip = document.getElementById("tooltip");
 const trafficStatusEl = document.getElementById("save-status");
 const zoningStatusEl = document.getElementById("save-status-zoning");
 
+// Canvas scene layer (docs/CITY_CANVAS_RENDER_GUIDE.md §3).  Stage 0: wired
+// but only draws a shell frame; the SVG path still owns every pixel of content.
+const sceneCanvas = document.getElementById("scene-canvas");
+const sceneCtx = sceneCanvas && sceneCanvas.getContext ? sceneCanvas.getContext("2d") : null;
+
 applyDraftLoadStatus(trafficStatusEl, draftTraffic);
 applyDraftLoadStatus(zoningStatusEl, draftZoning);
+
 function freshDraftValue(result, base) {
   if (result.status !== "fresh") return base;
   if (result.data) return result.data;
@@ -147,8 +164,34 @@ const initialMode = (() => {
   return "integrated";
 })();
 
+/**
+ * Scene renderer switch (docs/CITY_CANVAS_RENDER_GUIDE.md §9): the URL query
+ * wins and is remembered, otherwise the stored preference, otherwise `svg`.
+ * The default only flips to `canvas` after the Stage 3 acceptance gate.
+ */
+const RENDERER_KEY = "cs2_ui_v2:cityRenderer";
+const initialRenderer = (() => {
+  const raw = params.get("renderer");
+  if (raw === "svg" || raw === "canvas") {
+    try {
+      localStorage.setItem(RENDERER_KEY, raw);
+    } catch {
+      /* ignore */
+    }
+    return raw;
+  }
+  try {
+    const stored = localStorage.getItem(RENDERER_KEY);
+    if (stored === "canvas" || stored === "svg") return stored;
+  } catch {
+    /* ignore */
+  }
+  return "svg";
+})();
+
 const state = {
   mode: initialMode,
+  renderer: initialRenderer,
   phase: Math.max(1, Math.min(5, readSharedPhase(5))),
   tool: "select",
   selection: null,
@@ -162,8 +205,6 @@ const state = {
   siteMode: MODE_PRESETS[initialMode].siteMode,
   filterId: "all",
 };
-const stratPref = { traffic: true, zoning: false, integrated: true };
-state.showStrat = stratPref[state.mode];
 
 const camera = new Camera(viewport, stage, {
   size: 1600,
@@ -191,6 +232,8 @@ function scheduleLabelRender() {
 let dataVersion = 0;
 let indexCache = null;
 let indexVersion = -1;
+/** Last URL written by syncSelectionUrl(), so renders do not touch history. */
+let lastSyncedUrl = "";
 
 function bumpDataVersion() {
   dataVersion += 1;
@@ -220,6 +263,8 @@ const ctx = {
   tooltip,
   camera,
   contentHash: CONTENT_HASH,
+  /** Canvas renderer?  Layers emit paint specs instead of shape markup. */
+  canvasMode: () => state.renderer === "canvas" && !!sceneCanvas && !!sceneCtx,
   trafficStatusEl,
   zoningStatusEl,
   mode: () => state.mode,
@@ -254,6 +299,7 @@ const ctx = {
 const traffic = createTrafficLayer(ctx);
 const zoning = createZoningLayer(ctx);
 const sites = createSiteLayer(ctx);
+const metroStations = createMetroStationLayer(ctx);
 
 // ---- selection & URLs -----------------------------------------------------
 
@@ -261,6 +307,11 @@ function setSelection(selection) {
   state.selection = selection;
   if (!selection) {
     traffic.setCorridor(null);
+  } else if (selection.kind === "shore" && !state.groups.shore) {
+    // 岸线默认按需显示：从搜索 / 旧链接选中一段岸线时，自动把这一层带出来。
+    state.groups.shore = true;
+    traffic.setShoreHighlight(true);
+    syncModeChrome();
   }
   syncSelectionUrl();
 }
@@ -279,7 +330,12 @@ function syncSelectionUrl() {
       url.searchParams.delete("sel");
       url.searchParams.delete("kind");
     }
-    history.replaceState(null, "", url.toString());
+    const next = url.toString();
+    // `render()` calls this on every pass; a no-op replaceState still costs a
+    // full history/session-store update, so only write when something moved.
+    if (next === lastSyncedUrl) return;
+    lastSyncedUrl = next;
+    history.replaceState(null, "", next);
   } catch {
     /* ignore */
   }
@@ -320,6 +376,7 @@ function updateInspector() {
   if (empty) empty.style.display = selection ? "none" : "block";
   traffic.renderInspector();
   zoning.renderInspector();
+  renderPickAlternatives();
   const card = document.getElementById("site-card");
   const wrap = document.getElementById("site-card-wrap");
   const site = selection && selection.kind === "facility" ? sites.siteOfSelection(selection) : null;
@@ -360,6 +417,139 @@ function updateInspector() {
       render();
     };
   }
+}
+
+// ---- 同址要素（检查器里的第二出口） ---------------------------------------
+
+/** 选中对象这一帧是否真的画出来了；没画就提示"已隐藏"并给一键恢复。 */
+function selectionDrawn(selection) {
+  if (!selection) return false;
+  // 网络侧的点会并入设施站，由 sites.ts 画那一枚标记——所以两边都要问。
+  if (selection.kind === "feature") return traffic.isDrawn("feature", selection.id) || sites.isSiteDrawn(selection.id);
+  if (selection.kind === "shore") return traffic.isDrawn("shore", selection.id);
+  if (selection.kind === "block") return zoning.isBlockDrawn(selection.id);
+  if (selection.kind === "facility")
+    return sites.isSiteDrawn(selection.id) || (selection.trafficIds || []).some((id) => sites.isSiteDrawn(id));
+  return false;
+}
+
+function selectionAnchor(selection) {
+  if (selection.kind === "feature") {
+    const merged = getIndex().trafficToSite.get(selection.id);
+    if (merged) return merged.coords;
+    const feature = store.traffic.features.find((f) => f.id === selection.id);
+    return feature ? midpointOfCoords(feature.coords) : null;
+  }
+  if (selection.kind === "shore") {
+    const shore = (store.traffic.shorelines || []).find((s) => s.id === selection.id);
+    return shore ? midpointOfCoords(shore.coords) : null;
+  }
+  if (selection.kind === "block") {
+    const block = store.zoning.blocks.find((b) => b.id === selection.id);
+    return block ? zoning.centroidOf(block) : null;
+  }
+  if (selection.kind === "facility") {
+    const site = getIndex().byId.get(selection.id) || sites.findSiteByTraffic(selection.id);
+    return site ? site.coords : null;
+  }
+  return null;
+}
+
+/** 把被收起的图层重新打开，并保持当前选中（"重新打开并选中"）。 */
+function revealSelection() {
+  const selection = state.selection;
+  if (!selection) return;
+  if (selection.kind === "shore") {
+    state.groups.shore = true;
+    traffic.setShoreHighlight(true);
+  } else if (selection.kind === "feature") {
+    const feature = store.traffic.features.find((f) => f.id === selection.id);
+    if (!feature) return;
+    const group = trafficGroupOf(feature.subType);
+    if (group && state.groups[group] === false) state.groups[group] = true;
+    traffic.setSubtypeVisible(feature.subType, true);
+    if (feature.phase > state.phase) {
+      syncModeChrome();
+      setPhase(feature.phase);
+      return;
+    }
+  } else if (selection.kind === "block") {
+    const block = store.zoning.blocks.find((b) => b.id === selection.id);
+    if (!block) return;
+    zoning.setZoneTypeVisible(block.zoneType, true);
+    if (!state.groups.zones) state.groups.zones = true;
+  } else if (selection.kind === "facility") {
+    state.siteMode = "all";
+    const site = getIndex().byId.get(selection.id) || sites.findSiteByTraffic(selection.id);
+    const layer = site?.facility?.layer;
+    if (layer) zoning.setFacilityLayerVisible(layer, true);
+  }
+  syncModeChrome();
+  render();
+}
+
+let pickAltHits = [];
+
+function renderPickAlternatives() {
+  const card = document.getElementById("pick-alts");
+  const list = document.getElementById("pick-alts-list");
+  const hint = document.getElementById("pick-alts-hint");
+  if (!card || !list) return;
+  const selection = state.selection;
+  if (!selection || state.compare.on) {
+    card.hidden = true;
+    list.replaceChildren();
+    pickAltHits = [];
+    return;
+  }
+  const drawn = selectionDrawn(selection);
+  // 优先用"最后一次点击的位置"：同址是相对点击点说的，不是相对要素的几何中点。
+  const anchor = lastPickPoint && lastPickKey === selectionKey(selection) ? lastPickPoint : selectionAnchor(selection);
+  pickAltHits = anchor
+    ? collectCandidates(pickTargets(), anchor[0], anchor[1], {
+        zoom: camera.zoom,
+        lineTolPx: 12,
+        pointTolPx: 12,
+        areaTolPx: 0,
+        limit: PICK_ALT_LIMIT,
+      }).filter((hit) => hit.shape !== "area" && !sameSelection(hit.selection, selection))
+    : [];
+  if (!pickAltHits.length && drawn) {
+    card.hidden = true;
+    list.replaceChildren();
+    return;
+  }
+  card.hidden = false;
+  if (hint) hint.textContent = pickAltHits.length ? "叠在同一位置 " + pickAltHits.length + " 项" : "";
+  const warn = drawn
+    ? ""
+    : '<div class="pick-alts-warn">当前选中已隐藏（所在图层已收起）。<button type="button" class="link-button" data-pick-reveal="1">重新打开并选中</button></div>';
+  list.innerHTML =
+    warn +
+    pickAltHits
+      .map(
+        (hit, index) =>
+          '<button type="button" class="pick-alt" data-pick-index="' +
+          index +
+          '"><i style="background:' +
+          escapeHtml(hit.color || "#94a3b8") +
+          '"></i><span>' +
+          escapeHtml(hit.name) +
+          "</span><small>" +
+          escapeHtml(hit.typeLabel || "") +
+          " · P" +
+          hit.phase +
+          "</small></button>"
+      )
+      .join("");
+  const reveal = list.querySelector("[data-pick-reveal]");
+  if (reveal) reveal.onclick = () => revealSelection();
+  list.querySelectorAll("[data-pick-index]").forEach((button) => {
+    button.onclick = () => {
+      const hit = pickAltHits[Number(button.dataset.pickIndex)];
+      if (hit) selectPick(hit, anchor);
+    };
+  });
 }
 
 // ---- strategy overlay -----------------------------------------------------
@@ -465,6 +655,15 @@ function buildScene(container, scenePhase, collect) {
     showShore: groups.shore,
   });
   zoning.drawOverlays(container);
+  // 地铁站常显：有设施的地铁站在 sites.ts 里画成线路色圆环，没有设施的在这里补。
+  metroStations.draw(container, {
+    phase: scenePhase,
+    mode,
+    preset,
+    labels: collect.labels,
+    showLabels: state.showLabels,
+    labelMode: zoning.labelMode(),
+  });
   const sStats = sites.draw(container, {
     phase: scenePhase,
     mode,
@@ -528,11 +727,63 @@ function renderCompare(frag) {
   return { left: leftStats, right: rightStats };
 }
 
+/**
+ * Dragging the split only moves the divider and the two clip rects.  Rebuilding
+ * both scenes on every input event (2 × ~20ms) is what made the drag stutter.
+ */
+function applyCompareSplit() {
+  const split = state.compare.split;
+  const leftClip = svg.querySelector("#city-cmp-left rect");
+  const rightClip = svg.querySelector("#city-cmp-right rect");
+  if (!leftClip || !rightClip) {
+    render();
+    return;
+  }
+  leftClip.setAttribute("width", String(split));
+  rightClip.setAttribute("x", String(split));
+  rightClip.setAttribute("width", String(1600 - split));
+  const divider = svg.querySelector(".compare-divider");
+  if (!divider) return;
+  const line = divider.querySelector("line");
+  if (line) {
+    line.setAttribute("x1", String(split));
+    line.setAttribute("x2", String(split));
+  }
+  const captions = divider.querySelectorAll("text");
+  if (captions[0]) captions[0].setAttribute("x", String(split - 12));
+  if (captions[1]) captions[1].setAttribute("x", String(split + 12));
+}
+
+function applyRenderer() {
+  const canvasMode = ctx.canvasMode();
+  stage.classList.toggle("renderer-canvas", canvasMode);
+  if (!sceneCtx || !sceneCanvas) return;
+  if (!canvasMode) {
+    // SVG 模式：canvas 必须一个像素都不留（visual:diff 的 0 差异前提）。
+    sceneCtx.save();
+    sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
+    sceneCtx.restore();
+  }
+}
+
+/** Paint (or clear) the scene canvas for the current frame. */
+function paintScene() {
+  if (!ctx.canvasMode() || !sceneCtx || !sceneCanvas) return;
+  sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+  sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
+  ensureCanvasSize(sceneCanvas, sceneCtx, 1600);
+  // Stage 0 shell: frame only.  drawScene(spec, view) takes over from Stage 1.
+  drawSceneShellFrame(sceneCtx, 1600);
+}
+
 function render() {
   if (labelTimer !== null) {
     window.clearTimeout(labelTimer);
     labelTimer = null;
   }
+  applyRenderer();
+  paintScene();
   const frag = document.createDocumentFragment();
   let result;
   if (state.compare.on) {
@@ -548,6 +799,8 @@ function render() {
     updateCounts(result);
     updateInspector();
     syncModeChrome();
+    const legend = document.getElementById("hud-shore-legend");
+    if (legend) legend.style.display = "none";
     return;
   }
 
@@ -568,7 +821,9 @@ function render() {
   setCampaign(pObj.code, pShort);
   const shoreLegend = document.getElementById("hud-shore-legend");
   if (shoreLegend) {
-    shoreLegend.style.display = traffic.state.highlightShore || state.selection?.kind === "shore" ? "block" : "none";
+    // 图例只跟岸线图层走；选中岸线本身会自动打开图层（见 setSelection）。
+    const on = !!state.groups.shore || traffic.state.highlightShore;
+    shoreLegend.style.display = on ? "block" : "none";
   }
 
   traffic.renderChrome(stats.tStats);
@@ -580,7 +835,6 @@ function render() {
 
 function updateCounts(result) {
   const countEl = document.getElementById("count-readout");
-  const summary = document.getElementById("phase-summary");
   const mode = state.mode;
 
   if (state.compare.on) {
@@ -592,34 +846,21 @@ function updateCounts(result) {
         `左 ${leftPhase.code}：交通 ${left.tStats.feats.length} 条 · 用地 ${left.zStats.blocks} 块` +
         `　|　右 ${rightPhase.code}：交通 ${right.tStats.feats.length} 条 · 用地 ${right.zStats.blocks} 块`;
     }
-    if (summary) {
-      summary.innerHTML =
-        `<b>${escapeHtml(leftPhase.code)} ↔ ${escapeHtml(rightPhase.code)}</b>` +
-        `<span>分屏对比 · 只读（点阶段轴或关闭对比回到单视图）</span>` +
-        `<small>左：${escapeHtml(leftPhase.label || leftPhase.name)}</small>` +
-        `<small>右：${escapeHtml(rightPhase.label || rightPhase.name)}</small>`;
-    }
     return;
   }
 
-  const { single, pObj, pShort } = result;
+  const { single } = result;
   if (countEl) {
     const trafficShown = mode === "zoning" ? single.tStats.feats.length : single.tStats.feats.length + single.sStats.trafficPoints;
+    // 岸线按需叠加：没打开就不在计数里出现，避免"写着 N 段但图上看不到"。
+    const shorePart = single.tStats.shoreCount ? ` · 岸线 ${single.tStats.shoreCount} 段` : "";
     const trafficPart =
       mode === "zoning"
         ? `交通背景 ${trafficShown} 条`
         : mode === "integrated"
-          ? `交通 ${trafficShown} 条（骨架）· 岸线 ${single.tStats.shoreCount} 段`
-          : `交通 ${trafficShown} / ${store.traffic.features.length} 条 · 岸线 ${single.tStats.shoreCount} 段`;
+          ? `交通 ${trafficShown} 条（骨架）${shorePart}`
+          : `交通 ${trafficShown} / ${store.traffic.features.length} 条${shorePart}`;
     countEl.textContent = `${trafficPart} · 用地 ${single.zStats.blocks} 块 · 设施 ${single.sStats.facilityCount} / ${store.zoning.facilities.length} 处`;
-  }
-  if (summary) {
-    const trafficNew = store.traffic.features.filter((f) => f.phase === state.phase).length;
-    const blocksNew = store.zoning.blocks.filter((b) => b.phase === state.phase).length;
-    const facNew = getIndex().sites.filter((s) => s.phase === state.phase).length;
-    summary.innerHTML =
-      `<b>${escapeHtml(pObj.code)} ${escapeHtml(pShort)}</b><span>本阶段新增 ${trafficNew} 条交通要素 · ${blocksNew} 块用地 · ${facNew} 处设施</span>` +
-      (state.phase > 1 && state.groups.zones ? "<small>同色较实的街坊为当期新增</small>" : "");
   }
   const phaseOnly = document.getElementById("btn-phase-only");
   if (phaseOnly) {
@@ -638,9 +879,6 @@ function focusView(id) {
 function syncViewChrome() {
   const select = document.getElementById("view-select");
   if (select && select.value !== state.viewId) select.value = state.viewId;
-  const view = VIEWS.find((v) => v.id === state.viewId);
-  const readout = document.getElementById("view-readout");
-  if (readout) readout.textContent = view ? view.label : "";
 }
 
 // ---- phase ----------------------------------------------------------------
@@ -663,27 +901,45 @@ function setPhase(phase) {
     } else if (selected.kind === "feature") {
       const feature = store.traffic.features.find((f) => f.id === selected.id);
       if (feature && feature.phase > phase) state.selection = null;
+    } else if (selected.kind === "shore") {
+      const shore = store.traffic.shorelines?.find((s) => s.id === selected.id);
+      if (!shore || phase < shore.phase || phase >= (shore.retirePhase ?? Infinity)) state.selection = null;
     }
   }
   syncSelectionUrl();
   render();
+  replayPhaseFade();
+}
+
+/**
+ * Re-run the `phaseFade` cross-fade without a forced layout.
+ * The old code called `svg.getBoundingClientRect()` after rebuilding ~1.8k SVG
+ * nodes, which cost ~5ms per phase switch only to restart a 280ms fade.
+ */
+function replayPhaseFade() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   svg.classList.remove("phase-in");
-  void svg.getBoundingClientRect();
-  svg.classList.add("phase-in");
+  window.requestAnimationFrame(() => {
+    svg.classList.add("phase-in");
+  });
 }
 
 // ---- modes & tools --------------------------------------------------------
 
-function setMode(mode) {
+function setMode(mode, silent) {
   if (!MODE_ORDER.includes(mode)) return;
+  closePickMenu();
   state.mode = mode;
   if (app) app.dataset.mode = mode;
-  state.showStrat = stratPref[mode];
   const stratCheck = document.getElementById("chk-strat");
   if (stratCheck) stratCheck.checked = state.showStrat;
   // The mode only seeds the layer defaults; the checkboxes stay the contract.
   state.groups = defaultGroups(mode);
   state.siteMode = MODE_PRESETS[mode].siteMode;
+  // 岸线是按需图层：模式预设一律关闭，只有当前选中的就是岸线时才带出来。
+  const keepShore = state.selection?.kind === "shore";
+  state.groups.shore = state.groups.shore || keepShore;
+  traffic.setShoreHighlight(keepShore);
   if (mode !== "integrated") state.filterId = "all";
   try {
     localStorage.setItem("cs2_ui_v2:cityMode", mode);
@@ -696,20 +952,47 @@ function setMode(mode) {
     button.setAttribute("aria-pressed", String(active));
   });
   if (mode === "zoning" && state.tool !== "add_fac" && state.tool !== "edit") state.tool = "select";
+  if (mode === "traffic" && state.tool !== "draw_line" && state.tool !== "draw_point" && state.tool !== "edit") state.tool = "select";
+  if (mode === "integrated" && state.tool !== "edit") state.tool = "select";
   // Open the drawer that belongs to the mode; the other one stays collapsed.
   const trafficEditor = document.getElementById("traffic-editor");
   const zoningEditor = document.getElementById("zoning-editor");
   if (trafficEditor) trafficEditor.open = mode === "traffic";
   if (zoningEditor) zoningEditor.open = mode === "zoning";
+  placeSearchCard(mode);
   syncModeChrome();
   syncSelectionUrl();
-  render();
+  if (!silent) render();
+}
+
+/**
+ * The quick-jump box is a single node: in 综合 it sits under the filter card,
+ * in 交通 / 用地 it becomes the first block of that mode's editor drawer.
+ */
+function placeSearchCard(mode) {
+  const card = document.getElementById("card-search");
+  if (!card) return;
+  if (mode === "integrated") {
+    card.classList.remove("in-drawer");
+    const filters = document.getElementById("card-filters");
+    if (filters && filters.nextElementSibling !== card) filters.after(card);
+    return;
+  }
+  const editor = document.getElementById(mode === "zoning" ? "zoning-editor" : "traffic-editor");
+  if (!editor) return;
+  card.classList.add("in-drawer");
+  const summary = editor.querySelector(":scope > summary");
+  if (summary) summary.after(card);
+  else editor.prepend(card);
 }
 
 function setGroup(key, on) {
   if (!(key in state.groups)) return;
   state.groups[key] = !!on;
   state.filterId = null;
+  // 收起岸线时一并退出"堤岸"阅读态（压暗其它图层），避免留下没有岸线的暗场。
+  if (key === "shore" && !on) traffic.setShoreHighlight(false);
+  syncModeChrome();
   render();
 }
 
@@ -736,6 +1019,9 @@ function applyFilter(id) {
   state.filterId = filter.id;
   state.groups = { ...filter.groups };
   state.siteMode = filter.siteMode;
+  // 只有「岸线堤防」这个预设会带出岸线，其余预设一律收起（岸线按需）。
+  // 必须在 setReadMode() 之前同步，否则它触发的这一帧会按旧状态绘制。
+  traffic.setShoreHighlight(!!filter.groups.shore);
   traffic.setReadMode(filter.readMode);
   syncModeChrome();
 }
@@ -761,6 +1047,19 @@ function syncModeChrome() {
   document.querySelectorAll("#filter-chips button").forEach((button) => {
     button.classList.toggle("active", button.dataset.filter === state.filterId);
   });
+  // 「堤岸 / 预留」是两种互斥的聚焦阅读；按钮状态只从这里同步，不在事件里各点各的。
+  const shoreBtn = document.getElementById("btn-shore");
+  if (shoreBtn) {
+    const on = !!state.groups.shore;
+    shoreBtn.classList.toggle("shore-active", on);
+    shoreBtn.setAttribute("aria-pressed", String(on));
+  }
+  const reserveBtn = document.getElementById("btn-reserve");
+  if (reserveBtn) {
+    const on = !!traffic.state.highlightReserve;
+    reserveBtn.classList.toggle("warn-active", on);
+    reserveBtn.setAttribute("aria-pressed", String(on));
+  }
   const compareChk = document.getElementById("chk-compare");
   if (compareChk) compareChk.checked = state.compare.on;
   const left = document.getElementById("cmp-left");
@@ -772,16 +1071,16 @@ function syncModeChrome() {
     split.disabled = !state.compare.on;
     if (document.activeElement !== split) split.value = String(state.compare.split);
   }
-  const note = document.getElementById("compare-note");
-  if (note) {
-    note.textContent = state.compare.on
-      ? `左 ${phaseByNumber(state.compare.left).code} / 右 ${phaseByNumber(state.compare.right).code} · 分屏为只读对比`
-      : "关闭对比时按阶段轴显示单张地图。";
-  }
+  const modeName = document.getElementById("rail-head-mode");
+  if (modeName) modeName.textContent = `${MODE_PRESETS[mode].label}视图`;
+  const modeHint = document.getElementById("rail-mode-name");
+  if (modeHint) modeHint.textContent = MODE_PRESETS[mode].hint;
   syncViewChrome();
 }
 
 function setTool(tool) {
+  closePickMenu();
+  clearHover();
   state.tool = tool;
   traffic.setTool(tool);
   if (tool !== "select" && state.mode === "zoning") zoning.ensureMutable();
@@ -972,66 +1271,336 @@ if (searchInput && searchResultsEl) {
 
 viewport.onwheel = (e) => {
   e.preventDefault();
+  closePickMenu();
   camera.zoomAt(e.clientX, e.clientY, e.deltaY);
 };
-viewport.onmousedown = (e) => {
-  const point = () => {
-    const r = svg.getBoundingClientRect();
-    return [Math.round(((e.clientX - r.left) / r.width) * 1600), Math.round(((e.clientY - r.top) / r.height) * 1600)];
-  };
-  if (state.compare.on) {
-    camera.beginPan(e);
+viewport.oncontextmenu = (e) => e.preventDefault();
+
+/* ── 拾取 / 手势契约（docs/CITY_INTERACTION_GUIDE.md §3）
+ * 1. pointerdown 只记起点，不选中；位移 ≥ 4px 才算平移，pointerup 时位移 < 4px 才算点击。
+ *    这样"从线 / 站点按住拖动"就能平移，不再被 mousedown 抢跑。
+ * 2. 点击走几何拾取（pick.ts）：折线 8px、点要素 / 立交 / 站点 / 设施 12px、街区 6px。
+ * 3. 唯一候选直接选中；≥2 个候选弹"同址选单"；空白点击清空选中。
+ * 4. 分屏对比只读；绘制 / 编辑工具不进入拾取。
+ */
+const PICK_MENU_LIMIT = 6;
+const PICK_ALT_LIMIT = 12;
+/** 这些元素自己处理按下（下拉、按钮、选单），视口手势不参与。 */
+const GESTURE_EXEMPT = ".pick-menu, button, a, input, select, textarea, label, .hud-shore-legend, .map-veil";
+
+let pickMenuEl = null;
+let pickMenuHits = [];
+/** 选单 / 点击落在哪个地图坐标：同址列表以这个位置检索，而不是要素的几何中点。 */
+let pickMenuPoint = null;
+let lastPickPoint = null;
+let lastPickKey = "";
+let pickMenuIndex = 0;
+
+/** 当前场景里所有能点到的对象：只认图层这一帧画出来的东西。 */
+function pickTargets() {
+  return traffic.pickables().concat(zoning.pickables(), sites.pickables());
+}
+
+function pickAt(clientX, clientY, options) {
+  const point = camera.toMap(clientX, clientY);
+  return collectCandidates(pickTargets(), point.x, point.y, {
+    zoom: camera.zoom,
+    lineTolPx: LINE_TOL_PX,
+    pointTolPx: POINT_TOL_PX,
+    areaTolPx: AREA_TOL_PX,
+    limit: (options && options.limit) || PICK_MENU_LIMIT,
+  });
+}
+
+function selectionKey(selection) {
+  return selection ? selection.kind + ":" + selection.id : "";
+}
+
+/** 统一走 setSelection；走廊高亮与"岸线按需"这两种情况需要重画一帧。 */
+function selectPick(hit, point) {
+  const next = hit.selection;
+  lastPickPoint = point || null;
+  lastPickKey = selectionKey(next);
+  if (sameSelection(state.selection, next)) {
+    applySelection();
     return;
   }
-  if (e.button === 0 && state.tool === "draw_line") {
-    const pt = point();
+  const hadCorridor = traffic.corridorOn();
+  const shoreWasOn = !!state.groups.shore;
+  traffic.setCorridor(null);
+  tooltip.style.display = "none";
+  setSelection(next);
+  const needRender = hadCorridor || (next.kind === "shore" && !shoreWasOn);
+  if (needRender) render();
+  else applySelection();
+}
+
+function pickMenuOpen() {
+  return !!pickMenuEl && !pickMenuEl.hidden;
+}
+
+function closePickMenu() {
+  if (!pickMenuEl || pickMenuEl.hidden) return;
+  pickMenuEl.hidden = true;
+  pickMenuEl.innerHTML = "";
+  pickMenuHits = [];
+  pickMenuIndex = 0;
+}
+
+function syncPickMenuIndex() {
+  if (!pickMenuEl) return;
+  pickMenuEl.querySelectorAll(".pick-item").forEach((button, index) => {
+    button.classList.toggle("is-active", index === pickMenuIndex);
+    button.setAttribute("aria-selected", String(index === pickMenuIndex));
+  });
+}
+
+function openPickMenu(hits, clientX, clientY) {
+  if (!pickMenuEl) {
+    pickMenuEl = document.createElement("div");
+    pickMenuEl.className = "pick-menu";
+    pickMenuEl.id = "pick-menu";
+    pickMenuEl.setAttribute("role", "listbox");
+    pickMenuEl.setAttribute("aria-label", "同址要素");
+    pickMenuEl.hidden = true;
+    viewport.appendChild(pickMenuEl);
+  }
+  pickMenuHits = hits.slice(0, PICK_MENU_LIMIT);
+  pickMenuIndex = 0;
+  pickMenuPoint = mapPointAt(clientX, clientY);
+  pickMenuEl.innerHTML =
+    `<div class="pick-menu-head">同址 ${hits.length} 项 · ↑↓ 选择 · Enter 确认</div>` +
+    pickMenuHits
+      .map(
+        (hit, index) =>
+          `<button type="button" class="pick-item" role="option" data-pick-index="${index}" aria-selected="${index === 0}">` +
+          `<i class="pick-dot" style="background:${escapeHtml(hit.color || "#94a3b8")}"></i>` +
+          `<span class="pick-name">${escapeHtml(hit.name)}</span>` +
+          `<small>${escapeHtml(hit.typeLabel || "")} · P${hit.phase} · ${escapeHtml(hit.id)}</small></button>`
+      )
+      .join("");
+  pickMenuEl.querySelectorAll(".pick-item").forEach((button) => {
+    button.onclick = () => {
+      const hit = pickMenuHits[Number(button.dataset.pickIndex)];
+      const point = pickMenuPoint;
+      closePickMenu();
+      if (hit) selectPick(hit, point);
+    };
+  });
+  pickMenuEl.hidden = false;
+  // 贴着鼠标弹，但不许出视口。
+  const box = viewport.getBoundingClientRect();
+  const width = pickMenuEl.offsetWidth;
+  const height = pickMenuEl.offsetHeight;
+  const left = Math.min(Math.max(8, clientX - box.left + 14), Math.max(8, box.width - width - 8));
+  const top = Math.min(Math.max(8, clientY - box.top + 12), Math.max(8, box.height - height - 8));
+  pickMenuEl.style.left = Math.round(left) + "px";
+  pickMenuEl.style.top = Math.round(top) + "px";
+}
+
+function movePickMenu(step) {
+  if (!pickMenuHits.length) return;
+  pickMenuIndex = (pickMenuIndex + step + pickMenuHits.length) % pickMenuHits.length;
+  syncPickMenuIndex();
+}
+
+/* ── hover 预览（只加交互态，不改视觉规范） ───────────────── */
+
+let hoveredEl = null;
+let hoveredKey = "";
+let hoverRaf = 0;
+let hoverX = 0;
+let hoverY = 0;
+
+function clearHover() {
+  if (hoveredEl) hoveredEl.classList.remove("is-hover-target");
+  hoveredEl = null;
+  hoveredKey = "";
+  viewport.classList.remove("pick-hover");
+}
+
+function scheduleHover(clientX, clientY) {
+  hoverX = clientX;
+  hoverY = clientY;
+  if (hoverRaf) return;
+  hoverRaf = window.requestAnimationFrame(() => {
+    hoverRaf = 0;
+    updateHover(hoverX, hoverY);
+  });
+}
+
+function updateHover(clientX, clientY) {
+  const blocked =
+    state.compare.on ||
+    gesture.panning ||
+    pickMenuOpen() ||
+    state.tool === "draw_line" ||
+    state.tool === "draw_point" ||
+    state.tool === "add_fac";
+  if (blocked) {
+    clearHover();
+    return;
+  }
+  const hit = pickAt(clientX, clientY, { limit: 1 })[0] || null;
+  const key = hit ? hit.domAttr + "=" + hit.domValue : "";
+  if (key === hoveredKey) return;
+  if (hoveredEl) hoveredEl.classList.remove("is-hover-target");
+  hoveredEl = null;
+  hoveredKey = key;
+  viewport.classList.toggle("pick-hover", !!hit);
+  if (!hit) return;
+  const el = svg.querySelector(`[${hit.domAttr}="${hit.domValue}"]`);
+  if (el) {
+    el.classList.add("is-hover-target");
+    hoveredEl = el;
+  }
+}
+
+/* ── 手势：按下 → 平移 or 点击 ────────────────────────────── */
+
+const gesture = { active: false, pointerId: -1, startX: 0, startY: 0, panX: 0, panY: 0, panning: false };
+
+function readouts(clientX, clientY) {
+  const p = camera.toMap(clientX, clientY);
+  const coord = document.getElementById("coord-readout");
+  if (coord) coord.textContent = `(${Math.round(p.x)}, ${Math.round(p.y)})`;
+  const metric = document.getElementById("metric-readout");
+  if (metric)
+    metric.textContent = `东 ${((p.x - 82) * 0.01005).toFixed(2)}km · 北 ${((1513 - p.y) * 0.01005).toFixed(2)}km`;
+}
+
+function mapPointAt(clientX, clientY) {
+  const p = camera.toMap(clientX, clientY);
+  return [Math.round(p.x), Math.round(p.y)];
+}
+
+/** 点击落点：绘制 / 落点工具先走，其余走拾取。 */
+function handleMapClick(clientX, clientY) {
+  if (state.compare.on) return; // 分屏是只读对照
+  const point = mapPointAt(clientX, clientY);
+  if (state.tool === "draw_line") {
     const drawing = traffic.drawing() || [];
-    drawing.push(pt);
+    drawing.push(point);
     traffic.setDrawing(drawing);
     render();
     return;
   }
-  if (e.button === 0 && state.tool === "draw_point") {
-    traffic.addPoint(point());
+  if (state.tool === "draw_point") {
+    traffic.addPoint(point);
     return;
   }
-  if (e.button === 0 && state.tool === "add_fac") {
-    zoning.addFacility(point());
+  if (state.tool === "add_fac") {
+    zoning.addFacility(point);
     return;
   }
-  camera.beginPan(e);
-};
-viewport.oncontextmenu = (e) => e.preventDefault();
-viewport.onmousemove = (e) => {
-  const p = camera.toMap(e.clientX, e.clientY);
-  document.getElementById("coord-readout").textContent = `(${Math.round(p.x)}, ${Math.round(p.y)})`;
-  document.getElementById("metric-readout").textContent = `东 ${((p.x - 82) * 0.01005).toFixed(2)}km · 北 ${((1513 - p.y) * 0.01005).toFixed(2)}km`;
-};
+  const hits = pickAt(clientX, clientY);
+  if (!hits.length) {
+    closePickMenu();
+    if (state.selection) clearSelection();
+    return;
+  }
+  if (hits.length === 1) {
+    closePickMenu();
+    selectPick(hits[0], point);
+    return;
+  }
+  openPickMenu(hits, clientX, clientY);
+}
 
-let pointerDownAt = null;
-window.addEventListener(
-  "mousedown",
-  (e) => {
-    if (e.button === 0) pointerDownAt = { x: e.clientX, y: e.clientY };
-  },
-  true
-);
-window.addEventListener("mouseup", (e) => {
-  if (!pointerDownAt || e.button !== 0) return;
-  const moved = Math.hypot(e.clientX - pointerDownAt.x, e.clientY - pointerDownAt.y) > 5;
-  pointerDownAt = null;
-  if (moved || state.tool !== "select") return;
-  const target = e.target;
-  if (!(target instanceof Node) || !viewport.contains(target)) return;
-  if (
-    target instanceof Element &&
-    target.closest(".feat-shape, .shore-hit, .shore-anchor, .hud-shore-legend, .sel-tag, button, a, input, select, textarea")
-  )
-    return;
-  if (state.selection) clearSelection();
+viewport.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
+  const target = event.target;
+  if (target instanceof Element) {
+    if (target.closest(GESTURE_EXEMPT)) return;
+    // 顶点 / 中点手柄自己在 mousedown 里拖动几何，别让平移抢跑。
+    if (target.closest(".vertex-handle, .mid-handle")) return;
+  }
+  closePickMenu();
+  clearHover();
+  gesture.active = true;
+  gesture.pointerId = event.pointerId;
+  gesture.startX = event.clientX;
+  gesture.startY = event.clientY;
+  gesture.panX = camera.panX;
+  gesture.panY = camera.panY;
+  gesture.panning = false;
+  try {
+    viewport.setPointerCapture(event.pointerId);
+  } catch {
+    /* 合成事件 / 已释放的指针：没有捕获也能用 */
+  }
+});
+
+function trackPan(event) {
+  if (!gesture.active || event.pointerId !== gesture.pointerId) return;
+  const dx = event.clientX - gesture.startX;
+  const dy = event.clientY - gesture.startY;
+  if (!gesture.panning) {
+    if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    gesture.panning = true;
+    viewport.classList.add("panning");
+    tooltip.style.display = "none";
+    clearHover();
+    closePickMenu();
+  }
+  camera.panX = gesture.panX + dx;
+  camera.panY = gesture.panY + dy;
+  camera.apply();
+}
+
+viewport.addEventListener("pointermove", (event) => {
+  readouts(event.clientX, event.clientY);
+  trackPan(event);
+  scheduleHover(event.clientX, event.clientY);
+});
+// 平移中指针可能移出视口（有捕获时也走这里），所以拖动跟到 window。
+window.addEventListener("pointermove", trackPan);
+
+function finishGesture(event) {
+  if (!gesture.active || event.pointerId !== gesture.pointerId) return;
+  const panned = gesture.panning;
+  gesture.active = false;
+  gesture.panning = false;
+  gesture.pointerId = -1;
+  viewport.classList.remove("panning");
+  // 只承认左键点击：中键拖动是"临时平移"，松手不该落点或改选中。
+  if (panned || event.button !== 0) return;
+  handleMapClick(event.clientX, event.clientY);
+}
+window.addEventListener("pointerup", finishGesture);
+window.addEventListener("pointercancel", (event) => {
+  if (!gesture.active || event.pointerId !== gesture.pointerId) return;
+  gesture.active = false;
+  gesture.panning = false;
+  gesture.pointerId = -1;
+  viewport.classList.remove("panning");
+});
+viewport.addEventListener("pointerleave", () => {
+  if (!gesture.active) clearHover();
 });
 
 window.addEventListener("keydown", (e) => {
+  // 选单开着时按键归选单：先关菜单，再按一次 Esc 才清空选中。
+  if (pickMenuOpen()) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closePickMenu();
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      movePickMenu(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const hit = pickMenuHits[pickMenuIndex];
+      const point = pickMenuPoint;
+      closePickMenu();
+      if (hit) selectPick(hit, point);
+      return;
+    }
+  }
   if (e.key === "Escape") {
     if (traffic.icModalOpen()) {
       traffic.closeIcModal();
@@ -1095,8 +1664,9 @@ document.querySelectorAll("[data-layer]").forEach((input) => {
     if (key === "sites") {
       state.siteMode = input.checked ? MODE_PRESETS[state.mode].siteMode : "none";
       state.filterId = null;
+      syncModeChrome();
+      render();
     } else setGroup(key, input.checked);
-    render();
   };
 });
 
@@ -1116,7 +1686,7 @@ bind("chk-compare", "onchange", (e) => setCompare(e.target.checked));
 });
 bind("split-slider", "oninput", (e) => {
   state.compare.split = Number(e.target.value);
-  if (state.compare.on) render();
+  if (state.compare.on) applyCompareSplit();
 });
 
 click("btn-finish", () => traffic.commitDraw());
@@ -1136,16 +1706,20 @@ click("btn-phase-only", () => {
   traffic.setPhaseOnly(!traffic.state.phaseOnly);
   render();
 });
-click("btn-reserve", (e) => {
+click("btn-reserve", () => {
   traffic.setReserveHighlight(!traffic.state.highlightReserve);
-  e.target.classList.toggle("warn-active", traffic.state.highlightReserve);
-  document.getElementById("btn-shore")?.classList.toggle("shore-active", traffic.state.highlightShore);
+  // 预留聚焦和堤岸聚焦互斥：打开预留时收起岸线，避免两套压暗规则叠在一起。
+  if (traffic.state.highlightReserve && state.groups.shore) state.groups.shore = false;
+  syncModeChrome();
   render();
 });
-click("btn-shore", (e) => {
-  traffic.setShoreHighlight(!traffic.state.highlightShore);
-  e.target.classList.toggle("shore-active", traffic.state.highlightShore);
-  document.getElementById("btn-reserve")?.classList.toggle("warn-active", traffic.state.highlightReserve);
+click("btn-shore", () => {
+  // 按需叠加：按钮 = 岸线图层的开关，同时进入"堤岸"阅读态（压暗其它图层、显示图例）。
+  const next = !state.groups.shore;
+  state.groups.shore = next;
+  state.filterId = null;
+  traffic.setShoreHighlight(next);
+  syncModeChrome();
   render();
 });
 click("btn-ic-gallery", () => {
@@ -1177,7 +1751,9 @@ bind("op-slider", "oninput", (e) => {
     zoning.setOpacity(value);
     traffic.setOpacity(value);
   } else traffic.setOpacity(value);
-  render();
+  // Opacity lives on the layer groups that are already in the scene: repaint
+  // those, do not rebuild ~1.8k nodes on every slider step.
+  zoning.syncZoningDim();
 });
 
 ["f-name", "f-sub", "f-phase", "f-style", "f-notes"].forEach((id) => {
@@ -1385,7 +1961,7 @@ if (state.selection) {
   if (site) state.phase = Math.max(state.phase, site.phase);
 }
 
-setMode(state.mode);
+setMode(state.mode, true);
 renderPhaseButtons(document.getElementById("phase-group"), store.traffic.phases, state.phase, setPhase);
 
 if (state.selection) {
@@ -1412,6 +1988,20 @@ if (state.selection) {
 
 syncViewChrome();
 render();
+
+// ---- dev / smoke 观测钩子（docs/CITY_CANVAS_RENDER_GUIDE.md §7）-----------
+// 数图元的断言从 SVG 节点改为数 pickables()，两种渲染器下都成立。
+window.__cityRenderer = () => state.renderer;
+window.__cityPickables = () => ({
+  traffic: traffic.pickables(),
+  blocks: zoning.pickables(),
+  sites: sites.pickables(),
+});
+
+// The base photo paints before the plan layers; drop the boot veil only now.
+document.querySelector(".app")?.classList.add("is-ready");
+// Safety net: if a late failure keeps us from finishing, never leave a blank map.
+window.setTimeout(() => document.querySelector(".app")?.classList.add("is-ready"), 6000);
 
 window.addEventListener("workbench:layout", () => requestAnimationFrame(() => camera.resize()));
 window.onresize = () => camera.resize();

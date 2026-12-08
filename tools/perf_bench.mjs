@@ -17,6 +17,12 @@ const BASE = `http://127.0.0.1:${APP_PORT}`;
 const args = process.argv.slice(2);
 const label = (args.find((a) => a.startsWith("--label=")) || "--label=run").slice(8);
 const outFile = (args.find((a) => a.startsWith("--out=")) || "--out=.plan/perf/latest.json").slice(6);
+// Append extra query params to every city URL, e.g. --query=renderer=canvas.
+const EXTRA_QUERY = (args.find((a) => a.startsWith("--query=")) || "").slice(8);
+const cityUrl = (path) => {
+  if (!EXTRA_QUERY) return BASE + path;
+  return BASE + path + (path.includes("?") ? "&" : "?") + EXTRA_QUERY;
+};
 
 function findBrowser() {
   if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
@@ -139,6 +145,24 @@ const INIT_SCRIPT = `
 
 const FRAME = `() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`;
 
+/**
+ * Selection is a pointer gesture now (press then release under the 4px drag
+ * threshold), so a bare `mousedown` on a shape no longer selects anything.
+ * Dispatch the real flow at the element's on-screen centre instead.
+ */
+const PICK = `((el) => {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const vp = document.getElementById('viewport');
+  const ev = (type) => new PointerEvent(type, {
+    bubbles: true, button: 0, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+  });
+  vp.dispatchEvent(ev('pointerdown'));
+  window.dispatchEvent(ev('pointerup'));
+})`;
+
 function metric(result, key, value, unit = "ms") {
   result.metrics.push({ page: result.page, scenario: result.scenario, key, value: Math.round(value * 10) / 10, unit });
 }
@@ -203,22 +227,22 @@ async function main() {
     // Full page-load sequence, as a user switching tabs would do.
     const pages = [
       ["index", "/", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
-      ["city-traffic", "/city.html?mode=traffic", "document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10"],
-      ["city-zoning", "/city.html?mode=zoning", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
-      ["city-integrated", "/city.html?mode=integrated", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
+      ["city-traffic", "/city.html?mode=traffic", "window.__cityPickables && window.__cityPickables().traffic.length > 10"],
+      ["city-zoning", "/city.html?mode=zoning", "window.__cityPickables && window.__cityPickables().blocks.length > 10"],
+      ["city-integrated", "/city.html?mode=integrated", "window.__cityPickables && window.__cityPickables().blocks.length > 10"],
       ["index", "/", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
-      ["city-integrated", "/city.html?mode=integrated", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
+      ["city-integrated", "/city.html?mode=integrated", "window.__cityPickables && window.__cityPickables().blocks.length > 10"],
     ];
     for (const [name, path, ready] of pages) {
       result.page = name;
-      const nav = await measureNav(cdp, name, BASE + path, ready);
+      const nav = await measureNav(cdp, name, name === "index" ? BASE + path : cityUrl(path), ready);
       result.navigations.push(nav);
     }
 
     // Traffic mode interactions.
     result.page = "city-traffic";
-    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=traffic&phase=5" });
-    await cdp.waitFor("document.querySelectorAll('#svg-main .layer-traffic .feat-shape').length > 10");
+    await cdp.send("Page.navigate", { url: cityUrl("/city.html?mode=traffic&phase=5") });
+    await cdp.waitFor("window.__cityPickables && window.__cityPickables().traffic.length > 10");
     await cdp.eval("localStorage.clear()").catch(() => {});
     const traffic = await cdp.eval(`(async () => {
       const frame = ${FRAME};
@@ -245,7 +269,7 @@ async function main() {
       const id = feat && feat.dataset.featureId;
       out.featId = id;
       const hit = () => document.querySelector('#svg-main [data-feature-id="' + id + '"]');
-      out.select = await time(() => hit().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.select = await time(() => ${PICK}(hit()));
       out.diag = {
         svgClass: document.getElementById('svg-main').getAttribute('class'),
         selected: document.querySelectorAll('#svg-main .feat-shape.is-selected').length,
@@ -255,7 +279,7 @@ async function main() {
         })(),
         firstClass: document.querySelector('#svg-main .feat-shape')?.getAttribute('class'),
       };
-      out.deselect = await time(() => hit().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.deselect = await time(() => ${PICK}(hit()));
       out.clear = await time(() => document.getElementById('btn-clear-sel').click());
       // wheel zoom out in 12 steps, then back in; report per-step sync and paint
       const vp = document.getElementById('viewport');
@@ -266,6 +290,16 @@ async function main() {
       out.zoomIn = [];
       for (let i = 0; i < 12; i++) {
         out.zoomIn.push(await time(() => vp.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 700, clientY: 450, bubbles: true, cancelable: true }))));
+      }
+      // Panning is transform-only: each move must stay far below a frame.
+      out.pan = [];
+      for (let round = 0; round < 3; round++) {
+        vp.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 700, clientY: 450 }));
+        for (let k = 0; k < 6; k++) {
+          out.pan.push(await time(() => window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 700 + k * 10, clientY: 450 + k * 4 }))));
+        }
+        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+        await frame();
       }
       out.longTasks = (window.__perf?.longTasks || []).map(x => x.dur);
       return out;
@@ -281,11 +315,12 @@ async function main() {
     metric(result, "city-traffic-clear", traffic.clear.sync);
     metric(result, "city-traffic-zoom-out-max", Math.max(...traffic.zoomOut.map((x) => x.sync)));
     metric(result, "city-traffic-zoom-in-max", Math.max(...traffic.zoomIn.map((x) => x.sync)));
+    metric(result, "city-traffic-pan-move-max", Math.max(...traffic.pan.map((x) => x.sync)));
 
     // Zoning mode interactions.
     result.page = "city-zoning";
-    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=zoning&phase=5" });
-    await cdp.waitFor("document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10");
+    await cdp.send("Page.navigate", { url: cityUrl("/city.html?mode=zoning&phase=5") });
+    await cdp.waitFor("window.__cityPickables && window.__cityPickables().blocks.length > 10");
     const zoning = await cdp.eval(`(async () => {
       const frame = ${FRAME};
       const out = {};
@@ -310,8 +345,8 @@ async function main() {
       const id = block && block.dataset.zoneId;
       out.blockId = id;
       const hit = () => document.querySelector('#svg-main [data-zone-id="' + id + '"]');
-      out.select = await time(() => hit().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
-      out.deselect = await time(() => hit().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.select = await time(() => ${PICK}(hit()));
+      out.deselect = await time(() => ${PICK}(hit()));
       out.clear = await time(() => document.getElementById('btn-clear-sel').click());
       const vp = document.getElementById('viewport');
       out.zoomOut = [];
@@ -340,8 +375,8 @@ async function main() {
 
     // Integrated mode: the heaviest scene (blocks + network + sites + one label pass).
     result.page = "city-integrated";
-    await cdp.send("Page.navigate", { url: BASE + "/city.html?mode=integrated&phase=5" });
-    await cdp.waitFor("document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10");
+    await cdp.send("Page.navigate", { url: cityUrl("/city.html?mode=integrated&phase=5") });
+    await cdp.waitFor("window.__cityPickables && window.__cityPickables().blocks.length > 10");
     const integrated = await cdp.eval(`(async () => {
       const frame = ${FRAME};
       const out = {};
@@ -365,16 +400,30 @@ async function main() {
       const pin = document.querySelector('#svg-main .fac-pin');
       const pinId = pin && pin.dataset.siteId;
       const hit = () => document.querySelector('#svg-main .fac-pin[data-site-id="' + pinId + '"]');
-      out.select = await time(() => hit()?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
-      out.select2 = await time(() => hit()?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })));
+      out.select = await time(() => ${PICK}(hit()));
+      out.select2 = await time(() => ${PICK}(hit()));
       out.clear = await time(() => document.getElementById('btn-clear-sel').click());
       out.modeSwitch = await time(() => document.querySelector('#mode-group button[data-mode="traffic"]').click());
       out.modeBack = await time(() => document.querySelector('#mode-group button[data-mode="integrated"]').click());
+      // Opacity slider must repaint layer opacity, not rebuild the scene.
+      const op = document.getElementById('op-slider');
+      out.opacityDrag = [];
+      for (let i = 0; i < 10; i++) {
+        op.value = String(54 + i * 3);
+        out.opacityDrag.push(await time(() => op.dispatchEvent(new Event('input'))));
+      }
       out.compareOn = await time(() => {
         const compare = document.getElementById('chk-compare');
         compare.checked = true;
         compare.dispatchEvent(new Event('change'));
       });
+      // Dragging the split must only move clip rects, not rebuild both scenes.
+      out.splitDrag = [];
+      const splitSlider = document.getElementById('split-slider');
+      for (let i = 0; i < 10; i++) {
+        splitSlider.value = String(620 + i * 24);
+        out.splitDrag.push(await time(() => splitSlider.dispatchEvent(new Event('input'))));
+      }
       out.compareOff = await time(() => {
         const compare = document.getElementById('chk-compare');
         compare.checked = false;
@@ -395,6 +444,8 @@ async function main() {
     metric(result, "city-integrated-mode-back", integrated.modeBack.sync);
     metric(result, "city-integrated-compare-on", integrated.compareOn.sync);
     metric(result, "city-integrated-compare-off", integrated.compareOff.sync);
+    metric(result, "city-integrated-opacity-drag-max", Math.max(...integrated.opacityDrag.map((x) => x.sync)));
+    metric(result, "city-integrated-split-drag-max", Math.max(...integrated.splitDrag.map((x) => x.sync)));
 
     // Index phase switches.
     result.page = "index";
@@ -423,10 +474,10 @@ async function main() {
 
     result.linkNav = [];
     for (const [from, to, ready] of [
-      ["/", "/city.html", "document.querySelectorAll('#svg-main polygon[data-zone-id]').length > 10"],
+      ["/", "/city.html", "window.__cityPickables && window.__cityPickables().blocks.length > 10"],
       ["/city.html", "/index.html", "document.querySelectorAll('#svg-main path[data-feature-id]').length >= 9"],
     ]) {
-      await cdp.send("Page.navigate", { url: BASE + from });
+      await cdp.send("Page.navigate", { url: from === "/city.html" ? cityUrl(from) : BASE + from });
       await cdp.waitFor("document.readyState === 'complete'");
       await sleep(1800);
       const start = Date.now();
