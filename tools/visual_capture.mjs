@@ -111,7 +111,9 @@ class Cdp {
 function cases() {
   const core = [];
   for (const mode of ["integrated", "traffic", "zoning"]) {
-    for (const phase of [1, 3, 5]) core.push({ name: `${mode}-p${phase}-light`, mode, phase });
+    // light 用例必须显式声明 theme，否则跟随 OS 的 prefers-color-scheme，
+    // 基线与重拍跨了系统主题就必然整屏 diff。
+    for (const phase of [1, 3, 5]) core.push({ name: `${mode}-p${phase}-light`, mode, phase, theme: "light" });
   }
   if (MATRIX !== "full") return core;
   const extra = [
@@ -172,7 +174,11 @@ async function main() {
       mobile: false,
     });
     await cdp.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      features: [
+        { name: "prefers-reduced-motion", value: "reduce" },
+        // 锁死系统配色，防 OS 自动深色翻转污染 light 用例（theme 用例显式声明）
+        { name: "prefers-color-scheme", value: "light" },
+      ],
     });
 
     const build = await fetch(BASE + "/api/health").then((r) => r.json()).catch(() => ({}));

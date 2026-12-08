@@ -15,6 +15,9 @@
 | 用 agent 读数据、导入地图、写 proposal、apply/rollback | **[docs/AGENT_WORKBENCH.md](docs/AGENT_WORKBENCH.md)** |
 | 给玩家看的阶段/区/路网速查 | **[docs/XUANTONG_MASTERPLAN.md](docs/XUANTONG_MASTERPLAN.md)** |
 | 改「城市建设」合并页（交通/用地/综合三模式、设施去重、图层顺序） | **[docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md)** |
+| 改说明文案、提示语、岸线与道路描述 | **[docs/COPY_STYLE.md](docs/COPY_STYLE.md)**（现实 / 建造两层） |
+| 改点选 / 平移手势 / 同址选单（几何拾取规则） | **[docs/CITY_INTERACTION_GUIDE.md](docs/CITY_INTERACTION_GUIDE.md)**（规则依据）＋ [docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md) §11.5（现值表） |
+| 改城市建设页渲染（**色块/线网已默认 Canvas 绘制**，标签/设施/选中留 SVG） | **[docs/CITY_CANVAS_RENDER_GUIDE.md](docs/CITY_CANVAS_RENDER_GUIDE.md)**（架构、缓存、`?renderer` 回退、验收） |
 
 **任何会话在修改 `content/*.json` 前，必须先读 `docs/XUANTONG_PLAN.md`。** 规划命名、坐标基准、九大区、六门户、六级道路后缀、纯数字地铁、公共机构名称都以该文件为准。
 
@@ -48,8 +51,9 @@ src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API 
 - **后端 API**：`tools/serve.mjs` 提供 `/api/state`、`/api/manifest`、`/api/map`、`/api/content/:dataset`；只读，不写文件。
 - **前端**：`src/` 只通过 `/api` 取数，**不直接 import `content/`**；前端可替换/美化而不动规划数据。
 - **页面**：只有两页入口——`index.html`（发展阶段）与 `city.html`（城市建设，默认 `?mode=integrated`，另有 `traffic` / `zoning`）。旧 `traffic.html` / `zoning.html` 不再是文件，由 `tools/serve.mjs` 与 Vite dev 中间件 302 到 `city.html`；不要在文档或环境里重新生成这两个页面。
+- **启动契约**：首帧前 `#stage` 隐藏（`opacity: 0`），每页 boot 结束（`render()` 之后）给 `.app` 加 `is-ready` 才淡入；`#map-veil` 延迟 200ms 淡入，6s 兜底。新增页面必须照抄，否则会闪“原始底图”（smoke 有断言）。boot 只渲染一次：`setMode(mode, true)` → `focusView()` → `render()` → `is-ready`。
 - **视图契约**：`content/*.json → meta.ui.views` 是全工作台唯一一份工程视图表；两份数据集必须逐项一致（id / label / kind / bbox），`validate.py` 会直接报错。`kind ∈ overview | phase | district`，前端按它分组，不再做 id 别名。改视图清单走 `plan.py propose` 的 `set` 操作（`{"op":"set","dataset":"traffic","path":"meta.ui.views","value":[...]}`，只允许 `meta.` 前缀）。
-- **合并页分层**：`src/pages/city/` 下 `traffic-layer.ts`（路网/轨道/公交/水运/航空）、`zoning-layer.ts`（色块/用地结构）、`sites.ts`（跨数据集设施去重后的一枚标记）、`layers.ts`（模式预设 + 图层组 + 综合筛选预设）、`main.ts`（唯一相机/阶段/选中/标签/分屏场景编排入口）。模式只给图层勾选一个默认值，之后以勾选状态为准；分屏对比把整个场景画两遍再 clipPath 切半，左右阶段任选。
+- **合并页分层**：`src/pages/city/` 下 `traffic-layer.ts`（路网/轨道/公交/水运/航空）、`zoning-layer.ts`（色块/用地结构）、`sites.ts`（跨数据集设施去重后的一枚标记）、`layers.ts`（模式预设 + 图层组 + 综合筛选预设）、`main.ts`（唯一相机/阶段/选中/标签/分屏场景编排入口）。模式只给图层勾选一个默认值，之后以勾选状态为准；分屏对比把整个场景画两遍再 clipPath 切半，左右阶段任选、三个模式都有。左栏按模式分家：综合=阶段对比+筛选+定位，交通=阶段对比+交通编辑，用地=阶段对比+用地编辑；模式切换在页头阶段行，命令栏第一项才是视图。**岸线默认关（按需叠加）**：它与滨水绿道共线，常开等于把同一条水边线画两遍；入口是 `#btn-shore` / `细调图层` 的「岸线（按需）」/「岸线堤防」预设，叠加时与岸线共线的绿道按几何判定让位（`collinearShoreGreenways()`），不要改回默认开启。岸线图例是「4 类做法行 + 岸段定位下拉」，别恢复平铺按钮；`linkedRoadId` / `linkedShoreId` 只表示陆侧退线接驳（不是沿路建堤岸），`shoreType` / `shoreNote` 才是这条路的沿岸做法。**交通模式不生成用地街区名 / 片区名**；地铁站用线路色圆环（`metro-symbol.ts` / `metro-stations.ts`，有设施的站在 `sites.ts` 画），三个模式常显，公交细点才按需打开。
 - **展示契约**：阶段轴、视口、岸线样式、指南文案等约定在 `content/*.json` 的 `meta.ui`；前端运行时校验未知岸线/断引用/计数不一致并显示黄色提示条。
 - **一键启动**：`start.bat` 启动 `tools/serve.mjs`，同时提供 API 与 `dist/` 静态页；只起一个 Node 进程。
 - **开发**：`npm run dev` 使用 Vite dev server，`vite.config.ts` 内置同形状 `/api` 中间件。
@@ -129,6 +133,10 @@ python tools/plan.py status --json
 npm run verify                    # content 校验 + 生成物漂移 + TypeScript
 npm run smoke                     # 无头浏览器冒烟（两页 + 三模式 + 旧链接 302）
 npm run perf                      # 无头浏览器性能基准（.plan/perf/latest.json）
+npm run visual:baseline           # 渲染改动的像素基线（.plan/visual/baseline）
+npm run visual:capture            # 改完后再拍一组（.plan/visual/current）
+npm run visual:canvas             # canvas↔svg 1:1 位图门禁（tools/canvas_check.mjs）
+npm run visual:diff               # 像素门禁：超阈值非零退出
 python tools/build.py             # 生成 data/*.js + manifest
 python scripts/render_maps.py     # 重绘 5 张 PNG + sidecar
 ```

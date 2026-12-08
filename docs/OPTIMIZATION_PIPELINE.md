@@ -106,3 +106,109 @@ npm run perf    # 结果写 .plan/perf/latest.json
 - 纯浏览不克隆数据，首次编辑才复制一次；
 - 草稿 `localStorage` 从整份数据降为变更操作（单条道路改名约 578 B，
   完整 traffic 草稿约 267 KB，约为 0.22%）。
+
+## 7. 渲染路径：别再逼布局、别重复写 DOM
+
+一轮 profile（CDP sampling + 原型打点）显示，交互卡顿不完全在业务代码里：
+
+- `setPhase()` 重建完场景后调用 `svg.getBoundingClientRect()` 只是为了重放
+  淡入动画，这一下把 1600×1600 的舞台强制布局一遍（约 5 ms/次）；
+- `Camera.apply()` 在每帧平移后读 `viewport.clientWidth`，同样强制布局；
+- `visibleBounds()` 在建场景/选中态里被调用，读 `clientWidth`；
+- 不透明度滑杆、分屏拖拽每次都整场重建（2×20 ms）；
+- 侧栏图例、用地条、阶段按钮在每次 `render()` 里重写 `innerHTML`，
+  进而触发侧栏 `ResizeObserver` / `MutationObserver` 再读一次布局。
+
+现在的约定：
+
+| 位置 | 约定 |
+| :--- | :--- |
+| `src/shared/camera.ts` | `apply()` 不读布局；`toMap()` / `visibleBounds()` / `zoomAt()` 只用缓存矩形（`measure()` + `ResizeObserver` 维护，`ensureMeasured()` 兜底首帧） |
+| `src/pages/city/main.ts` | 阶段淡入用 `requestAnimationFrame` 重放 class；分屏拖拽只改两个 clip 矩形；不透明度滑杆只改图层 `opacity` |
+| `src/shared/shell.ts` | 侧栏滚动提示的 `update()` 合并到一帧一次，答案没变就不写 class |
+| `src/shared/ui.ts` | 阶段按钮只在阶段表/选中阶段变化时重写 |
+| `src/shared/cityIndex.ts` | `activeSites()` 按 (index, phase) 记忆化；站点去重会按街点逐个调用它 |
+| `src/shared/dom.ts` | `svgEl()` 用 `for...in` 设属性，不再为每个节点分配 `Object.entries` 数组 |
+
+基准里补了三个回归指标（`tools/perf_bench.mjs`）：`*-opacity-drag-max`、
+`*-split-drag-max`、`city-traffic-pan-move-max`。它们正常应在 1 ms 量级；
+一旦回到 20 ms 以上，说明又有人在拖拽/滑杆里整场重建了。
+
+选中也改成 pointer 手势（按下→抬起、4 px 阈值），基准里的点击步骤用
+`PICK()` 派发真实的 pointerdown/pointerup，不要退回去只发 `mousedown`。
+
+## 8. 场景批量建 DOM
+
+选中改成几何拾取后，线/点/色块节点不再需要各自挂 `mousedown`，于是整批用
+markup 字符串一次插入，事件改成组级委托：
+
+| 图层 | 做法 | 备注 |
+| :--- | :--- | :--- |
+| 色块（684 个 `<polygon>`） | 一条 `innerHTML` + `zg` 上的 `mouseover` / `mouseleave` 委托 | 选中态类直接写进 markup；`isBlockDrawn()` 改查 `drawnBlockIds` Set |
+| 路网 / 轨道 / 公交 / 水运 / 航空（约 400 条 `<polyline>` + 点） | `<g class="feature-layer">` 一次 `innerHTML`，立交符号（order 105）在插入后 append 保序 | `data-feature-id` / `data-sub-type` / `data-metro-line` / `data-linked-shore-id` 必须照旧发出：smoke 与拾取回查都依赖它们 |
+| 公交细站（169 个 `<circle>`） | 一段字符串一次写入 | 仅在 `#chk-stops` 打开时存在 |
+
+实测（同一台机器、同一次 render，用 DOM 原型打点统计每次重建的 API 耗时）：
+
+| 指标 | 逐个建节点 | 批量建 |
+| :--- | ---: | ---: |
+| `setAttribute` | 5.31 ms | **2.59 ms** |
+| `createElementNS` | 0.78 ms | 0.52 ms |
+| `appendChild` | 0.40 ms | 0.23 ms |
+| DOM API 合计 | 8.17 ms | **5.47 ms** |
+
+约定：
+
+- 委托监听挂在图层组上，用 `event.target.closest("[data-feature-id]")` 回查；
+  tooltip / linked-shore hover / 双击立交都走 `bindFeatureHoverEvents()`；
+- 选中装饰需要节点引用时，插入后一次性 `querySelectorAll("[data-feature-id]")`
+  建回 `trafficShapes`，不要在循环里保存引用；
+- 新的图层如果还要逐节点挂闭包，先想想是不是能并进这一批——一次建场 1500+ 个
+  闭包光 GC 就要几毫秒。
+
+## 9. 色块 / 线网改 Canvas（渲染重构）
+
+§7、§8 把 DOM 构建压到每次重建 5.47 ms 后，剩下的主线程大头是**每帧重新栅格化
+1200+ 个矢量图元**：一次综合模式切阶段 `TaskDuration ≈ 22 ms`（JS 11.2 + 样式重算
+2.7 + 布局 2.3），必然丢帧。§8 的批量建 DOM 继续抠只剩 2–3 ms，于是把可批量画的
+**色块 + 路网 / 轨道 / 公交 / 水运 / 航空线 + 地铁线**搬进一张 1600×1600
+`#scene-canvas`（见 [CITY_CANVAS_RENDER_GUIDE.md](CITY_CANVAS_RENDER_GUIDE.md) 全文）。
+
+分阶段实施（每阶段独立提交、独立门禁）：
+
+| Stage | 内容 | 提交 |
+| :--- | :--- | :--- |
+| 0 | `?renderer=svg\|canvas` 开关 + 空壳 `scene-canvas.ts`，视觉不变、双门禁 0 差异 | `fa6edbf` |
+| 1 | 色块（含策略参考层）转 Canvas，`visual:canvas` 1:1 门禁 0 px | `9664bca` |
+| 2 | 线网（bridge 外框 / dash / 地铁配色 / 骨架压暗 / 共线绿道让位）转 Canvas | `11b0ac3` |
+| 3 | 结构化位图缓存（块层 + 线网层各一张扁平离屏，键 LRU）+ 空闲预热，默认切 canvas | `1ca8a95` |
+| 4 | 导出走 `drawScene`（导出分辨率重画，比光栅 SVG 清晰） | `4edc8d8` |
+| 5 | 清死代码、更新文档、人工抽查 9 图 | 本次 |
+
+关键结论（本机 Windows / headless / `--disable-gpu` 实测，看比例不看绝对值）：
+
+- **DOM 从约 1790 → 685 个 SVG 节点**（保留标签 ~100、设施 ~145、地铁圆环 ~120、
+  控件若干），切阶段主线程在命中缓存时 **13–16 ms**，缩放 / 平移 / 不透明度滑杆
+  每步 **≤0.3 ms**，位图 blit ≈ 0。
+- **组 alpha 必须先拍平再乘**：`g.block-layer opacity=0.84` 在 SVG 里是整层拍平后
+  乘透明度，逐图元 `globalAlpha` 复现会得到不同像素（1:1 门禁 3.6% vs 0.0%）；
+  所以块层与线网层各自画进一张扁平离屏图，blit 时乘组 alpha。
+- **画布存在本身在 `--disable-gpu` 下改变兄弟节点栅格化**：截图级 `visual:diff`
+  即使内容逐像素相同也有 ~1% 边缘噪声，因此 canvas↔svg 的像素等价性用 1:1 位图
+  门禁 `npm run visual:canvas` 证明，截图门禁只在单一渲染器内做回归。
+- **分屏块层 alpha 是 op×0.5 不是 op**：`render()` 在 compare 模式提前 return，
+  不走 `applySelection → syncZoningDim` 的 opacity 改写，Canvas 侧第一版误用 0.84
+  导致分屏偏亮，已修（Stage 4 导出对比 14.9%→0.35%）。
+- 高分屏 / 放大：`dpr = min(devicePixelRatio, 2)`，位图在 DPR2 自动降回 1×（否则
+  5 阶段位图会到 200 MB）；缩放过程不重画，靠 CSS 缩放位图，档位切换 / 停轮后重画。
+
+约定：
+
+- `scene-canvas.ts` 是**纯绘制模块**——不碰 DOM 结构、不挂事件、不读相机；图层在
+  `draw()` 里把这一帧真正要画的几何 / 颜色 / flags 交进 `sink`（BlockPaint /
+  LinePaint / DotPaint），Canvas 与 SVG 两条出口共用同一份样式决策，不会漂移。
+- 拾取、标签避让、hover 几何判定**完全不变**：Canvas 只是"谁画出来谁登记"的另一条
+  出口；测试数图元从数 SVG 节点改成数 `__cityPickables()` / `__cityDrawn()`。
+- 标签、设施 / 枢纽标记、立交符号、岸线组、选中态、编辑手柄、比例尺**留在 SVG**：
+  它们要么需要真文字清晰度与避让，要么只需几十个节点的交互态，重画 Canvas 反而亏。
+

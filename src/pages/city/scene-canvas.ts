@@ -163,17 +163,7 @@ export function ensureCanvasSize(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-/** Stage 0 shell: the canvas is wired up but takes over nothing yet.
- *  Only a hairline frame is drawn so `?renderer=canvas` is visibly alive. */
-export function drawSceneShellFrame(ctx: CanvasRenderingContext2D, size = 1600): void {
-  ctx.save();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(148,163,184,0.35)";
-  ctx.strokeRect(1, 1, size - 2, size - 2);
-  ctx.restore();
-}
-
-/* ── Stage 1: strategy underlay + land-use blocks ───────────────────────── */
+/* ── strategy underlay + land-use blocks + network ───────────────────────── */
 
 /** parse a hex color once; returns [r,g,b] or null for exotic values. */
 function rgbOf(hex: string): [number, number, number] | null {
