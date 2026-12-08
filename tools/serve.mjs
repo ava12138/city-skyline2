@@ -318,14 +318,22 @@ async function listen(port) {
 }
 
 let port = startPort;
+let bound = false;
 for (let attempt = 0; attempt < 20; attempt += 1) {
   try {
     await listen(port);
+    bound = true;
     break;
   } catch (error) {
-    if (error.code !== "EADDRINUSE") throw error;
+    // EADDRINUSE: someone is there. EACCES: Windows transiently reserves the
+    // port (dynamic port ranges drift while Hyper-V is on). Both: try next.
+    if (error.code !== "EADDRINUSE" && error.code !== "EACCES") throw error;
     port += 1;
   }
+}
+if (!bound) {
+  console.error(`[xuantong] cannot listen on ${startPort}..${port} (EACCES/EADDRINUSE); Windows port ranges drift — retry the command`);
+  process.exit(1);
 }
 
 const url = `http://127.0.0.1:${port}/`;

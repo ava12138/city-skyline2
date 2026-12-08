@@ -17,6 +17,10 @@
     "build:web": "tsc --noEmit && vite build",
     "smoke": "node tools/smoke.mjs",
     "perf": "node tools/perf_bench.mjs",
+    "visual:baseline": "node tools/visual_capture.mjs --out=.plan/visual/baseline --matrix=core",
+    "visual:capture": "node tools/visual_capture.mjs --out=.plan/visual/current --matrix=core",
+    "visual:canvas": "node tools/canvas_check.mjs --tol=8 --max-ratio=0.005",
+    "visual:diff": "python tools/visual_diff.py --baseline .plan/visual/baseline --current .plan/visual/current --out .plan/visual/report",
     "test:contract": "node tools/contract_test.cjs",
     "test:logic": "node tools/ui_logic_test.cjs"
   },

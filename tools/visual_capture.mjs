@@ -206,6 +206,13 @@ async function main() {
         const img = document.getElementById('img-master');
         if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        // Settle past any residual transitions/animations (boot veil 160 ms,
+        // phaseFade 280 ms) and keep the compositor ticking during the wait.
+        await new Promise((resolve) => {
+          const t0 = performance.now();
+          const tick = () => (performance.now() - t0 < 700 ? requestAnimationFrame(tick) : resolve());
+          requestAnimationFrame(tick);
+        });
         return true;
       })()`);
       await sleep(450);

@@ -15,6 +15,7 @@ import { appendSelectionTag } from "../../shared/labels";
 import { clearDraft, saveDraft } from "../../shared/storage";
 import { markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
 import zonePalette from "../../shared/zone-palette.json";
+import { PICK_PRIORITY } from "./pick";
 
 const ZONE_COLORS = zonePalette.zones;
 const FACILITY_COLORS = zonePalette.facilities;
@@ -83,6 +84,8 @@ export function createZoningLayer(ctx) {
 
   type LabelMode = "district" | "facility" | "detail";
   let labelMode: LabelMode = "facility";
+  /** 几何拾取登记表：这一帧画出来的街区（见 pick.ts）。 */
+  let pickableBlocks = [];
   let hoverZone = null;
   let hoverFac = null;
 
@@ -146,6 +149,7 @@ export function createZoningLayer(ctx) {
     cached = {
       v: geomVersion,
       points: parts.join(" "),
+      d: coords.length ? `M ${parts.join(" L ")} Z` : "",
       area: Math.abs(area2) / 2,
       centroid: [cx / count, cy / count],
       bounds: [minX, minY, maxX, maxY],
@@ -157,7 +161,10 @@ export function createZoningLayer(ctx) {
   const areaOf = (obj) => geomOf(obj).area;
   const centroidOf = (obj) => geomOf(obj).centroid;
 
-  const blockShapes = new Map();
+  let blockGroup = null;
+  /** 当前帧画出来的街区 id / 数据，供 `isBlockDrawn()` 与 tooltip 使用。 */
+  const drawnBlockIds = new Set();
+  const blockById = new Map();
   let blockLayers = [];
   const activeAt = (item, phase) => item.phase <= phase && phase < (item.retirePhase ?? 6);
   const zoneGroupOf = (id) => ZONE_GROUPS.find((g) => g.match.test(id)) || ZONE_GROUPS[ZONE_GROUPS.length - 1];
@@ -166,16 +173,39 @@ export function createZoningLayer(ctx) {
     return Array.from(ctx.svg.querySelectorAll(".facility-layer"));
   }
 
-  function syncZoningDim() {
+  function zoningDimmed() {
     const selection = ctx.selection();
     const zoningSelection = selection && (selection.kind === "block" || selection.kind === "facility");
-    const dim = !!zoningSelection && !hoverZone && !hoverFac;
+    return !!zoningSelection && !hoverZone && !hoverFac;
+  }
+
+  function syncZoningDim() {
+    const dim = zoningDimmed();
+    if (ctx.canvasMode()) {
+      // Canvas mode: blocks have no DOM nodes — the dim is a paint parameter.
+      // The site facility groups are still SVG and keep their attribute.
+      facilityLayerGroups().forEach((layer) => layer.setAttribute("opacity", dim ? ".38" : "1"));
+      ctx.requestCanvasRepaint?.();
+      return;
+    }
     blockLayers.forEach((layer) => layer.setAttribute("opacity", String(dim ? state.op * 0.42 : state.op)));
     facilityLayerGroups().forEach((layer) => layer.setAttribute("opacity", dim ? ".38" : "1"));
   }
 
   function applySpotlight() {
     const svg = ctx.svg;
+    if (ctx.canvasMode()) {
+      // 色块聚光在 canvas 模式是绘制参数；fac-pin 聚光仍是 SVG classList。
+      let facHits = 0;
+      svg.querySelectorAll(".fac-pin[data-fac-layer]").forEach((el) => {
+        const match = !!hoverFac && el.getAttribute("data-fac-layer") === hoverFac;
+        el.classList.toggle("is-focused", match);
+        if (match) facHits += 1;
+      });
+      svg.classList.toggle("fac-focus", !!hoverFac && facHits > 0);
+      ctx.requestCanvasRepaint?.();
+      return;
+    }
     if (!hoverZone && !hoverFac) {
       if (svg.classList.contains("zone-focus") || svg.classList.contains("fac-focus")) {
         svg.querySelectorAll(".is-focused").forEach((el) => el.classList.remove("is-focused"));
@@ -201,76 +231,138 @@ export function createZoningLayer(ctx) {
     syncZoningDim();
   }
 
-  function visibleBlocks() {
-    const phase = ctx.phase();
+  function visibleBlocksFor(phase) {
     return data.blocks.filter((b) => {
       if (!state.visZones[b.zoneType]) return false;
       if (b.retirePhase && phase >= b.retirePhase) return false;
       return b.phase <= phase;
     });
   }
+  function visibleBlocks() {
+    return visibleBlocksFor(ctx.phase());
+  }
 
-  function drawBlockLayer(container, list, opacity) {
-    const zg = svgEl("g", { opacity, class: "block-layer layer-zoning" });
-    blockLayers.push(zg);
-    const phase = ctx.phase();
-    const selection = ctx.selection();
-    list.forEach((b) => {
-      const sel = selection?.kind === "block" && b.id === selection.id;
+  /** 纯函数：某阶段的块绘制规格（不碰 pickables，供空闲预热位图用）。 */
+  function blockPaints(phase) {
+    const out = [];
+    for (const b of visibleBlocksFor(phase)) {
       const meta = ztMap[b.zoneType] || { color: b.color };
       const fill = zoneColor(b.zoneType, meta.color);
       const isNew = phase > 1 && b.phase === phase;
       const outline = b.zoneType === "transport_site" ? "#0f172a" : fill;
-      const poly = svgEl("polygon", {
-        points: pointsOf(b),
-        "data-zone-id": b.id,
-        "data-zone-type": b.zoneType,
+      const strokeWidth = b.zoneType === "transport_site" ? 1.8 : isNew ? 1.6 : 1.15;
+      out.push({
+        coords: b.coords,
         fill,
-        "fill-opacity": isNew ? 0.76 : 0.63,
+        fillAlpha: isNew ? 0.76 : 0.63,
         stroke: outline,
-        "stroke-width": b.zoneType === "transport_site" ? 1.8 : isNew ? 1.6 : 1.15,
-        "stroke-linejoin": "round",
-        class: "feat-shape" + (isNew ? " phase-new" : ""),
+        strokeWidth,
+        zoneType: b.zoneType,
       });
-      poly.onmousedown = (e) => {
-        if (ctx.tool() === "add_fac") return;
-        e.stopPropagation();
-        ctx.tooltip.style.display = "none";
-        if (selection?.kind === "block" && selection.id === b.id) ctx.setSelection(null);
-        else ctx.setSelection({ kind: "block", id: b.id });
-        ctx.syncSelectionUrl();
-        ctx.requestSelectionRefresh();
-      };
-      poly.onmousemove = (e) => {
-        ctx.tooltip.style.display = "block";
-        ctx.tooltip.style.left = e.clientX + 12 + "px";
-        ctx.tooltip.style.top = e.clientY + 12 + "px";
-        ctx.tooltip.innerHTML = `<b>${escapeHtml(b.name)}</b><span class="tip-accent">${escapeHtml(meta.name || "")} · P${b.phase}</span><span class="tip-note">${escapeHtml(b.notes || "")}</span>`;
-      };
-      poly.onmouseleave = () => {
-        ctx.tooltip.style.display = "none";
-      };
-      if (sel) poly.classList.add("is-selected");
-      const existing = blockShapes.get(b.id);
-      if (existing) existing.push(poly);
-      else blockShapes.set(b.id, [poly]);
-      zg.appendChild(poly);
+    }
+    return out;
+  }
+
+  function blockTooltipHtml(block) {
+    const meta = ztMap[block.zoneType] || { color: block.color };
+    return `<b>${escapeHtml(block.name)}</b><span class="tip-accent">${escapeHtml(meta.name || "")} · P${block.phase}</span><span class="tip-note">${escapeHtml(block.notes || "")}</span>`;
+  }
+
+  function drawBlockLayer(container, list, opacity, sink) {
+    if (!sink) {
+      blockGroup = null;
+    }
+    const zg = sink ? null : svgEl("g", { opacity, class: "block-layer layer-zoning" });
+    if (zg) blockLayers.push(zg);
+    if (!sink) blockGroup = zg;
+    drawnBlockIds.clear();
+    blockById.clear();
+    const phase = ctx.phase();
+    const selection = ctx.selection();
+    const selectedId = selection?.kind === "block" ? selection.id : null;
+    // One markup string instead of 684 × (createElementNS + 8 × setAttribute):
+    // the parser builds the polygons in C++, which is where most of a scene
+    // rebuild used to go.  Selection is geometric (pick.ts), so the nodes do
+    // not need their own handlers — one delegated tooltip listener below.
+    // Canvas mode (renderer=canvas): same style decisions, but they are
+    // emitted as paint specs and drawn on #scene-canvas; no nodes at all.
+    const parts = [];
+    for (const b of list) {
+      const meta = ztMap[b.zoneType] || { color: b.color };
+      const fill = zoneColor(b.zoneType, meta.color);
+      const isNew = phase > 1 && b.phase === phase;
+      const outline = b.zoneType === "transport_site" ? "#0f172a" : fill;
+      const strokeWidth = b.zoneType === "transport_site" ? 1.8 : isNew ? 1.6 : 1.15;
+      drawnBlockIds.add(b.id);
+      blockById.set(b.id, b);
+      pickableBlocks.push({
+        kind: "block",
+        id: b.id,
+        name: b.name,
+        subType: b.zoneType,
+        typeLabel: meta.name || b.zoneType,
+        phase: b.phase,
+        shape: "area",
+        coords: b.coords || [],
+        bbox: geomOf(b).bounds,
+        priority: PICK_PRIORITY.block,
+        selection: { kind: "block", id: b.id },
+        domAttr: "data-zone-id",
+        domValue: b.id,
+        color: fill,
+      });
+      if (sink) {
+        sink.blocks.push({
+          coords: b.coords,
+          fill,
+          fillAlpha: isNew ? 0.76 : 0.63,
+          stroke: outline,
+          strokeWidth,
+          zoneType: b.zoneType,
+        });
+        continue;
+      }
+      parts.push(
+        `<polygon points="${pointsOf(b)}" data-zone-id="${escapeHtml(b.id)}" data-zone-type="${escapeHtml(b.zoneType)}"` +
+          ` fill="${fill}" fill-opacity="${isNew ? 0.76 : 0.63}" stroke="${outline}" stroke-width="${strokeWidth}"` +
+          ` stroke-linejoin="round" class="feat-shape${isNew ? " phase-new" : ""}${b.id === selectedId ? " is-selected" : ""}" />`
+      );
+    }
+    if (sink) return;
+    zg.innerHTML = parts.join("");
+    zg.addEventListener("mouseover", (event) => {
+      const target = event.target instanceof Element ? event.target.closest("[data-zone-id]") : null;
+      if (!target) return;
+      const block = blockById.get(target.getAttribute("data-zone-id"));
+      if (!block) return;
+      ctx.tooltip.style.display = "block";
+      ctx.tooltip.style.left = event.clientX + 12 + "px";
+      ctx.tooltip.style.top = event.clientY + 12 + "px";
+      ctx.tooltip.innerHTML = blockTooltipHtml(block);
+    });
+    zg.addEventListener("mouseleave", () => {
+      ctx.tooltip.style.display = "none";
     });
     container.appendChild(zg);
   }
 
   /** Blocks only.  Phase comparison is a scene-level concern handled by main.ts. */
   function drawBlocks(frag, opts) {
-    blockShapes.clear();
+    drawnBlockIds.clear();
+    blockById.clear();
+    blockGroup = null;
     blockLayers = [];
+    pickableBlocks = [];
     const blocks = visibleBlocks();
 
     if (opts.showZones) {
-      drawBlockLayer(frag, blocks, opts.opacity);
+      drawBlockLayer(frag, blocks, opts.opacity, opts.sink || null);
     }
 
     const labels = opts.labels;
-    if (opts.showLabels && labelMode === "detail") {
+    // 交通模式只画交通内容：放大时不再冒出街区名 / 片区名，地图保持干净。
+    const canLabel = opts.showLabels && ctx.mode() !== "traffic";
+    if (canLabel && labelMode === "detail") {
       [...blocks]
         .sort((a, b) => areaOf(b) - areaOf(a))
         .forEach((b) => {
@@ -283,14 +375,14 @@ export function createZoningLayer(ctx) {
             x: cx,
             y: cy,
             text: b.shortName || b.name.slice(0, 6),
-            cls: "feat-label",
+            cls: "feat-label zoning-block-label",
             priority: Math.min(30, Math.floor(area / 150)),
             force: sel,
             fontSize: Math.max(2.4, 12 / ctx.camera.zoom),
           });
         });
     }
-    if (opts.showLabels && labelMode === "district") {
+    if (canLabel && labelMode === "district") {
       const phase = ctx.phase();
       for (const district of ctx.store.strategy.features.filter(
         (f) => f.layer === "circles" && /^S[1-9]$/.test(f.id) && f.phase <= phase
@@ -347,22 +439,27 @@ export function createZoningLayer(ctx) {
     const activeRows = rows.filter((row) => row.area > 0);
     if (landusePhase) landusePhase.textContent = (data.phases.find((p) => p.id === ctx.phase()) || {}).code || "";
     if (total <= 0) {
-      landuseBar.innerHTML = "";
-      landuseLegend.innerHTML = `<div class="landuse-empty">当前阶段暂无可见街区</div>`;
+      const barHtml = "";
+      const legendHtml = `<div class="landuse-empty">当前阶段暂无可见街区</div>`;
+      if (landuseBar.innerHTML !== barHtml) landuseBar.innerHTML = barHtml;
+      if (landuseLegend.innerHTML !== legendHtml) landuseLegend.innerHTML = legendHtml;
       return;
     }
-    landuseBar.innerHTML = activeRows
+    const barHtml = activeRows
       .map((row) => {
         const pct = (row.area / total) * 100;
         return `<span style="width:${pct.toFixed(2)}%;background:${escapeHtml(row.color)}" title="${escapeHtml(row.label)} ${pct.toFixed(1)}%"></span>`;
       })
       .join("");
-    landuseLegend.innerHTML = activeRows
+    const legendHtml = activeRows
       .map((row) => {
         const pct = (row.area / total) * 100;
         return `<div class="landuse-row"><span class="landuse-key" style="--c:${escapeHtml(row.color)}"></span><b>${escapeHtml(row.label)}</b><span>${pct.toFixed(0)}%</span></div>`;
       })
       .join("");
+    // 同一个签名守卫：只有面积构成变了才重写，避免每次 render 都触发侧栏重排。
+    if (landuseBar.innerHTML !== barHtml) landuseBar.innerHTML = barHtml;
+    if (landuseLegend.innerHTML !== legendHtml) landuseLegend.innerHTML = legendHtml;
   }
 
   function drawEditing(frag) {
@@ -436,7 +533,8 @@ export function createZoningLayer(ctx) {
     }
     const obj = data.blocks.find((b) => b.id === selection.id);
     if (!obj) return false;
-    (blockShapes.get(obj.id) || []).forEach((el) => el.classList.add("is-selected"));
+    // 色块是一个批量 innerHTML 建出来的组，按 id 单查比维护 684 条引用便宜。
+    blockGroup?.querySelectorAll(`[data-zone-id="${obj.id}"]`).forEach((el) => el.classList.add("is-selected"));
     const meta = ztMap[obj.zoneType] || { color: obj.color };
     const isNew = ctx.phase() > 1 && obj.phase === ctx.phase();
     const underlay = ctx.svg.querySelector(".selection-underlay");
@@ -805,6 +903,7 @@ export function createZoningLayer(ctx) {
     updateLabelModeReadout,
     drawBlocks,
     drawOverlays,
+    blockPaints,
     drawEditing,
     decorateSelection,
     renderInspector,
@@ -840,6 +939,30 @@ export function createZoningLayer(ctx) {
     pointsOf,
     areaOf,
     markGeometryDirty,
+    /** 当前帧登记的可拾取街区。 */
+    pickables: () => pickableBlocks,
+    isBlockDrawn: (id) => drawnBlockIds.has(id),
+    /** canvas 模式几何 hover 的 tooltip 与聚光状态（见 main.ts）。 */
+    blockTooltipHtml,
+    blockOf: (id) => blockById.get(id) || data.blocks.find((b) => b.id === id) || null,
+    zoningDimmed,
+    spotlightZone: () => hoverZone,
+    dPathOf: (block) => geomOf(block).d,
+    /** 重新打开某一类用地（"重新打开并选中"用）。 */
+    setZoneTypeVisible(zoneType, on) {
+      if (!(zoneType in state.visZones)) return false;
+      state.visZones[zoneType] = !!on;
+      const chk = document.getElementById("chk_z_" + zoneType);
+      if (chk) chk.checked = !!on;
+      return true;
+    },
+    setFacilityLayerVisible(layerId, on) {
+      if (!(layerId in state.visFac)) return false;
+      state.visFac[layerId] = !!on;
+      const chk = document.getElementById("chk_f_" + layerId);
+      if (chk) chk.checked = !!on;
+      return true;
+    },
     clearHover() {
       hoverZone = null;
       hoverFac = null;

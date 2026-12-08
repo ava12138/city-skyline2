@@ -35,7 +35,7 @@ import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
 import { createMetroStationLayer } from "./metro-stations";
 import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
-import { ensureCanvasSize, drawSceneShellFrame } from "./scene-canvas";
+import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, warmBitmap } from "./scene-canvas";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -237,6 +237,8 @@ let lastSyncedUrl = "";
 
 function bumpDataVersion() {
   dataVersion += 1;
+  // canvas 位图缓存与数据版本绑定（§12.6）：任何编辑后旧位图立即失效。
+  invalidateSceneCache();
 }
 
 function getIndex() {
@@ -280,6 +282,7 @@ const ctx = {
   siteAt: (x, y, phase, tolerance) => sites.siteAt(x, y, phase, tolerance),
   requestRender: () => render(),
   requestSelectionRefresh: () => applySelection(),
+  requestCanvasRepaint: () => requestCanvasRepaint(),
   focusBox: (x0, y0, x1, y1) => camera.focusBox(x0, y0, x1, y1),
   focusCoords: (coords) => {
     if (!coords || !coords.length) return;
@@ -554,12 +557,21 @@ function renderPickAlternatives() {
 
 // ---- strategy overlay -----------------------------------------------------
 
-function drawStrategyOverlay(frag, labels) {
+/**
+ * Strategy reference underlay.  SVG mode appends nodes below the blocks;
+ * canvas mode emits the same geometry as a paint spec so the block layer can
+ * move to #scene-canvas without changing the layer order (guide §3/§11).
+ */
+function drawStrategyOverlay(frag, labels, sink) {
   const occupied = [];
   if (!state.showStrat || !store.strategy) return occupied;
-  const group = svgEl("g", { "pointer-events": "none", class: "strategy-overlay" });
   const playable = store.traffic.meta?.canvas?.playableRect;
-  if (playable) {
+  const zones = store.strategy.features.filter((x) => x.layer === "circles" || x.layer === "eco");
+  const gateways = store.strategy.features.filter((x) => x.layer === "gateways");
+  const group = sink ? null : svgEl("g", { "pointer-events": "none", class: "strategy-overlay" });
+  const strategy = sink ? { playableRect: playable || null, polygons: [], dots: [] } : null;
+
+  if (playable && group) {
     const [px0, py0, px1, py1] = playable;
     group.appendChild(
       svgEl("rect", {
@@ -574,35 +586,46 @@ function drawStrategyOverlay(frag, labels) {
       })
     );
   }
-  store.strategy.features
-    .filter((x) => x.layer === "circles" || x.layer === "eco")
-    .forEach((zone) => {
+  for (const zone of zones) {
+    const eco = zone.layer === "eco";
+    if (group) {
       group.appendChild(
         svgEl("path", {
           d: strategyPolygonPath(zone),
           "fill-rule": "evenodd",
-          fill: zone.layer === "eco" ? "#059669" : zone.color,
-          "fill-opacity": zone.layer === "eco" ? 0.1 : 0.06,
-          stroke: zone.layer === "eco" ? "rgba(16,185,129,0.35)" : "rgba(148,163,184,0.35)",
+          fill: eco ? "#059669" : zone.color,
+          "fill-opacity": eco ? 0.1 : 0.06,
+          stroke: eco ? "rgba(16,185,129,0.35)" : "rgba(148,163,184,0.35)",
           "stroke-width": 1.5,
           "stroke-dasharray": "6 6",
         })
       );
-    });
+    } else {
+      strategy.polygons.push({
+        path: strategyPolygonPath(zone),
+        fill: eco ? "#059669" : zone.color,
+        fillAlpha: eco ? 0.1 : 0.06,
+        stroke: eco ? "rgba(16,185,129,0.35)" : "rgba(148,163,184,0.35)",
+        strokeWidth: 1.5,
+        dash: "6 6",
+        evenOdd: true,
+      });
+    }
+  }
   const gatewayAnchors = [];
-  store.strategy.features
-    .filter((x) => x.layer === "gateways")
-    .forEach((gateway) => {
-      const [gx, gy] = gateway.coords[0];
-      group.appendChild(svgEl("circle", { cx: gx, cy: gy, r: 9, fill: "rgba(15,23,42,0.9)", stroke: gateway.color, "stroke-width": 3 }));
-      occupied.push({ x0: gx - 10, y0: gy - 10, x1: gx + 10, y1: gy + 10 });
-      // Two gateways can sit within a few px; stack the second label below its dot
-      // instead of letting the collision solver drop it.
-      const crowded = gatewayAnchors.some(([px, py]) => Math.hypot(px - gx, py - gy) < 40);
-      gatewayAnchors.push([gx, gy]);
-      labels.push({ x: gx, y: crowded ? gy + 26 : gy - 18, text: gateway.id, cls: "gw-label", priority: 96 });
-    });
-  frag.appendChild(group);
+  for (const gateway of gateways) {
+    const [gx, gy] = gateway.coords[0];
+    if (group) group.appendChild(svgEl("circle", { cx: gx, cy: gy, r: 9, fill: "rgba(15,23,42,0.9)", stroke: gateway.color, "stroke-width": 3 }));
+    else strategy.dots.push({ x: gx, y: gy, r: 9, fill: "rgba(15,23,42,0.9)", stroke: gateway.color, strokeWidth: 3 });
+    occupied.push({ x0: gx - 10, y0: gy - 10, x1: gx + 10, y1: gy + 10 });
+    // Two gateways can sit within a few px; stack the second label below its dot
+    // instead of letting the collision solver drop it.
+    const crowded = gatewayAnchors.some(([px, py]) => Math.hypot(px - gx, py - gy) < 40);
+    gatewayAnchors.push([gx, gy]);
+    labels.push({ x: gx, y: crowded ? gy + 26 : gy - 18, text: gateway.id, cls: "gw-label", priority: 96 });
+  }
+  if (group) frag.appendChild(group);
+  else sink.strategy = strategy;
   return occupied;
 }
 
@@ -626,26 +649,29 @@ function placeLabels(container, labels, occupied) {
 /**
  * Build one full scene for `scenePhase` into `container`.
  * `collect` accumulates label candidates and rectangles taken by badges.
+ * `sink` (canvas mode) is the SceneSpec that #scene-canvas paints instead of
+ * receiving shape nodes — the layers make the same decisions in both paths.
  */
-function buildScene(container, scenePhase, collect) {
+function buildScene(container, phase, collect, sink) {
   const mode = state.mode;
   const preset = MODE_PRESETS[mode];
   const groups = state.groups;
-  state.scenePhase = scenePhase;
+  state.scenePhase = phase;
   const zoningOpacity = mode === "integrated" ? zoning.state.op * 0.5 : zoning.state.op;
 
-  const strategyOccupied = drawStrategyOverlay(container, collect.labels);
+  const strategyOccupied = drawStrategyOverlay(container, collect.labels, sink && !params.has("nostrat") ? sink : null);
   const zStats = zoning.drawBlocks(container, {
-    phase: scenePhase,
+    phase,
     mode,
     preset,
     labels: collect.labels,
     showLabels: state.showLabels,
     showZones: groups.zones,
     opacity: zoningOpacity,
+    sink: sink || null,
   });
   const tStats = traffic.draw(container, {
-    phase: scenePhase,
+    phase,
     mode,
     preset,
     groups,
@@ -653,11 +679,12 @@ function buildScene(container, scenePhase, collect) {
     labels: collect.labels,
     showLabels: state.showLabels,
     showShore: groups.shore,
+    sink: sink || null,
   });
   zoning.drawOverlays(container);
   // 地铁站常显：有设施的地铁站在 sites.ts 里画成线路色圆环，没有设施的在这里补。
   metroStations.draw(container, {
-    phase: scenePhase,
+    phase,
     mode,
     preset,
     labels: collect.labels,
@@ -665,7 +692,7 @@ function buildScene(container, scenePhase, collect) {
     labelMode: zoning.labelMode(),
   });
   const sStats = sites.draw(container, {
-    phase: scenePhase,
+    phase,
     mode,
     preset,
     labels: collect.labels,
@@ -690,7 +717,7 @@ function compareCaption(container, x, anchor, phase) {
   container.appendChild(text);
 }
 
-function renderCompare(frag) {
+function renderCompare(frag, canvasMode) {
   const { left, right, split } = state.compare;
   // The two halves are read-only: clear any single-view selection styling.
   svg.classList.remove("has-selection", "has-shore-selection", "has-corridor", "highlight-reserve", "highlight-shore");
@@ -706,15 +733,19 @@ function renderCompare(frag) {
 
   const leftGroup = svgEl("g", { class: "compare-scene", "clip-path": "url(#city-cmp-left)", "pointer-events": "none" });
   const leftCollect = { labels: [], occupied: [] };
-  const leftStats = buildScene(leftGroup, left, leftCollect);
+  const leftSpec = canvasMode ? emptySpec() : null;
+  const leftStats = buildScene(leftGroup, left, leftCollect, leftSpec);
   placeLabels(leftGroup, leftCollect.labels, leftCollect.occupied);
   frag.appendChild(leftGroup);
 
   const rightGroup = svgEl("g", { class: "compare-scene", "clip-path": "url(#city-cmp-right)", "pointer-events": "none" });
   const rightCollect = { labels: [], occupied: [] };
-  const rightStats = buildScene(rightGroup, right, rightCollect);
+  const rightSpec = canvasMode ? emptySpec() : null;
+  const rightStats = buildScene(rightGroup, right, rightCollect, rightSpec);
   placeLabels(rightGroup, rightCollect.labels, rightCollect.occupied);
   frag.appendChild(rightGroup);
+
+  if (canvasMode) lastScene = { compare: true, left: leftSpec, right: rightSpec, split };
 
   const divider = svgEl("g", { class: "compare-divider", "pointer-events": "none" });
   divider.appendChild(
@@ -733,6 +764,11 @@ function renderCompare(frag) {
  */
 function applyCompareSplit() {
   const split = state.compare.split;
+  if (ctx.canvasMode() && lastScene && lastScene.compare) {
+    // Canvas 版分屏拖动只改裁剪参数并重画（guide §4.3），不碰 SVG 场景。
+    lastScene.split = split;
+    paintCanvasScene();
+  }
   const leftClip = svg.querySelector("#city-cmp-left rect");
   const rightClip = svg.querySelector("#city-cmp-right rect");
   if (!leftClip || !rightClip) {
@@ -754,6 +790,64 @@ function applyCompareSplit() {
   if (captions[1]) captions[1].setAttribute("x", String(split + 12));
 }
 
+/** Last collected scene, kept so selection / dim / opacity changes can
+ *  repaint the canvas without rebuilding the SVG overlay (guide §4.3). */
+let lastScene = null;
+
+/** Paint-time state (selection dim, spotlight, opacities).  Mirrors the
+ *  root-class CSS cascade of style.css L373–381 for the SVG path. */
+function canvasView() {
+  const sel = state.selection;
+  return {
+    selectedKind: sel ? sel.kind : null,
+    selectedId: sel ? sel.id : null,
+    selectedShoreId: sel && sel.kind === "shore" ? sel.id : null,
+    corridorCode: traffic.state.corridorCode,
+    readMode: traffic.state.readMode,
+    highlightReserve: traffic.state.highlightReserve,
+    highlightShore: traffic.state.highlightShore,
+    zoneSpotlight: zoning.spotlightZone(),
+    blockDim: zoning.zoningDimmed(),
+    canvasOpacity: { zones: zoning.state.op, traffic: traffic.state.op },
+  };
+}
+
+/** 结构缓存键：凡影响位图内容（不是 blit 参数）的状态都进键。 */
+function sceneCacheKey(phase) {
+  const g = state.groups;
+  const vz = Object.keys(zoning.state.visZones)
+    .filter((k) => zoning.state.visZones[k])
+    .join(",");
+  return [dataVersion, state.mode, phase, g.zones ? 1 : 0, vz].join("|");
+}
+
+function paintCanvasScene() {
+  if (!ctx.canvasMode() || !sceneCtx || !sceneCanvas || !lastScene) return;
+  sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+  sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
+  ensureCanvasSize(sceneCanvas, sceneCtx, 1600);
+  const pr = sceneCanvas.width / 1600;
+  const view = canvasView();
+  if (lastScene.compare) {
+    const split = lastScene.split;
+    drawScene(sceneCtx, lastScene.left, view, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left) + "|c" });
+    drawScene(sceneCtx, lastScene.right, view, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right) + "|c" });
+  } else {
+    drawScene(sceneCtx, lastScene.spec, view, { pixelRatio: pr, cacheKey: sceneCacheKey(state.phase) });
+  }
+}
+
+let repaintQueued = false;
+function requestCanvasRepaint() {
+  // Selection / dim / opacity changes coalesce into one canvas repaint.
+  if (repaintQueued || !ctx.canvasMode()) return;
+  repaintQueued = true;
+  window.requestAnimationFrame(() => {
+    repaintQueued = false;
+    paintCanvasScene();
+  });
+}
+
 function applyRenderer() {
   const canvasMode = ctx.canvasMode();
   stage.classList.toggle("renderer-canvas", canvasMode);
@@ -764,17 +858,8 @@ function applyRenderer() {
     sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
     sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
     sceneCtx.restore();
+    lastScene = null;
   }
-}
-
-/** Paint (or clear) the scene canvas for the current frame. */
-function paintScene() {
-  if (!ctx.canvasMode() || !sceneCtx || !sceneCanvas) return;
-  sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-  sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
-  ensureCanvasSize(sceneCanvas, sceneCtx, 1600);
-  // Stage 0 shell: frame only.  drawScene(spec, view) takes over from Stage 1.
-  drawSceneShellFrame(sceneCtx, 1600);
 }
 
 function render() {
@@ -783,12 +868,13 @@ function render() {
     labelTimer = null;
   }
   applyRenderer();
-  paintScene();
+  const canvasMode = ctx.canvasMode();
   const frag = document.createDocumentFragment();
   let result;
   if (state.compare.on) {
-    result = renderCompare(frag);
+    result = renderCompare(frag, canvasMode);
     state.scenePhase = null;
+    if (canvasMode) paintCanvasScene();
     svg.replaceChildren(frag);
     const leftPhase = phaseByNumber(state.compare.left);
     const rightPhase = phaseByNumber(state.compare.right);
@@ -805,7 +891,14 @@ function render() {
   }
 
   const collect = { labels: [], occupied: [] };
-  const stats = buildScene(frag, state.phase, collect);
+  const spec = canvasMode ? emptySpec() : null;
+  const stats = buildScene(frag, state.phase, collect, spec);
+  if (canvasMode) {
+    lastScene = { compare: false, spec };
+    paintCanvasScene();
+  } else {
+    lastScene = null;
+  }
   frag.appendChild(svgEl("g", { class: "selection-underlay", "pointer-events": "none" }));
   frag.appendChild(svgEl("g", { class: "selection-facility", "pointer-events": "none" }));
   placeLabels(frag, collect.labels, collect.occupied);
@@ -831,6 +924,33 @@ function render() {
   applySelection();
   zoning.applySpotlight();
   syncModeChrome();
+  scheduleWarming();
+}
+
+/** 空闲预热相邻阶段的块位图（§4.2：一次一张，别在切阶段时批量生成）。 */
+let warmToken = 0;
+function scheduleWarming() {
+  if (!ctx.canvasMode() || !sceneCanvas) return;
+  const token = ++warmToken;
+  const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 400));
+  idle(() => {
+    if (token !== warmToken || !ctx.canvasMode()) return;
+    const order = [state.phase + 1, state.phase - 1, state.phase + 2, state.phase - 2].filter((p) => p >= 1 && p <= 5);
+    for (const ph of order) {
+      const key = sceneCacheKey(ph);
+      if (hasBitmap(key)) continue;
+      const paints = zoning.blockPaints(ph);
+      if (!paints.length) continue;
+      warmBitmap(
+        key,
+        { strategy: null, blocks: paints, lines: [], dots: [], layerAlpha: { zones: 1, traffic: 1 } },
+        { pixelRatio: sceneCanvas.width / 1600 }
+      );
+      // 链式预热：一次空闲一张，直到相邻档都进缓存。
+      scheduleWarming();
+      break;
+    }
+  }, { timeout: 3000 });
 }
 
 function updateCounts(result) {
@@ -919,8 +1039,10 @@ function setPhase(phase) {
 function replayPhaseFade() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   svg.classList.remove("phase-in");
+  if (sceneCanvas) sceneCanvas.classList.remove("phase-in");
   window.requestAnimationFrame(() => {
     svg.classList.add("phase-in");
+    if (sceneCanvas && ctx.canvasMode()) sceneCanvas.classList.add("phase-in");
   });
 }
 
@@ -1411,12 +1533,48 @@ let hoveredKey = "";
 let hoverRaf = 0;
 let hoverX = 0;
 let hoverY = 0;
+/** canvas 模式：命中的图元没有 DOM 节点，用一个小 SVG 覆盖层复刻 hover 效果。 */
+let geoHoverEl = null;
+let geoTooltipOn = false;
+
+function clearGeoHover() {
+  if (geoHoverEl) {
+    geoHoverEl.remove();
+    geoHoverEl = null;
+  }
+  if (geoTooltipOn) {
+    tooltip.style.display = "none";
+    geoTooltipOn = false;
+  }
+}
+
+function showGeoHover(hit, clientX, clientY) {
+  if (hit.kind === "block") {
+    const block = zoning.blockOf(hit.id);
+    if (!block) return;
+    let g = svg.querySelector("#hover-geo");
+    if (!g) {
+      g = svgEl("g", { id: "hover-geo", "pointer-events": "none" });
+      svg.appendChild(g);
+    }
+    g.innerHTML =
+      `<polygon points="${zoning.pointsOf(block)}" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}"` +
+      ` stroke-width="1.8" stroke-linejoin="round" class="feat-shape is-hover-target" />`;
+    geoHoverEl = g;
+    tooltip.style.display = "block";
+    tooltip.style.left = clientX + 12 + "px";
+    tooltip.style.top = clientY + 12 + "px";
+    tooltip.innerHTML = zoning.blockTooltipHtml(block);
+    geoTooltipOn = true;
+  }
+}
 
 function clearHover() {
   if (hoveredEl) hoveredEl.classList.remove("is-hover-target");
   hoveredEl = null;
   hoveredKey = "";
   viewport.classList.remove("pick-hover");
+  clearGeoHover();
 }
 
 function scheduleHover(clientX, clientY) {
@@ -1443,16 +1601,25 @@ function updateHover(clientX, clientY) {
   }
   const hit = pickAt(clientX, clientY, { limit: 1 })[0] || null;
   const key = hit ? hit.domAttr + "=" + hit.domValue : "";
-  if (key === hoveredKey) return;
+  if (key === hoveredKey) {
+    if (geoTooltipOn) {
+      tooltip.style.left = clientX + 12 + "px";
+      tooltip.style.top = clientY + 12 + "px";
+    }
+    return;
+  }
   if (hoveredEl) hoveredEl.classList.remove("is-hover-target");
   hoveredEl = null;
   hoveredKey = key;
+  clearGeoHover();
   viewport.classList.toggle("pick-hover", !!hit);
   if (!hit) return;
   const el = svg.querySelector(`[${hit.domAttr}="${hit.domValue}"]`);
   if (el) {
     el.classList.add("is-hover-target");
     hoveredEl = el;
+  } else if (ctx.canvasMode()) {
+    showGeoHover(hit, clientX, clientY);
   }
 }
 
@@ -1997,6 +2164,15 @@ window.__cityPickables = () => ({
   blocks: zoning.pickables(),
   sites: sites.pickables(),
 });
+/** 地图单位坐标 → 当前帧候选（smoke / 调试用）。 */
+window.__cityPick = (x, y) =>
+  collectCandidates(pickTargets(), x, y, {
+    zoom: camera.zoom,
+    lineTolPx: LINE_TOL_PX,
+    pointTolPx: POINT_TOL_PX,
+    areaTolPx: AREA_TOL_PX,
+    limit: 6,
+  }).map((hit) => ({ kind: hit.kind, id: hit.id, shape: hit.shape, d: Math.round(hit.distancePx) }));
 
 // The base photo paints before the plan layers; drop the boot veil only now.
 document.querySelector(".app")?.classList.add("is-ready");

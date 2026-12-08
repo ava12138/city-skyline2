@@ -359,6 +359,16 @@
   display: block;
 }
 
+#stage.renderer-canvas #scene-canvas.phase-in {
+  animation: phaseFade .28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stage.renderer-canvas #scene-canvas.phase-in {
+    animation: none;
+  }
+}
+
 /* Real shoreline layer */
 .shore-underlay,
 .shore-line {
