@@ -1,16 +1,16 @@
 {
   "file": "05_区域专精_P2西拓与主CBD街区涂色及设施全图.png",
-  "sha256": "f464f832843ad5757a98e79f612fd8a8436d18fa7732cbdbef92e877d7ba0c5d",
-  "title": "05｜区域专精 v3.3 · P2 宣中与东湾",
+  "sha256": "0113e069e6576a339fb462572776c040e3dec4becf0fc0001d826cbfbb5c4d24",
+  "title": "05｜区域专精 v3.4 · P2 宣中与东湾",
   "subtitle": "5,000–25,000 人对照 · 中环金融城、西津门户与东湾半岛",
   "sideHeading": "P2 街坊与设施要点",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
     "strategy": "3.2",
-    "traffic": "3.9",
-    "zoning": "3.3"
+    "traffic": "4.0",
+    "zoning": "3.4"
   },
-  "contentHash": "f80803c1e8f533c95b5af237d6d44bb2340d15b6896a789d1d17cd141aa8a902",
-  "buildId": "f80803c1e8f5"
+  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
+  "buildId": "d7546a393b5c"
 }

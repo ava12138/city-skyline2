@@ -4,12 +4,12 @@
     {
       "phase": 0,
       "roads": {
-        "total": 354,
-        "new": 354
+        "total": 384,
+        "new": 384
       },
       "blocks": {
-        "total": 677,
-        "new": 677
+        "total": 1351,
+        "new": 1351
       },
       "facilities": {
         "total": 145,
@@ -19,12 +19,12 @@
     {
       "phase": 1,
       "roads": {
-        "total": 25,
-        "new": 25
+        "total": 40,
+        "new": 40
       },
       "blocks": {
-        "total": 20,
-        "new": 20
+        "total": 65,
+        "new": 65
       },
       "facilities": {
         "total": 14,
@@ -34,12 +34,12 @@
     {
       "phase": 2,
       "roads": {
-        "total": 85,
-        "new": 60
+        "total": 103,
+        "new": 63
       },
       "blocks": {
-        "total": 66,
-        "new": 47
+        "total": 292,
+        "new": 228
       },
       "facilities": {
         "total": 44,
@@ -49,12 +49,12 @@
     {
       "phase": 3,
       "roads": {
-        "total": 174,
-        "new": 89
+        "total": 196,
+        "new": 93
       },
       "blocks": {
-        "total": 227,
-        "new": 161
+        "total": 635,
+        "new": 343
       },
       "facilities": {
         "total": 86,
@@ -64,12 +64,12 @@
     {
       "phase": 4,
       "roads": {
-        "total": 302,
-        "new": 128
+        "total": 331,
+        "new": 135
       },
       "blocks": {
-        "total": 574,
-        "new": 358
+        "total": 1169,
+        "new": 571
       },
       "facilities": {
         "total": 130,
@@ -79,12 +79,12 @@
     {
       "phase": 5,
       "roads": {
-        "total": 354,
-        "new": 52
+        "total": 384,
+        "new": 53
       },
       "blocks": {
-        "total": 665,
-        "new": 91
+        "total": 1313,
+        "new": 144
       },
       "facilities": {
         "total": 145,
@@ -95,38 +95,38 @@
   "timeline": [
     {
       "phase": 1,
-      "added": 25,
+      "added": 40,
       "retained": 0,
       "retired": 0,
-      "total": 25
+      "total": 40
     },
     {
       "phase": 2,
-      "added": 60,
-      "retained": 25,
+      "added": 63,
+      "retained": 40,
       "retired": 0,
-      "total": 85
+      "total": 103
     },
     {
       "phase": 3,
-      "added": 89,
-      "retained": 85,
+      "added": 93,
+      "retained": 103,
       "retired": 0,
-      "total": 174
+      "total": 196
     },
     {
       "phase": 4,
-      "added": 128,
-      "retained": 174,
+      "added": 135,
+      "retained": 196,
       "retired": 0,
-      "total": 302
+      "total": 331
     },
     {
       "phase": 5,
-      "added": 52,
-      "retained": 302,
+      "added": 53,
+      "retained": 331,
       "retired": 0,
-      "total": 354
+      "total": 384
     }
   ]
 }

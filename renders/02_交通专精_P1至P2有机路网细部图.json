@@ -1,16 +1,16 @@
 {
   "file": "02_交通专精_P1至P2有机路网细部图.png",
-  "sha256": "86062f92cfd280e6a62423071d9edd6709f39c3fba9bebe00810e250956a3e1b",
-  "title": "02｜宣彤市交通专精 v3.9 (P1-P2细部)：P1永久接外 · S2北贯边界 · 双山东菱形",
+  "sha256": "5a7d0118e26a477ce8a6ee4c4037a22af9bcd7eae3412c9ade7fd283628e3850",
+  "title": "02｜宣彤市交通专精 v4.0 (P1-P2细部)：彤湾街坊 · 西津至东湾咀地面快速路",
   "subtitle": "对应交互网页：city.html?mode=traffic (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
-  "sideHeading": "v3.9 P1-P2 施工落地要点",
+  "sideHeading": "v4.0 P1-P2 施工落地要点",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
     "strategy": "3.2",
-    "traffic": "3.9",
-    "zoning": "3.3"
+    "traffic": "4.0",
+    "zoning": "3.4"
   },
-  "contentHash": "f80803c1e8f533c95b5af237d6d44bb2340d15b6896a789d1d17cd141aa8a902",
-  "buildId": "f80803c1e8f5"
+  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
+  "buildId": "d7546a393b5c"
 }

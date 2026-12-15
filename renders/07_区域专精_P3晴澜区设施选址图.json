@@ -1,16 +1,16 @@
 {
   "file": "07_区域专精_P3晴澜区设施选址图.png",
-  "sha256": "3f92a2a7cbc55ea325c3af6601322709ced0912dbe9da2193fa0258c57d426b6",
-  "title": "07｜区域专精 v3.3 · P3 晴澜区",
+  "sha256": "871f9b02154cf47c765f309003dc6e1646093a9f779c8af95a55f8c6dfbe2ddf",
+  "title": "07｜区域专精 v3.4 · P3 晴澜区",
   "subtitle": "对应交互网页 city.html?mode=zoning · 圆点为设施或入口位置，色块为用地范围",
   "sideHeading": "晴澜区开工顺序与接入",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
   "contentVersions": {
     "strategy": "3.2",
-    "traffic": "3.9",
-    "zoning": "3.3"
+    "traffic": "4.0",
+    "zoning": "3.4"
   },
-  "contentHash": "f80803c1e8f533c95b5af237d6d44bb2340d15b6896a789d1d17cd141aa8a902",
-  "buildId": "f80803c1e8f5"
+  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
+  "buildId": "d7546a393b5c"
 }

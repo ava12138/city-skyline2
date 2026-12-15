@@ -63,6 +63,73 @@ def tx_pts(coords, scale, offset):
     return [((p[0] - ox) * scale, (p[1] - oy) * scale) for p in coords]
 
 
+
+
+def smooth_pts(pts, step=4.0):
+    """舒缓曲线重采样（与 src/shared/curve.ts 同算法）：centripetal Catmull-Rom。
+    经过全部控制点；共线保持直线；>150° 折返尖峰断开；25°–70° 阻尼切线。"""
+    import math
+    n = len(pts)
+    if n < 3:
+        return list(pts)
+
+    def turn(a, b, c):
+        d1 = math.atan2(b[1] - a[1], b[0] - a[0])
+        d2 = math.atan2(c[1] - b[1], c[0] - b[0])
+        return ((d2 - d1) * 180.0 / math.pi + 180.0) % 360.0 - 180.0
+
+    def damp(t):
+        t = abs(t)
+        if t <= 25:
+            return 1.0
+        if t >= 70:
+            return 0.3
+        return 1.0 - 0.7 * (t - 25.0) / 45.0
+
+    runs = []
+    cur = [pts[0]]
+    for i in range(1, n - 1):
+        cur.append(pts[i])
+        if abs(turn(pts[i - 1], pts[i], pts[i + 1])) > 150:
+            runs.append(cur)
+            cur = [pts[i]]
+    cur.append(pts[n - 1])
+    runs.append(cur)
+    out = []
+
+    def push(p):
+        if not out or out[-1] != p:
+            out.append(p)
+
+    for run in runs:
+        m = len(run)
+        if m < 3:
+            for p in run:
+                push(p)
+            continue
+        span = [max(1e-6, math.sqrt(math.hypot(run[i + 1][0] - run[i][0], run[i + 1][1] - run[i][1]))) for i in range(m - 1)]
+        tan = []
+        for i in range(m):
+            if i == 0:
+                tan.append((run[1][0] - run[0][0], run[1][1] - run[0][1]))
+            elif i == m - 1:
+                tan.append((run[m - 1][0] - run[m - 2][0], run[m - 1][1] - run[m - 2][1]))
+            else:
+                k = span[i] / (span[i - 1] + span[i]) * damp(turn(run[i - 1], run[i], run[i + 1]))
+                tan.append(((run[i + 1][0] - run[i - 1][0]) * k, (run[i + 1][1] - run[i - 1][1]) * k))
+        for i in range(m - 1):
+            p0, p1, m0, m1 = run[i], run[i + 1], tan[i], tan[i + 1]
+            dist = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+            steps = max(2, min(32, int(math.ceil(dist / step))))
+            for s in range(0 if i == 0 else 1, steps + 1):
+                t = s / steps
+                t2, t3 = t * t, t * t * t
+                h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
+                push((h00 * p0[0] + h10 * m0[0] + h01 * p1[0] + h11 * m1[0],
+                      h00 * p0[1] + h10 * m0[1] + h01 * p1[1] + h11 * m1[1]))
+    return out
+
+
 def draw_dashed(draw, p1, p2, fill, width=3, dash=12, gap=9):
     x1, y1 = p1
     x2, y2 = p2
@@ -237,7 +304,7 @@ def draw_shorelines_layer(ov, shorelines, scale, offset, max_phase=5):
         "natural_shore": ((52, 211, 153, 210), True, 3),
     }
     for sh in shorelines:
-        if sh.get("phase", 5) > max_phase:
+        if not sh.get("phase", 5) <= max_phase < sh.get("retirePhase", 6):
             continue
         pts = tx_pts(sh.get("coords", []), scale, offset)
         if len(pts) < 2:
@@ -261,6 +328,8 @@ def draw_traffic_layer(ov, feats, sub_map, scale, offset, max_phase=5, label_maj
 
     for f in vis:
         pts = tx_pts(f["coords"], scale, offset)
+        if f["type"] == "polyline":
+            pts = smooth_pts(pts, 4.0 * scale)
         meta = sub_map.get(f["subType"], {"width": 3, "color": f["color"]})
         w = max(2, int(round(meta["width"] * (scale * 0.72))))
         a = 175 if dim_lines else 245
@@ -280,6 +349,12 @@ def draw_traffic_layer(ov, feats, sub_map, scale, offset, max_phase=5, label_maj
                 for i in range(len(pts) - 1):
                     d.line([pts[i], pts[i + 1]], fill=col, width=w)
                     draw_dashed(d, pts[i], pts[i + 1], (255, 255, 255, a), width=max(1, w // 2), dash=8, gap=10)
+            elif st == "elevated":
+                # 双层共线：先铺暖灰浅金地面辅道路基，再叠快速路主线（与前端同序）。
+                for i in range(len(pts) - 1):
+                    d.line([pts[i], pts[i + 1]], fill=(250, 204, 21, a), width=w + 5)
+                for i in range(len(pts) - 1):
+                    d.line([pts[i], pts[i + 1]], fill=col, width=w)
             else:
                 for i in range(len(pts) - 1):
                     d.line([pts[i], pts[i + 1]], fill=col, width=w)
@@ -346,6 +421,7 @@ def main():
             cx, cy = tx_pts([f["labelAt"]], sc1, of1)[0] if "labelAt" in f else poly_centroid(pts)
             draw_badge(badge_draw1, cx, cy, f["name"], hex_to_rgba(f["color"], 215), font=get_font(15, bold=True), placed=placed1)
         elif f["type"] == "polyline":
+            pts = smooth_pts(pts, 4.0 * sc1)
             for i in range(len(pts) - 1):
                 if f.get("style") == "dashed":
                     draw_dashed(d1, pts[i], pts[i + 1], hex_to_rgba(f["color"], 240), width=6)
@@ -388,16 +464,16 @@ def main():
     tver = traffic.get("meta", {}).get("version", "3.6")
     save_out(
         c2, ov2,
-        f"02｜宣彤市交通专精 v{tver} (P1-P2细部)：P1永久接外 · S2北贯边界 · 双山东菱形",
+        f"02｜宣彤市交通专精 v{tver} (P1-P2细部)：彤湾街坊 · 西津至东湾咀地面快速路",
         "对应交互网页：city.html?mode=traffic (橙立交=高速降快路 | 红立交=快路降大道 | 黄环岛=大道接支道)",
         f"v{tver} P1-P2 施工落地要点",
         [
             ("#f97316", "① P1 沿最终走廊接西津门户", "从西津门户 (82,780) 经 (165,805)、云屏 (445,872) 先铺双车道接双山大道，P2 原位拓宽与升立交。"),
-            ("#fb7185", "② 双山东 (680,852) 贯通主线+菱形", "P1 低速平交留地；P2 南岸山前直延东湾快速路，双山大道偏西设小型菱形立交，中环地下东端退出。"),
-            ("#facc15", "③ 双山大道与望霞麓路绕避东彤山", "双山大道改走东彤山西南侧接 (680,852)；望霞麓路仅留西段接 (632,810)，东侧街坊从宣彤大道接入。"),
+            ("#fb7185", "② 双山东 (620,868) 紧凑菱形", "P1 临时环岛旁留空。P2 地面高速直通东湾咀，双山大道跨线接四角匝道。中环支线从 (255,845) 单独抬升。"),
+            ("#facc15", "③ 双山大道与望霞麓路绕避东彤山", "双山大道在 (611,834) 穿望霞麓路后接南口环岛。望霞麓路沿山南缘继续向东接东彤山道，社区内部用普通道路切分。"),
             ("#38bdf8", "④ 西津货站专用联络路 (P2)", "西津疏港高速北段 (148,735) 跨货铁立交直连西津集疏环路 (192,768)；中环滨海堤岸路陆侧退线留步道。"),
-            ("#e2e8f0", "⑤ 普通道路 (银白 · 生态有机街坊)", "围绕大道与支道自然展开，已清空双山东 (680,852) 立交预留区冲突小街，学校诊所入口放样后再定。"),
-            ("#10b981", "[超级绿道+水岸退线]", "中环堤岸 (479,712)–(508,707) 向陆侧退线留给步道；老港西石砌东留滩；东湾大道退岸保礁石。"),
+            ("#e2e8f0", "⑤ 两片住宅各留一个新入口", "先在 (649,845) 向南接东侧弧街，再从 (562,845) 接西林小环。两口错开北侧小街，公园内外圈保留。"),
+            (sub_map["road_greenway"]["color"], "滨水绿道", "宣湾南岸绿道沿陆侧绿带连续铺设，码头和沙滩由短步道接入。"),
             ("#818cf8", "[西津轻货港区] P2北向海运分流", "宣彤港·西津轻货港区经西津疏港高速北段转港区接线，航道直出西津北航门 GW_NW_SEA。")
         ],
         "02_交通专精_P1至P2有机路网细部图.png"
@@ -423,13 +499,13 @@ def main():
     save_out(
         c3, ov3,
         f"03｜宣彤市交通专精 v{tver} (P1-P5全景)：零断头S2外环 · 晴峡直连 · {ic_cnt}立交",
-        "对应交互网页：city.html?mode=traffic (双纵外环自由流 · 正交四向东峡涡轮 · R380m平曲线 · 12段真实海岸堤岸)",
+        "对应交互网页：city.html?mode=traffic（街坊路、九区岸线、宣铁与宣渡）",
         f"宣彤市现代综合交通体系 (v{tver})",
         [
-            ("#f97316", f"[高速不穿城+{ic_cnt}降级立交] 分期落地", "双山东改 (680,852) 小型菱形；东镜立交先留地按车流再建；西津/东溟均配货站专用联络路。"),
+            ("#f97316", f"[{ic_cnt} 处立交与环岛] 分期落地", "西津到东湾咀走地面高速，横路单独跨线。中环支线和东湾咀以东采用高架共线。镜湾北短跨学府大道后落地。"),
             ("#facc15", "[P3 东镜先行 · 晴澜门户起步]", "P3 先通东镜大道与云屏山隧道；晴澜先由晴澜门户独立起步，白沙洲大桥按避让双红线跨峡方案预留。"),
             ("#38bdf8", f"[全城 {collector_cnt} 条支道 · 滨水退线]", "中环堤岸与澄江滨江大道退至干燥内侧台地（0 处入水）；西津与东溟新增货站专用联络路。"),
-            ("#2563eb", "[P4 东西双跨水优先 · 隧道预留]", "先开东峡门户/东峡大桥与西津大桥，北环分段合龙；宣湾海底隧道留待跨湾通勤持续排队后启用。"),
+            ("#2563eb", "[P4 东峡先通生活桥]", "先建澄江生活桥和西津大桥。东站公交走东岸接线，北侧东峡大桥和宣湾海底隧道按需启用。"),
             ("#06b6d4", "[纯数字地铁+电车] 1/2/3/4号线 & T1-T5", "1/2/3/4号线与 T1–T5 覆盖全城；宣铁 S2 晴澜段经湿地另行复核，晴澜开区无需等待铁路。"),
             ("#c084fc", "[云翼机场+东溟独立运转]", "空港快速路短桥避水、航站楼与机场站退离跑道中心线至 (225,1215) 试摆；东溟可先依赖东溟门户独立运转。")
         ],
@@ -527,8 +603,8 @@ def main():
         "5,000–25,000 人对照 · 中环金融城、西津门户与东湾半岛",
         "P2 街坊与设施要点",
         [
-            ("#7e22ce", "高/低密办公 (摩天墙 + 隔音带)", "CBD 后排摩天写字楼挡高速噪音；西缘低密办公带隔离货车环路；老城旧厂洗白办公。"),
-            ("#1d4ed8", "高密商业 (中央站前 + 百货核)", "紧贴中央火车站与 T1 电车弧形大道，背后由弧形小巷走送货车绝不堵大门。"),
+            ("#7e22ce", "临海摩天主核 + 南麓多层办公", "中环码头至宣彤站布局全市唯一临海摩天群；云屏北麓与西缘用低密办公隔开快速路和货运噪音。"),
+            ("#1d4ed8", "站口商业裙房 + 西翼商业中心", "宣彤站口留换乘商业广场，西翼用商业综合体向海滨水街降高过渡，送货车走背街支路。"),
             ("#15803d", "TOD 滨海高层公寓 (步行通勤)", "紧挨中央站与西宣山公园，白领步行坐火车/电车上班不买私家车。"),
             ("#14b8a6", "东湾山海半岛", "顺海岸弧线与南坡等高线安排滨海礁石绿带、水街、梯田排屋和半山别墅。"),
             ("#eab308", "北涧过渡工业与西津货车环", "P2–P3 为过渡期。P4 山阳启建前退出西北工业和高排放设施，先联调西津门户接替容量。"),
@@ -636,7 +712,7 @@ def main():
             for f in traffic["features"]:
                 if f.get("subType") != sub_id or f.get("type") != "polyline" or f.get("phase", 9) > max_phase:
                     continue
-                pts = tx_pts(f["coords"], sct, oft)
+                pts = smooth_pts(tx_pts(f["coords"], sct, oft), 4.0 * sct)
                 col = hex_to_rgba(f.get("color", sub_map[sub_id]["color"]), 235 if sub_id != "transit_microbus" else 195)
                 if sub_id in ("transit_metro", "water_ferry"):
                     for i in range(len(pts) - 1):
@@ -702,7 +778,7 @@ def main():
             ("#eab308", f"有轨电车 T1–T5（{n_trm} 段）", "纯地面大道/支道中轴铺设（站距 ~450m），不入隧道，服务宣彤、学府谷、山阳、澄江与晴澜。"),
             ("#06b6d4", f"纯数字地铁 1–4号线（{n_met} 段）", "2号线拆分为 P3 镜湾—宣彤站与 P4 宣湾北延段；全线站点按地标与枢纽落位、零入水。"),
             ("#2563eb", "国铁 S1/S2/S3 & 货铁双网", "客铁五向拉通边界（含山阳会展与空铁过站）；货铁北西南三口联通 + 东溟港铁闭环，零进主城。"),
-            ("#10b981", f"覆盖率与全方式车库（{n_dep} 座）", "9 公交 + 3 电车 + 2 地铁 + 4 铁路段全落位；建成区 500m 95.5% · 核心 300m 93.0% · 枢纽 100%。"),
+            ("#10b981", f"覆盖率与全方式车库（{n_dep} 座）", "9 公交 + 3 电车 + 2 地铁 + 4 铁路段全落位。建成区 500m 内 95.4%，核心 300m 内 92.0%，枢纽 100%。"),
         ],
     )
     render_transit_png(
