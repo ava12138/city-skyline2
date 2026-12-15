@@ -18,5 +18,178 @@
   "note": "Initial stitched map from assets/raw_tiles (7 screenshots); replace via tools/map_import.py.",
   "mapId": "xuantong",
   "cityName": "宣彤市",
-  "planDoc": "docs/XUANTONG_PLAN.md"
+  "planDoc": "docs/XUANTONG_PLAN.md",
+  "terrain": {
+    "version": 1,
+    "dataset": "carto-20261214",
+    "generatedAt": "2026-12-15T00:09:04+08:00",
+    "generatedBy": "tools/terrain.py",
+    "source": "Carto (Cities: Skylines II)",
+    "exportedAt": "2026-12-14T23:51:35+08:00",
+    "crs": "EPSG:32631",
+    "elevationDatum": "relative to in-game origin; not sea level",
+    "notes": "Raw GeoTIFFs are uncompressed Int16 strips; terrain is a reference layer, not the sole truth. Planned earthworks may intentionally override natural relief.",
+    "registration": {
+      "frame": "map-pixel-1600",
+      "canvas": [
+        1600,
+        1600
+      ],
+      "playableRect": [
+        82.0,
+        87.0,
+        1508.0,
+        1513.0
+      ],
+      "rotationDeg": 0,
+      "method": "Carto playable raster mapped to playableRect; bilinear elevation, nearest depth; map pixel centres at +0.5",
+      "waterMaskIoU": 0.8384
+    },
+    "raw": {
+      "dir": "assets/terrain/raw/carto-20261214",
+      "files": {
+        "assets/terrain/raw/carto-20261214/宣彤_Elevation.tif": "cd19a983187daecb4caf51ca2db687b84e59b1301e175f34985f221106a34fd4",
+        "assets/terrain/raw/carto-20261214/宣彤_Depth.tif": "a2a91a49c17c8aa48628f7912f17e2a70075a731d0a204d69b3bdef052b89acc",
+        "assets/terrain/raw/carto-20261214/宣彤_Area_Boundary.json": "0a832b6988370b0284885c6c223b94bbb41a86426616b40932565d7ae6a4e934",
+        "assets/terrain/raw/carto-20261214/宣彤_Building_Boundary.json": "7b3c341900914e18d0dd34e12ef4731430003d878d1420afd59ccbd2832661e6",
+        "assets/terrain/raw/carto-20261214/宣彤_Network_Boundary.json": "48f191a02194485f0eac54c5a4891dbcfecf4163a34b48b2730004a4b4ae1488",
+        "assets/terrain/raw/carto-20261214/宣彤_Network_Centerline.json": "f1e6b96281ca34e0943dc3c3690de124b0d0ce6e44fe4b31788c4a09d436f8a6",
+        "assets/terrain/raw/carto-20261214/宣彤_POI_Location.json": "a703a716a2c3c4ec8c6558989e4963d7da40601cc28a900b2a2ff57914860af3",
+        "assets/terrain/raw/carto-20261214/宣彤_Route_Centerline.json": "d6f6e2d12f4d6b117c364146f5e2e3148ac0c2c898ef15e9b07c7ed6513e0cff",
+        "assets/terrain/raw/carto-20261214/宣彤_Zoning_Boundary.json": "d0f374f1a6210773c3b071cc2e100be112658e7a5479b8d47d59f8f688a4f9f0"
+      },
+      "elevation": {
+        "path": "assets/terrain/raw/carto-20261214/宣彤_Elevation.tif",
+        "width": 4096,
+        "height": 4096,
+        "pixelScaleM": 3.5,
+        "bits": 16,
+        "sampleFormat": "int16",
+        "noData": -32768.0
+      },
+      "depth": {
+        "path": "assets/terrain/raw/carto-20261214/宣彤_Depth.tif",
+        "width": 2048,
+        "height": 2048,
+        "pixelScaleM": 7.0,
+        "bits": 16,
+        "sampleFormat": "int16",
+        "noData": -32768.0
+      },
+      "omittedWorldFiles": [
+        "宣彤_WorldDepth.tif",
+        "宣彤_WorldElevation.tif"
+      ]
+    },
+    "derived": {
+      "elevation": {
+        "path": "assets/terrain/elevation-1600.png",
+        "sha256": "b66c9c736c86870a5305772945763c15e1b7e14d7d59dbde1c51e6d928b0786d",
+        "width": 1600,
+        "height": 1600,
+        "encoding": "uint16 PNG",
+        "units": "m",
+        "offsetM": 0.0,
+        "noData": 65535
+      },
+      "slope": {
+        "path": "assets/terrain/slope-1600.png",
+        "sha256": "b5e0ee3e9f1ac617f25c0cf8e08d94b42cda38f8af953c895f83336b81c4bfea",
+        "width": 1600,
+        "height": 1600,
+        "encoding": "uint8 PNG",
+        "units": "percent",
+        "note": "clipped to 0-255 percent for display; audits use the raw elevation"
+      },
+      "hillshade": {
+        "path": "assets/terrain/hillshade-1600.png",
+        "sha256": "0e64a1467e947a0e6c54049bf6576130881cedcdb64c4f9c33d979c4082e6c53",
+        "width": 1600,
+        "height": 1600,
+        "encoding": "uint8 PNG",
+        "note": "NW-hillshade for visual review"
+      },
+      "waterDepth": {
+        "path": "assets/terrain/water-depth-1600.png",
+        "sha256": "1cc14640e17d32fbeb0b2d809cd4be0553d886d3a5cdbabe181ccd7d1f7be729",
+        "width": 1600,
+        "height": 1600,
+        "encoding": "uint8 PNG",
+        "units": "m",
+        "note": "0 = land; rounded metres; audits use the raw Depth GeoTIFF"
+      },
+      "contours": {
+        "path": "assets/terrain/contours-1600.geojson",
+        "sha256": "8557f733e37452c926e1bff7bef76558538cc4a44ede2b3ce1f21e5000a79877",
+        "format": "GeoJSON",
+        "intervalM": 20.0,
+        "featureCount": 932,
+        "levelsM": [
+          20.0,
+          40.0,
+          60.0,
+          80.0,
+          100.0,
+          120.0,
+          140.0,
+          160.0,
+          180.0,
+          200.0,
+          220.0,
+          240.0,
+          260.0,
+          280.0,
+          300.0,
+          320.0,
+          340.0,
+          360.0,
+          380.0,
+          400.0,
+          420.0,
+          440.0,
+          460.0,
+          480.0,
+          500.0,
+          520.0,
+          540.0
+        ]
+      }
+    },
+    "stats": {
+      "elevationMinM": 0.0,
+      "elevationMaxM": 541.0,
+      "elevationStoredOffsetM": 0.0,
+      "waterAreaKm2": 45.5,
+      "contourFeatureCount": 932,
+      "contourLevels": [
+        20.0,
+        40.0,
+        60.0,
+        80.0,
+        100.0,
+        120.0,
+        140.0,
+        160.0,
+        180.0,
+        200.0,
+        220.0,
+        240.0,
+        260.0,
+        280.0,
+        300.0,
+        320.0,
+        340.0,
+        360.0,
+        380.0,
+        400.0,
+        420.0,
+        440.0,
+        460.0,
+        480.0,
+        500.0,
+        520.0,
+        540.0
+      ]
+    }
+  }
 }

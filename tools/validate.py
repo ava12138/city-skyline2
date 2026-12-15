@@ -28,7 +28,7 @@ from shapely.errors import GEOSException
 from shapely.geometry import Point
 from shapely.validation import explain_validity
 
-from district_geometry import district_shape, mask_shape
+from district_geometry import district_shape, mask_shape, polygon_rings
 from transit_geometry import (
     SNAP_TOL,
     dist as tg_dist,
@@ -409,7 +409,7 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def check_map_meta():
+def check_map_meta(playable):
     """Validate content/map.json when present (new agent-ingested map)."""
     path = os.path.join(CONTENT_DIR, "map.json")
     if not os.path.exists(path):
@@ -430,6 +430,67 @@ def check_map_meta():
             continue
         if meta.get(hash_key) and sha256_file(abs_path) != meta[hash_key]:
             err("map.json: `%s` hash mismatch: %s" % (key, rel))
+
+    terrain = meta.get("terrain")
+    if terrain is None:
+        return
+    if not isinstance(terrain, dict):
+        err("map.json: terrain must be an object")
+        return
+    for key in ("version", "dataset", "crs", "elevationDatum", "registration", "raw", "derived", "stats"):
+        if key not in terrain:
+            err("map.json: terrain missing `%s`" % key)
+    registration = terrain.get("registration") or {}
+    if registration.get("frame") != "map-pixel-1600":
+        err("map.json: terrain.registration.frame must be map-pixel-1600")
+    if list(registration.get("canvas") or []) != [1600, 1600]:
+        err("map.json: terrain.registration.canvas must be [1600, 1600]")
+    rect = registration.get("playableRect")
+    if not isinstance(rect, list) or [float(v) for v in rect] != [float(v) for v in playable]:
+        err("map.json: terrain.registration.playableRect differs from canvas playableRect")
+
+    raw = terrain.get("raw") or {}
+    raw_files = raw.get("files") or {}
+    if not raw_files:
+        err("map.json: terrain.raw.files is empty")
+    for rel_path, digest in raw_files.items():
+        abs_path = os.path.join(BASE_DIR, rel_path)
+        if not os.path.exists(abs_path):
+            err("map.json: terrain raw file missing: %s" % rel_path)
+        elif digest and sha256_file(abs_path) != digest:
+            err("map.json: terrain raw hash mismatch: %s" % rel_path)
+    for name in ("elevation", "depth"):
+        item = raw.get(name) or {}
+        if not item.get("path"):
+            err("map.json: terrain.raw.%s.path missing" % name)
+        elif item["path"] not in raw_files:
+            err("map.json: terrain.raw.%s.path is not listed in terrain.raw.files" % name)
+
+    derived = terrain.get("derived") or {}
+    derived_count = 0
+    for name in ("elevation", "slope", "hillshade", "waterDepth", "contours"):
+        item = derived.get(name)
+        if not isinstance(item, dict) or not item.get("path"):
+            err("map.json: terrain.derived.%s.path missing" % name)
+            continue
+        rel_path = item["path"]
+        abs_path = os.path.join(BASE_DIR, rel_path)
+        if not os.path.exists(abs_path):
+            err("map.json: terrain derived file missing: %s" % rel_path)
+            continue
+        derived_count += 1
+        if item.get("sha256") and sha256_file(abs_path) != item["sha256"]:
+            err("map.json: terrain derived hash mismatch: %s" % rel_path)
+        if name in ("elevation", "slope", "hillshade", "waterDepth"):
+            try:
+                with Image.open(abs_path) as image:
+                    if image.size != (1600, 1600):
+                        err("map.json: terrain derived %s must be 1600x1600 (got %s)" % (name, image.size))
+            except Exception as exc:
+                err("map.json: terrain derived %s cannot be opened (%s)" % (name, exc))
+    if derived_count == 5:
+        print("[OK] terrain: %s | raw files %d | derived files %d" % (
+            terrain.get("dataset"), len(raw_files), derived_count))
 
 
 def check_district_coverage(strategy, water):
@@ -484,7 +545,10 @@ def check_geometry(strategy, traffic, zoning):
     eco_mask = np.zeros((h, w), dtype=bool)
     for f in strategy["features"]:
         if f.get("layer") == "eco" and f.get("type") == "polygon":
-            eco_mask |= poly_mask(f["coords"], w, h)
+            for outer, *holes in polygon_rings(f):
+                eco_mask |= poly_mask(outer, w, h)
+                for hole in holes:
+                    eco_mask &= ~poly_mask(hole, w, h)
 
     yy, xx = np.mgrid[0:h, 0:w]
     hill_mask = ((xx - 564.0) ** 2 + (yy - 738.0) ** 2 <= 26.0 ** 2) | (
@@ -513,17 +577,24 @@ def check_geometry(strategy, traffic, zoning):
         if 0 <= iy < h and 0 <= ix < w and water[iy, ix]:
             err("zoning %s: facility falls in water at (%s,%s)" % (f.get("id"), px, py))
 
-    local_water_hits = 0
+    forbidden_by_type = {"road_local": water | eco_mask | hill_mask, "water_ferry": ~water}
     for f in traffic["features"]:
-        if f.get("subType") != "road_local" or f.get("type") != "polyline":
+        subtype = f.get("subType")
+        if subtype not in forbidden_by_type or f.get("type") != "polyline":
             continue
-        for px, py in f["coords"]:
-            ix, iy = int(round(px)), int(round(py))
-            if 0 <= iy < h and 0 <= ix < w and water[iy, ix]:
-                local_water_hits += 1
-                err("traffic %s: local road vertex in water at (%s,%s)" % (f.get("id"), px, py))
-    if local_water_hits == 0:
-        print("[OK] local roads: 0 water vertices")
+        coords = f["coords"]
+        forbidden = forbidden_by_type[subtype]
+        for a, b in zip(coords, coords[1:]):
+            count = max(2, math.ceil(math.dist(a, b) * 4) + 1)
+            x, y = np.rint(np.linspace(a, b, count)).astype(int).T
+            inside = (0 <= x) & (x < w) & (0 <= y) & (y < h)
+            x, y = x[inside], y[inside]
+            invalid = np.flatnonzero(forbidden[y, x])
+            if invalid.size:
+                index = invalid[0]
+                reason = "local road enters water or protected land" if subtype == "road_local" else "ferry route enters land"
+                err(f"traffic {f.get('id')}: {reason} near ({x[index]},{y[index]})")
+                break
 
     shorelines = traffic.get("shorelines", [])
     if shorelines:
@@ -545,8 +616,12 @@ def check_geometry(strategy, traffic, zoning):
                     err("traffic shoreline %s: missing `%s`" % (sid, key))
             if sh.get("shoreClass") not in valid_classes:
                 err("traffic shoreline %s: bad shoreClass `%s`" % (sid, sh.get("shoreClass")))
-            if sh.get("phase") not in range(1, 6):
-                err("traffic shoreline %s: bad phase `%s`" % (sid, sh.get("phase")))
+            phase = sh.get("phase")
+            if phase not in range(1, 6):
+                err("traffic shoreline %s: bad phase `%s`" % (sid, phase))
+            retire = sh.get("retirePhase")
+            if retire is not None and (retire not in range(2, 6) or phase not in range(1, retire)):
+                err("traffic shoreline %s: bad retirePhase `%s`" % (sid, retire))
             linked = sh.get("linkedRoadId")
             if linked and linked not in road_ids:
                 err("traffic shoreline %s: linkedRoadId `%s` not found in traffic.features" % (sid, linked))
@@ -908,7 +983,7 @@ def main():
     check_names(strategy, traffic, zoning, lexicon)
     check_refs(strategy, traffic, zoning)
     check_copy(lexicon)
-    check_map_meta()
+    check_map_meta(playable)
     check_geometry(strategy, traffic, zoning)
     check_transit(traffic, zoning, strategy, build_water_mask(), playable)
 

@@ -170,9 +170,9 @@ def apply_operations(base, operations):
         if kind == "set":
             path = str(op.get("path") or "")
             parts = [p for p in path.split(".") if p]
-            if len(parts) < 2 or parts[0] != "meta":
+            if len(parts) < 2 or parts[0] not in ("meta", "interchangeCatalog"):
                 raise ValueError(
-                    "operation %d: set.path must start with 'meta.' (display contract only)" % index
+                    "operation %d: set.path must start with 'meta.' or 'interchangeCatalog.' (display contract only)" % index
                 )
             target = dataset
             for part in parts[:-1]:
@@ -268,6 +268,7 @@ def cmd_status(args):
                          capture_output=True, encoding="utf-8")
     map_meta = load_json(os.path.join(CONTENT_DIR, "map.json")) if os.path.exists(
         os.path.join(CONTENT_DIR, "map.json")) else {}
+    terrain = map_meta.get("terrain") or {}
     proposals = sorted(os.listdir(PROPOSALS_DIR)) if os.path.isdir(PROPOSALS_DIR) else []
     backups = sorted(os.listdir(BACKUPS_DIR)) if os.path.isdir(BACKUPS_DIR) else []
     build_check = subprocess.run(
@@ -288,7 +289,12 @@ def cmd_status(args):
             "zoningBlocks": len(content["zoning"].get("blocks", [])),
             "zoningFacilities": len(content["zoning"].get("facilities", [])),
         },
-        "map": {"masterHash": map_meta.get("masterHash"), "source": map_meta.get("source")},
+        "map": {
+            "masterHash": map_meta.get("masterHash"),
+            "source": map_meta.get("source"),
+            "terrain": terrain.get("dataset"),
+            "terrainRegistered": bool(terrain.get("registration")),
+        },
         "gitDirty": bool(git.stdout.strip()),
         "proposals": proposals[-10:],
         "backups": backups[-10:],
