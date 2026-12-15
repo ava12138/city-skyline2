@@ -21,9 +21,13 @@
   .view-picker select { min-width: 116px; max-width: 148px; }
 }
 
-.feat-label { font-size: 13px; }
-.gw-label { font-size: 13px; text-anchor: middle; }
-.ic-pin-label { font-size: 11px; }
+/* 地图注记走“屏幕恒定”字号：--lu = 1 / 相机缩放，由 main.ts 挂在 #svg-main 上。
+ * 1 用户单位 = 1 图纸像素，导出时把烘焙值乘回 zoom，所以视图 PNG / A3 图纸拿到的仍是
+ * 下面的基准字号——屏幕上放大缩小不会改变图纸版面。 */
+#svg-main { --lu: 1; }
+.feat-label { font-size: calc(13px * var(--lu)); }
+.gw-label { font-size: calc(13px * var(--lu)); text-anchor: middle; }
+.ic-pin-label { font-size: calc(11px * var(--lu)); }
 .fac-label { font-size: 11px; }
 .metro-station-label {
   font-family: var(--font-sans);
@@ -32,7 +36,8 @@
   fill: #f8fafc;
   paint-order: stroke;
   stroke: #0f172a;
-  stroke-width: 2.8px;
+  /* 描边按 em 走：字号被 zoom 放大后光晕才不会显得过细 */
+  stroke-width: 0.24em;
   stroke-linejoin: round;
   text-anchor: middle;
   pointer-events: none;
@@ -43,24 +48,24 @@
 .metro-station.is-selected .metro-outline { stroke: #facc15; stroke-width: 2.4; }
 .stop-label {
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--lu));
   font-weight: 600;
   fill: #f8fafc;
   paint-order: stroke;
   stroke: #0f172a;
-  stroke-width: 2.8px;
+  stroke-width: 0.27em;
   stroke-linejoin: round;
   text-anchor: middle;
   pointer-events: none;
 }
 
 .zoning-district-label {
-  font-size: 27px;
+  font-size: calc(27px * var(--lu));
   font-weight: 700;
   text-anchor: middle;
   fill: #fff;
   stroke: #152434;
-  stroke-width: 5px;
+  stroke-width: 0.19em;
   paint-order: stroke;
   pointer-events: none;
 }
@@ -265,10 +270,32 @@
 .subhead-row:first-of-type { margin-top: 2px; }
 .subhead-row small { color: var(--muted); font-family: var(--font-mono); font-weight: 500; }
 .subhead-row button {
-  padding: 1px 6px;
+  padding: 3px 8px;
+  min-height: 22px;
   border: 1px solid var(--line-2);
   border-radius: 2px;
   font-size: 12px;
+}
+
+/* 细类分组里的“全 / 关”：以前靠内联样式，点起来只有 17px 高。 */
+.cat-header button {
+  padding: 2px 8px;
+  min-height: 22px;
+  font-size: 11.5px;
+}
+
+/* 开关行右侧的一句说明，11px 起，不再用 small 的 80% 默认值。 */
+.row-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
 }
 
 /* Phase comparison */
@@ -332,16 +359,14 @@
 
 .hud-shore-legend .shore-swatch { flex-shrink: 0; }
 
-@media (max-width: 1180px) {
-  .feat-label { font-size: 16px; }
-  .fac-label { font-size: 15px; }
-  .gw-label { font-size: 15px; }
-  .ic-pin-label { font-size: 13px; }
-  .metro-station-label { font-size: 14px; }
-}
-@media (max-width: 1360px) {
-  .fac-label { font-size: 12.5px; }
-}
+/* 原来的 1180 / 1360 断点靠加大用户单位字号来补偿小窗口，现在 --lu 已经按缩放
+ * 统一补偿，窗口宽度不再参与字号决策，故删掉那组覆写（fac / metro 两处本就由 JS 写内联字号）。 */
+
+/* 低倍时收起路线牌 / 地铁牌 / 预留角标：全景下它们只有 4–7px，读不出编号只剩噪点。
+ * 带 .zoom-gated 的元素在导出时不烘焙 display，所以图纸 / 视图 PNG 照旧带牌面。 */
+#svg-main.is-overview .zoom-gated { display: none; }
+/* 「不拆路预留」是刻意要核对的东西，开启时即便在全景也保留角标。 */
+#svg-main.highlight-reserve .reserve-badge.zoom-gated { display: inline; }
 
 /* Canvas scene layer (docs/CITY_CANVAS_RENDER_GUIDE.md §3).  Lives between the
    base photo and #svg-main; only painted when the city renderer is "canvas". */
@@ -400,9 +425,13 @@
 #svg-main.has-shore-selection .layer-traffic .feat-shape:not(.shore-linked) { opacity: .24 !important; }
 #svg-main.has-corridor .layer-traffic .feat-shape:not(.corridor-match):not(.shore-linked) { opacity: .16 !important; }
 #svg-main.skeleton .layer-traffic .feat-shape.is-context:not(.is-selected):not(.shore-linked) { opacity: .16 !important; }
-/* 骨架读法下底纹只作背景：不可点、不出 tooltip。切"全量"读法后恢复可点，
-   要编辑支路就切全量——这条和 pick.ts 的 registerFeaturePick() 必须一致。 */
-#svg-main.skeleton .layer-traffic .feat-shape.is-context { pointer-events: none; }
+/* 底纹压暗只跟细类走：岸线关联的退线道路（.shore-linked）在骨架读法下同样压成底纹，
+   只有"岸线阅读态"（.highlight-shore，岸线按需叠加）才豁免——那时它们是核对退线的对象。
+   与 scene-canvas.ts → trafficAlpha() 的同一条判定必须一致，否则 canvas↔svg 门禁会抖。 */
+#svg-main.skeleton:not(.highlight-shore) .layer-traffic .feat-shape.is-context.shore-linked:not(.is-selected) { opacity: .16 !important; }
+/* 骨架读法下底纹压到 .16，但仍然可点：这里故意不再写 pointer-events:none。
+   看得见却点不动是最差的交互；"点骨架先命中骨架、点空白处的底纹也能选中它"
+   由拾取优先级负责（pick.ts → PICK_PRIORITY.context），不靠吞掉事件。 */
 #svg-main.highlight-reserve .layer-traffic .feat-shape:not(.is-reserve) { opacity: .18 !important; }
 #svg-main.highlight-shore .layer-traffic .feat-shape:not(.shore-linked) { opacity: .18 !important; }
 
@@ -570,6 +599,10 @@
   outline: none;
 }
 .search-card input[type="search"]:focus { border-color: var(--accent); }
+.search-card input[type="search"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .search-results {
   display: flex;
   flex-direction: column;
@@ -647,6 +680,42 @@
 }
 .layer-details[open] summary { margin-bottom: 7px; }
 .layer-details:not([open]) summary { color: var(--muted); }
+
+/* 折叠行也是按钮：给到 26px 的可点高度，鼠标指上去有反馈。 */
+.filter-detail > summary,
+.layer-details summary,
+.ic-legend-details summary {
+  position: relative;
+  padding: 5px 18px 5px 0;
+  margin: -2px 0;
+  border-radius: var(--radius-sm);
+  /* 三处折叠行统一成「整行可点 + 右端 +/−」，不再用原生 ▶（它会把文字推离 18px 锚线）。 */
+  list-style: none;
+}
+
+.filter-detail > summary::-webkit-details-marker,
+.layer-details summary::-webkit-details-marker,
+.ic-legend-details summary::-webkit-details-marker { display: none; }
+
+.filter-detail > summary::after,
+.layer-details summary::after,
+.ic-legend-details summary::after {
+  content: "+";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.filter-detail[open] > summary::after,
+.layer-details[open] summary::after,
+.ic-legend-details[open] summary::after { content: "−"; }
+.filter-detail > summary:hover,
+.layer-details summary:hover,
+.ic-legend-details summary:hover { color: var(--ink); }
 
 /* Route categories */
 .route-cat-summary {
@@ -727,7 +796,8 @@
 .metro-key-head small { color: var(--muted); font-size: 12px; font-weight: 400; }
 .metro-line-chips {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 按可用宽度自适应换行：四列在 280px 左栏里会把「1号线」截成「1号」 */
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: 4px;
   margin-top: 4px;
 }
@@ -876,8 +946,8 @@
   margin: 8px 0 10px;
   padding: 9px 10px;
   border: 1px solid var(--line-2);
-  border-radius: 6px;
-  background: var(--surface-2, rgba(15, 23, 42, 0.04));
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -891,7 +961,7 @@
 .transit-badge {
   display: inline-block;
   padding: 1px 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -899,7 +969,7 @@
 }
 .transit-deferred {
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: rgba(245, 158, 11, 0.16);
   color: #b45309;
   font-size: 12px;
@@ -918,7 +988,7 @@
   width: 100%;
   padding: 3px 6px;
   border: 1px solid var(--line-2);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink);
   font-size: 12.5px;
@@ -932,7 +1002,7 @@
   justify-content: center;
   min-width: 18px;
   height: 16px;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--line-2);
   font-style: normal;
   font-family: var(--font-mono);
@@ -1086,16 +1156,16 @@
   cursor: pointer;
 }
 .compare-toggle input { flex-shrink: 0; }
-.compare-slider { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+.compare-slider { width: 100%; height: 16px; margin-top: 8px; accent-color: var(--accent); }
 .compare-slider:disabled { opacity: .35; }
 .compare-label {
   fill: var(--accent);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--lu));
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--map-label-stroke);
-  stroke-width: 3px;
+  stroke-width: 0.23em;
   stroke-linejoin: round;
 }
 .compare-note { color: var(--accent); }
@@ -1136,7 +1206,7 @@
   margin-bottom: 3px;
   padding: 4px 6px;
   border: 1px solid var(--line-2);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -1149,7 +1219,7 @@
 .site-ref {
   padding: 2px 6px;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--panel-2);
   color: var(--ink-2);
   font-family: var(--font-mono);
@@ -1218,6 +1288,13 @@
   .statusbar .status-left #metric-readout { display: none; }
   .draft-chip { max-width: 150px; }
 }
+
+/* 窄栏（左栏收到 214–272px）时先保证文字读得全，再谈密度：
+   两列图层勾选、四列地铁线路牌、开关行的小注都会截掉半句中文。 */
+@media (max-width: 1180px) {
+  .layer-grid { grid-template-columns: minmax(0, 1fr); }
+  .row-note { display: none; }
+}
 /* ── 几何拾取的交互态（hover / 同址选单 / 同址列表） ────────
  * 只加交互反馈，不动表现层：配色沿用 --panel / --line / --accent，
  * 字号与右栏卡片一致，不引入新组件库。 */
@@ -1246,7 +1323,7 @@
   padding: 2px 6px 6px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: .06em;
 }
 .pick-item {
@@ -1258,7 +1335,7 @@
   padding: 5px 6px;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -1273,7 +1350,7 @@
   grid-column: 2;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.35;
 }
 
@@ -1293,7 +1370,7 @@
   padding: 4px 6px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font: 12px/1.4 var(--font-sans);
   text-align: left;
@@ -1301,7 +1378,18 @@
 }
 .pick-alt:hover { border-color: var(--accent); }
 .pick-alt i { flex: none; width: 11px; height: 3px; border-radius: 2px; align-self: center; }
-.pick-alt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 同址列表里名称就是判别依据（“西津地铁车辆段出入段线（接 1/2/4 号线）”），
+   单行省略号会把区分点吃掉，这里放两行。 */
+.pick-alt span {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .pick-alt small {
   margin-left: auto;
   flex: none;
@@ -1311,3 +1399,119 @@
 }
 .pick-alts-warn { margin-bottom: 6px; color: var(--ochre); font-size: 12px; line-height: 1.5; }
 .pick-alts-warn .link-button { margin: 4px 0 0; display: flex; }
+
+/* 同址提示：canvas 模式里线条/色块没有 DOM 节点，hover 提示由 main.ts 补这一行。 */
+#tooltip .tip-same {
+  display: block;
+  margin-top: 3px;
+  color: var(--moss);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+/* canvas 模式的 hover 复刻：外层光晕 + 内层本色边（见 main.ts showGeoHover）。 */
+#hover-geo { pointer-events: none; }
+
+/* 高倍细节层（docs/CITY_CANVAS_RENDER_GUIDE.md §16.1）：可见区按 zoom 重画的锐利覆盖层，
+   位置/尺寸写成地图单位，随 #stage 一起缩放；只在 canvas 渲染器 + zoom ≥ 1.3 时显示。 */
+#detail-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  pointer-events: none;
+}
+
+/* 键盘快捷键总览（? 或 H）：内容由 src/pages/city/shortcuts.ts 生成。 */
+.kbd-help {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(12, 10, 8, .55);
+  backdrop-filter: blur(2px);
+}
+.kbd-help[hidden] { display: none; }
+.kbd-help-card {
+  width: min(880px, 100%);
+  max-height: min(78vh, 720px);
+  overflow: auto;
+  padding: 18px 20px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+}
+.kbd-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-2);
+}
+.kbd-help-head b {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.kbd-help-head button {
+  padding: 3px 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: 12px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+.kbd-help-head button:hover { border-color: var(--accent); }
+.kbd-help-body {
+  columns: 2;
+  column-gap: 26px;
+}
+@media (max-width: 900px) { .kbd-help-body { columns: 1; } }
+.kbd-group { break-inside: avoid; margin-bottom: 14px; }
+.kbd-group-title {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+.kbd-row {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.kbd-row.is-primary { color: var(--ink); }
+.kbd-row kbd {
+  justify-self: start;
+  min-width: 26px;
+  padding: 1px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: center;
+}
+.kbd-help-foot {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}

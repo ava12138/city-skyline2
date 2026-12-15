@@ -22,13 +22,21 @@ function initRailHints(): void {
     rail.appendChild(scroll);
     rail.appendChild(hint);
 
+    let pending = false;
     const update = () => {
-      const overflow = scroll.scrollHeight > scroll.clientHeight + 6;
-      hint.classList.toggle("show", overflow);
-      hint.classList.toggle(
-        "at-end",
-        scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 6
-      );
+      // Coalesce: the rail is observed by both ResizeObserver and
+      // MutationObserver, and a single render can fire several times.  Reading
+      // scrollHeight/clientHeight forces layout, so do it once per frame and
+      // only touch the class list when the answer actually changed.
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(() => {
+        pending = false;
+        const overflow = scroll.scrollHeight > scroll.clientHeight + 6;
+        const atEnd = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 6;
+        if (hint.classList.contains("show") !== overflow) hint.classList.toggle("show", overflow);
+        if (hint.classList.contains("at-end") !== atEnd) hint.classList.toggle("at-end", atEnd);
+      });
     };
 
     scroll.addEventListener("scroll", update, { passive: true });
@@ -52,8 +60,15 @@ export function setCampaign(code: string, meta: string): void {
   if (metaEl) metaEl.textContent = meta;
 }
 
+/** 阶段名自带 "P1 " 前缀；标题位已经单独显示阶段码时，先剥掉它，避免 "P1 P1 彤湾起步"。 */
+export function stripPhaseCode(text: string): string {
+  const raw = String(text || "");
+  const stripped = raw.replace(/^P\s*\d+\s*[·・:：\-—]?\s*/i, "").trim();
+  return stripped || raw.trim();
+}
+
 export function shortPhaseName(name: string, max = 16): string {
-  const base = String(name || "").split(/[：:]/)[0].trim();
+  const base = stripPhaseCode(String(name || "").split(/[：:]/)[0]);
   return base.length > max ? base.slice(0, max) + "…" : base;
 }
 

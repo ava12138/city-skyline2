@@ -26,13 +26,15 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pickPort } from "./net_port.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.find((a) => a.startsWith(`--${name}=`)) || `--${name}=${fallback}`).slice(name.length + 3);
 const OUT = arg("out", ".plan/visual/baseline");
 const MATRIX = arg("matrix", "core");
 const APP_PORT = Number(arg("port", 5811));
-const CDP_PORT = Number(arg("cdp", 9491));
+const CDP_PORT_HINT = Number(arg("cdp", 9491));
+let CDP_PORT = CDP_PORT_HINT;
 const EXTRA_PARAMS = args.filter((a) => a.startsWith("--param=")).map((a) => a.slice(8));
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 const VIEWPORT = { width: 1440, height: 900 };
@@ -135,6 +137,8 @@ async function main() {
   }
   mkdirSync(OUT, { recursive: true });
   const server = spawn(process.execPath, [join(process.cwd(), "tools", "serve.mjs"), `--port=${APP_PORT}`], { stdio: "ignore" });
+  CDP_PORT = await pickPort(CDP_PORT_HINT);
+  if (CDP_PORT !== CDP_PORT_HINT) console.log(`[INFO] CDP :${CDP_PORT_HINT} 不可用，改用 :${CDP_PORT}`);
   const profile = join(tmpdir(), "xuantong-visual-" + Date.now());
   mkdirSync(profile, { recursive: true });
   const child = spawn(

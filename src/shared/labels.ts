@@ -100,9 +100,12 @@ export function appendPriorityLabels(
     // The bottom is padded harder than the top: `getBBox()` of CJK glyphs extends
     // ~0.7em below the baseline, well past the nominal line box.
     const box: Box = { x0: x - width / 2, y0: y - ch * 0.8, x1: x + width / 2, y1: y + ch * 0.25 };
-    const padX = 2;
-    const padTop = 2;
-    const padBottom = 7;
+    // 呼吸量按字号走：注记是“屏幕恒定”的（用户单位 = 基准 / zoom），
+    // 固定 2/2/7 用户单位在全景下相对就小了四倍，两行字会挤到一起去。
+    const padScale = Math.max(1, charWidth / 8);
+    const padX = 2 * padScale;
+    const padTop = 2 * padScale;
+    const padBottom = 7 * padScale;
     const hit = boxes.some(
       (b) =>
         !(

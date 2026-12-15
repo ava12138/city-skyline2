@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — 待迁移：这几个大模块还没接回类型检查，迁移方案见 docs/TYPECHECK.md
 /**
  * Land-use layer of the merged city workbench.
  *
@@ -361,7 +361,8 @@ export function createZoningLayer(ctx) {
 
     const labels = opts.labels;
     // 交通模式只画交通内容：放大时不再冒出街区名 / 片区名，地图保持干净。
-    const canLabel = opts.showLabels && ctx.mode() !== "traffic";
+    // 色块关掉时街区名 / 片区名一起收：只留字会读成“地块还在”，也是压盖来源。
+    const canLabel = opts.showLabels && opts.showZones !== false && ctx.mode() !== "traffic";
     if (canLabel && labelMode === "detail") {
       [...blocks]
         .sort((a, b) => areaOf(b) - areaOf(a))
@@ -533,6 +534,8 @@ export function createZoningLayer(ctx) {
     }
     const obj = data.blocks.find((b) => b.id === selection.id);
     if (!obj) return false;
+    // 色块被“用地色块”勾选或用地类型开关收掉时，不再追加填充 / 描边 / 名牌。
+    if (!drawnBlockIds.has(obj.id)) return false;
     // 色块是一个批量 innerHTML 建出来的组，按 id 单查比维护 684 条引用便宜。
     blockGroup?.querySelectorAll(`[data-zone-id="${obj.id}"]`).forEach((el) => el.classList.add("is-selected"));
     const meta = ztMap[obj.zoneType] || { color: obj.color };

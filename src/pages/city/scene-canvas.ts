@@ -382,22 +382,14 @@ function traceBlocks(ctx: CanvasRenderingContext2D, spec: SceneSpec, spot: strin
 }
 
 /**
- * Per-feature dim cascade, replicating style.css L373–381 exactly: all rules
- * are `!important` with equal specificity, so the LAST matching line wins
+ * Per-feature dim cascade lives in `dim.ts` (pure, unit-tested); it replicates the
+ * `.is-context` / `.shore-linked` rules in style.css exactly: every rule is
+ * `!important` with equal specificity, so the LAST matching line wins
  * (highlight-shore overrides corridor overrides has-selection …).
  * Selection-driven dims (has-selection / has-shore-selection / has-corridor)
  * are baked too — the traffic bitmap key carries the selection signature.
  */
-function trafficAlpha(l: { id: string; isContext: boolean; isReserve: boolean; shoreLinked: boolean; corridorMatch: boolean }, view: SceneView): number {
-  let a = 1;
-  if (view.selectedKind === "feature" && l.id !== view.selectedId && !l.shoreLinked) a = 0.32;
-  if (view.selectedKind === "shore" && !l.shoreLinked) a = 0.24;
-  if (view.corridorCode && !l.corridorMatch && !l.shoreLinked) a = 0.16;
-  if (view.readMode === "skeleton" && l.isContext && l.id !== view.selectedId && !l.shoreLinked) a = 0.16;
-  if (view.highlightReserve && !l.isReserve) a = 0.18;
-  if (view.highlightShore && !l.shoreLinked) a = 0.18;
-  return a;
-}
+import { trafficAlpha } from "./dim";
 
 /**
  * Trace lines/dots in style-runs: consecutive same-style polylines share one

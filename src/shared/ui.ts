@@ -9,12 +9,31 @@ export function phaseMeta(p: PhaseDef): string {
   return p.meta || p.pop || "";
 }
 
+const phaseButtonCache = new WeakMap<
+  HTMLElement,
+  { phases: PhaseDef[]; active: number; onSelect: (phase: number) => void }
+>();
+
 export function renderPhaseButtons(
-  container: HTMLElement,
+  container: HTMLElement | null,
   phases: PhaseDef[],
   active: number,
   onSelect: (phase: number) => void
 ): void {
+  if (!container) return;
+  // Re-rendering five buttons on every phase click (and every render) is
+  // needless DOM churn; the content only depends on the phase list + active id.
+  const cached = phaseButtonCache.get(container);
+  if (
+    cached &&
+    cached.phases === phases &&
+    cached.active === active &&
+    cached.onSelect === onSelect &&
+    container.childElementCount
+  ) {
+    return;
+  }
+  phaseButtonCache.set(container, { phases, active, onSelect });
   container.innerHTML = phases
     .map((p) => {
       const classes = ["phase-node"];
@@ -71,23 +90,40 @@ export function populatePhaseSelect(
     .join("");
 }
 
+export interface GuideRenderOptions {
+  /**
+   * 首屏只展开前 N 条，其余折进「展开全部」。
+   * 右栏默认态是"此刻要用的 3 条 + 可展开的全量"，不是一整面说明墙；0 表示全部展开。
+   */
+  collapseAfter?: number;
+}
+
 export function renderGuide(
   titleEl: HTMLElement | null,
   bodyEl: HTMLElement | null,
   copy: UiCopy | undefined,
-  fallbackTitle: string
+  fallbackTitle: string,
+  options: GuideRenderOptions = {}
 ): void {
   if (titleEl) titleEl.textContent = copy?.guideTitle || fallbackTitle;
   if (!bodyEl) return;
   const guide = copy?.guide || [];
-  bodyEl.innerHTML = guide
+  const items = guide
     .map((item) => {
       if (!item) return "";
       if (typeof item === "string") return `<p class="rail-copy">${escapeHtml(item)}</p>`;
       const title = item.title ? `<b>${escapeHtml(item.title)}</b>` : "";
       return `<p class="rail-copy">${title}${escapeHtml(item.body || "")}</p>`;
     })
-    .join("");
+    .filter(Boolean);
+  const collapseAfter = Math.max(0, options.collapseAfter ?? 0);
+  bodyEl.innerHTML =
+    collapseAfter > 0 && items.length > collapseAfter
+      ? items.slice(0, collapseAfter).join("") +
+        `<details class="guide-more"><summary>展开全部 ${items.length} 条</summary>` +
+        items.slice(collapseAfter).join("") +
+        "</details>"
+      : items.join("");
 }
 
 export function findView(views: ViewDef[], id: string | undefined): ViewDef | undefined {

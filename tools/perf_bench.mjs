@@ -5,17 +5,26 @@
  * reports navigation, phase-switch, selection and wheel-zoom timings.
  *
  * Usage: node tools/perf_bench.mjs [--out=.plan/perf/latest.json] [--label=baseline]
+ *        [--query=renderer=canvas|svg] [--gpu]
+ *
+ * ⚠️ 渲染器是 canvas 时，默认的 --disable-gpu（软件光栅）会**严重高估** canvas 的
+ * 位图 blit 成本：同一构建软件光栅下综合模式切阶段 76 ms、选中重画 70 ms，开 GPU
+ * 后是 8.7 ms / 11 ms（同时 svg 模式是 21.7 / 33 ms）。所以比较渲染器、或判断
+ * "交互卡不卡"时加 --gpu；只在需要逐像素确定性时用软件光栅。
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pickPort } from "./net_port.mjs";
 
 const APP_PORT = Number(process.env.PERF_PORT || 5770);
-const CDP_PORT = Number(process.env.PERF_CDP_PORT || 9444);
+const CDP_PORT_HINT = Number(process.env.PERF_CDP_PORT || 9444);
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 const args = process.argv.slice(2);
 const label = (args.find((a) => a.startsWith("--label=")) || "--label=run").slice(8);
+/** 见文件头：canvas 渲染器的时延只有开 GPU 才代表真实交互体验。 */
+const USE_GPU = args.includes("--gpu");
 const outFile = (args.find((a) => a.startsWith("--out=")) || "--out=.plan/perf/latest.json").slice(6);
 // Append extra query params to every city URL, e.g. --query=renderer=canvas.
 const EXTRA_QUERY = (args.find((a) => a.startsWith("--query=")) || "").slice(8);
@@ -195,13 +204,15 @@ async function main() {
   const server = spawn(process.execPath, [join(process.cwd(), "tools", "serve.mjs"), `--port=${APP_PORT}`], {
     stdio: "ignore",
   });
+  const CDP_PORT = await pickPort(CDP_PORT_HINT);
+  if (CDP_PORT !== CDP_PORT_HINT) console.log(`[INFO] CDP :${CDP_PORT_HINT} 不可用，改用 :${CDP_PORT}`);
   const profile = join(tmpdir(), "xuantong-perf-" + Date.now());
   mkdirSync(profile, { recursive: true });
   const child = spawn(
     browser,
     [
       "--headless=new",
-      "--disable-gpu",
+      ...(USE_GPU ? ["--enable-gpu-rasterization", "--ignore-gpu-blocklist"] : ["--disable-gpu"]),
       "--no-first-run",
       "--window-size=1440,900",
       `--remote-debugging-port=${CDP_PORT}`,

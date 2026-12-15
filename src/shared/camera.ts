@@ -18,6 +18,14 @@ export class Camera {
   readonly maxZoom: number;
   private lastWidth = 0;
   private lastHeight = 0;
+  /**
+   * Cached viewport rect.  `toMap()` runs on every pointer move (and therefore
+   * on every pan frame), so it must not call `getBoundingClientRect()`: reading
+   * layout right after `apply()` wrote a transform forces a synchronous
+   * style+layout pass over the whole 1600×1600 stage.  The rect only changes on
+   * resize / rail collapse, which the observer below catches.
+   */
+  private rect = { left: 0, top: 0, width: 0, height: 0 };
 
   constructor(
     private readonly viewport: HTMLElement,
@@ -29,19 +37,37 @@ export class Camera {
     this.maxZoom = options.maxZoom ?? 4.2;
     this.lastWidth = this.viewport.clientWidth;
     this.lastHeight = this.viewport.clientHeight;
+    this.measure();
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => this.measure()).observe(this.viewport);
+    }
+  }
+
+  /** Refresh the cached viewport rect (called on resize, not per frame). */
+  private measure(): void {
+    const r = this.viewport.getBoundingClientRect();
+    this.rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+
+  /** Fallback for the very first frame, before CSS/ResizeObserver have run. */
+  private ensureMeasured(): void {
+    if (!this.rect.width || !this.rect.height) this.measure();
   }
 
   apply(): void {
+    // No layout reads here: this runs on every pan frame, and `clientWidth`
+    // right after the transform write would force a synchronous layout pass
+    // over the whole 1600×1600 stage.  The ResizeObserver above keeps the
+    // cached rect current instead.
     this.stage.style.transform = `translate(${this.panX}px,${this.panY}px) scale(${this.zoom})`;
-    this.lastWidth = this.viewport.clientWidth;
-    this.lastHeight = this.viewport.clientHeight;
     this.options.onChange?.();
   }
 
   /** Keep the map center and zoom when a rail collapses or the window resizes. */
   resize(): void {
-    const width = this.viewport.clientWidth;
-    const height = this.viewport.clientHeight;
+    this.measure();
+    const width = this.rect.width;
+    const height = this.rect.height;
     if (!this.lastWidth || !this.lastHeight || (width === this.lastWidth && height === this.lastHeight)) {
       return;
     }
@@ -55,35 +81,36 @@ export class Camera {
   }
 
   fit(padding = 24): void {
-    const z = Math.min(
-      (this.viewport.clientWidth - padding * 2) / this.size,
-      (this.viewport.clientHeight - padding * 2) / this.size
-    );
+    this.measure();
+    const width = this.rect.width;
+    const height = this.rect.height;
+    const z = Math.min((width - padding * 2) / this.size, (height - padding * 2) / this.size);
     this.zoom = Math.max(this.minZoom, z);
-    this.panX = (this.viewport.clientWidth - this.size * this.zoom) / 2;
-    this.panY = (this.viewport.clientHeight - this.size * this.zoom) / 2;
+    this.panX = (width - this.size * this.zoom) / 2;
+    this.panY = (height - this.size * this.zoom) / 2;
     this.apply();
   }
 
   focusBox(x0: number, y0: number, x1: number, y1: number): void {
+    this.measure();
+    const width = this.rect.width;
+    const height = this.rect.height;
     const z = Math.max(
       this.minZoom,
       Math.min(
         this.maxZoom,
-        Math.min(
-          (this.viewport.clientWidth - 24) / Math.max(1, x1 - x0),
-          (this.viewport.clientHeight - 24) / Math.max(1, y1 - y0)
-        )
+        Math.min((width - 24) / Math.max(1, x1 - x0), (height - 24) / Math.max(1, y1 - y0))
       )
     );
     this.zoom = z;
-    this.panX = this.viewport.clientWidth / 2 - ((x0 + x1) / 2) * z;
-    this.panY = this.viewport.clientHeight / 2 - ((y0 + y1) / 2) * z;
+    this.panX = width / 2 - ((x0 + x1) / 2) * z;
+    this.panY = height / 2 - ((y0 + y1) / 2) * z;
     this.apply();
   }
 
   zoomAt(clientX: number, clientY: number, deltaY: number): void {
-    const r = this.viewport.getBoundingClientRect();
+    this.ensureMeasured();
+    const r = this.rect;
     const mx = clientX - r.left;
     const my = clientY - r.top;
     const next = Math.max(
@@ -116,20 +143,28 @@ export class Camera {
   }
 
   toMap(clientX: number, clientY: number): { x: number; y: number } {
-    const r = this.stage.getBoundingClientRect();
+    // Same result as reading `stage.getBoundingClientRect()` (the stage is
+    // translated by `pan` and scaled by `zoom`, origin 0 0), but with no layout
+    // read — this is called on every pointer move.
+    this.ensureMeasured();
+    const r = this.rect;
     return {
-      x: ((clientX - r.left) / r.width) * this.size,
-      y: ((clientY - r.top) / r.height) * this.size,
+      x: (clientX - r.left - this.panX) / this.zoom,
+      y: (clientY - r.top - this.panY) / this.zoom,
     };
   }
 
   /** Map-space rectangle currently visible through the viewport, with padding. */
   visibleBounds(paddingPx = 10): { x0: number; y0: number; x1: number; y1: number } {
+    // Cached size: this is called while a scene is being built (labels,
+    // selection tags), i.e. right after DOM writes, where `clientWidth` would
+    // force a synchronous layout.
+    this.ensureMeasured();
     const pad = paddingPx / this.zoom;
     const left = -this.panX / this.zoom;
     const top = -this.panY / this.zoom;
-    const right = (this.viewport.clientWidth - this.panX) / this.zoom;
-    const bottom = (this.viewport.clientHeight - this.panY) / this.zoom;
+    const right = (this.rect.width - this.panX) / this.zoom;
+    const bottom = (this.rect.height - this.panY) / this.zoom;
     return {
       x0: Math.max(0, left + pad),
       y0: Math.max(0, top + pad),

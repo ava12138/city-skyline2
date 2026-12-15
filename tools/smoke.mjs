@@ -10,11 +10,13 @@
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { pickPort } from "./net_port.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const APP_PORT = 5760;
-const CDP_PORT = 9333;
+/** 首选调试端口；真正用哪个由 pickPort() 现挑（Windows 保留端口段会让写死的端口 bind 失败）。 */
+const CDP_PORT_HINT = Number(process.env.CDP_PORT || 9333);
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 
 function findBrowser() {
@@ -335,6 +337,10 @@ async function main() {
   const server = spawn(process.execPath, [join(process.cwd(), "tools", "serve.mjs"), `--port=${APP_PORT}`], {
     stdio: "ignore",
   });
+  // 调试端口现挑：Windows 的保留端口段（Hyper-V/WSL）会让写死的端口 bind 失败，
+  // 表现是浏览器起来了却没有 DevTools 端口、页面永远不 ready。先挑一个能 bind 的。
+  const CDP_PORT = await pickPort(CDP_PORT_HINT);
+  if (CDP_PORT !== CDP_PORT_HINT) console.log(`[INFO] CDP :${CDP_PORT_HINT} 不可用，改用 :${CDP_PORT}`);
   const profile = join(tmpdir(), "xuantong-smoke-" + Date.now());
   const child = spawn(
     browser,
@@ -713,7 +719,7 @@ async function main() {
               nodes[0].querySelectorAll('.metro-ring').length === 2;
           })()`],
           ["公交细站默认关闭但地铁站常显", `(() => {
-            return document.querySelectorAll('#svg-main .all-stops-layer circle').length === 0 &&
+            return window.__cityStopDots() === 0 &&
               document.querySelectorAll('#svg-main .metro-ring').length >= ${expectedMetroStations};
           })()`],
           ["Metro selection keeps its line color", `(() => {
@@ -736,22 +742,67 @@ async function main() {
             window.__dragMap(m[0], m[1], -96, -44);
             return ok;
           })()`],
-          ["骨架读法下底纹道路不可点", `(() => {
+          ["骨架读法下底纹道路仍可点（看得见就点得到）", `(() => {
             ${PICK_HELPERS}
             document.querySelector('#read-mode-group button[data-read="skeleton"]').click();
-            const local = window.__lines().find((l) => l.sub === 'road_local');
-            if (!local) return false;
-            const isCanvas = window.__cityRenderer && window.__cityRenderer() === 'canvas';
-            const noPointer = isCanvas
-              ? !window.__cityPickables().traffic.some((f) => f.id === local.id)
-              : (() => { const el = document.querySelector('polyline[data-feature-id="' + local.id + '"]'); return !el || getComputedStyle(el).pointerEvents === 'none'; })();
-            document.getElementById('btn-clear-sel').click();
-            const m = window.__midOf(local);
-            window.__clickMap(m[0], m[1]);
+            // 底纹线一律压到 0.16，全城 429 条都在画，靠"孤立中点"找位置不现实；
+            // 改成逐条把视野推到 2.2× 再问拾取表：唯一候选的那条才算可测位置。
+            const lines = window.__lines().filter((l) => l.sub === 'road_local');
+            let spot = null;
+            for (const line of lines) {
+              const m = window.__midOf(line);
+              window.__focusMap(m[0], m[1], 2.2);
+              const hits = window.__cityPick(m[0], m[1]);
+              if (hits.length === 1 && hits[0].id === line.id) { spot = { line, m }; break; }
+            }
+            if (!spot) return false;
+            // 注意：全景按钮 btn-clear-sel 会连视野一起复位，这里只要清选中，用 Esc。
+            window.__clearSel();
+            window.__clickMap(spot.m[0], spot.m[1]);
             const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) menu.querySelector('.pick-item').click();
             const sel = window.__sel();
+            const sub = document.getElementById('f-sub').value;
             document.querySelector('#read-mode-group button[data-read="full"]').click();
-            return noPointer && sel !== local.id && (!menu || menu.hidden);
+            window.__clearSel();
+            return sel === spot.line.id && sub === spot.line.sub;
+          })()`],
+          ["骨架读法下点骨架先命中骨架（底纹只让位、不吞点击）", `(() => {
+            ${PICK_HELPERS}
+            document.querySelector('#read-mode-group button[data-read="skeleton"]').click();
+            const spot = window.__bestOverlap('road_local', 'road_arterial', 3);
+            if (!spot) return false;
+            window.__focusMap(spot.at[0], spot.at[1], Math.min(3.2, 8.6 / Math.max(spot.clear, 1.2)));
+            window.__clearSel();
+            window.__clickMap(spot.at[0], spot.at[1]);
+            const menu = document.getElementById('pick-menu');
+            const opened = !!menu && !menu.hidden;
+            const ids = opened
+              ? [...menu.querySelectorAll('.pick-item small')].map((s) => (s.textContent.split(' · ').pop() || ''))
+              : [window.__sel()];
+            const road = ids.indexOf(spot.b);
+            const ctx = ids.indexOf(spot.a);
+            document.querySelector('#read-mode-group button[data-read="full"]').click();
+            window.__clearSel();
+            // 断言的是"排序"而不是"只有两项"：主干道必须在候选里，且排在街坊路（底纹）之前；
+            // 底纹被挤出候选表同样算让位。
+            return road >= 0 && (ctx < 0 || road < ctx);
+          })()`],
+          ["骨架读法下 ④支道（次干道）是骨架正式成员，不是底纹", `(() => {
+            ${PICK_HELPERS}
+            document.querySelector('#read-mode-group button[data-read="skeleton"]').click();
+            const pick = window.__cityPickables().traffic;
+            const drawn = window.__cityDrawn();
+            const collectors = drawn.filter((l) => l.sub === 'road_collector');
+            const pickable = pick.filter((f) => f.subType === 'road_collector');
+            const local = drawn.filter((l) => l.sub === 'road_local');
+            const localPickable = pick.filter((f) => f.subType === 'road_local');
+            document.querySelector('#read-mode-group button[data-read="full"]').click();
+            window.__clearSel();
+            // 支道全部登记、和全量同档（20 条以上，P4/P5 draw 得出来）；
+            // 街坊路也登记，但那是"底纹可点"，两种口径都还在。
+            return collectors.length > 20 && pickable.length === collectors.length &&
+              local.length > 20 && localPickable.length === local.length;
           })()`],
           ["只留普通道路时，低倍下 0.7px 细线也能点中（8px 容差）", `(() => {
             ${PICK_HELPERS}
@@ -767,7 +818,8 @@ async function main() {
               const keep = s.el.id === 'chk_road_local';
               if (s.el.checked !== keep) { s.el.checked = keep; s.el.dispatchEvent(new Event('change')); }
             });
-            const local = window.__lines().find((l) => l.sub === 'road_local');
+            // 新街坊会接在旧路的中点。单线拾取用容差内没有邻线的样本，同址选单另测。
+            const local = window.__isolated(['road_local'], 8.5 / window.__cam().zoom);
             let ok = false;
             if (local) {
               document.getElementById('btn-clear-sel').click();
@@ -838,6 +890,86 @@ async function main() {
             return rows.length >= 1 && rows.some((text) => text.includes('电车')) &&
               !!document.getElementById('pick-alts-hint').textContent;
           })()`],
+          ["hover 就提示「同址 N 项」，并给双层高亮", `(async () => {
+            ${PICK_HELPERS}
+            const spot = window.__pickedSpot;
+            if (!spot) return false;
+            const p = window.__clientOf(spot.at[0], spot.at[1]);
+            const tip = document.getElementById('tooltip');
+            const frame = () => new Promise((r) => requestAnimationFrame(r));
+            let halo = null;
+            let edge = null;
+            let text = '';
+            // hover 走 rAF 节流：轮询几帧，别假设一帧内就画好。
+            for (let i = 0; i < 8; i++) {
+              window.__ptr('pointermove', p.x, p.y, 0);
+              await frame();
+              halo = document.querySelector('#hover-geo .hover-geo-halo');
+              edge = document.querySelector('#hover-geo .hover-geo-edge');
+              text = tip.style.display !== 'none' ? tip.textContent : '';
+              if (halo && edge && text.includes('同址 ') && text.includes(' 项 · 点击展开')) return true;
+              await frame();
+            }
+            return false;
+          })()`],
+          ["Alt+↑/↓ 在同址候选之间循环", `(() => {
+            ${PICK_HELPERS}
+            const spot = window.__pickedSpot;
+            if (!spot) return false;
+            window.__clickMap(spot.at[0], spot.at[1]);
+            const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) {
+              const rows = [...menu.querySelectorAll('.pick-item')];
+              const road = rows.find((b) => b.querySelector('small').textContent.includes('主干道'));
+              (road || rows[0]).click();
+            }
+            const first = window.__sel();
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+            const second = window.__sel();
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }));
+            const back = window.__sel();
+            const card = document.getElementById('pick-alts');
+            return !!first && !!second && second !== first && back === first && !card.hidden &&
+              card.textContent.includes('Alt+↑↓');
+          })()`],
+          ["高倍细节层只在放大后出现，并贴着可见矩形", `(async () => {
+            ${PICK_HELPERS}
+            const vp = document.getElementById('viewport');
+            const frame = () => new Promise((r) => requestAnimationFrame(r));
+            const zoomTo = async (target) => {
+              for (let i = 0; i < 40; i++) {
+                if (window.__cam().zoom >= target) break;
+                vp.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: vp.getBoundingClientRect().left + vp.clientWidth / 2, clientY: vp.getBoundingClientRect().top + vp.clientHeight / 2, bubbles: true, cancelable: true }));
+              }
+              for (let i = 0; i < 12; i++) await frame();
+            };
+            const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            // 1) 全图视图（fit，约 50%）：不该出现细节层
+            document.getElementById('view-select').value = 'all';
+            document.getElementById('view-select').dispatchEvent(new Event('change'));
+            await wait(320);
+            const fitHidden = window.__cityDetail().visible === false;
+            // 2) 放大到 170% 以上：细节层出现，且覆盖整块可见视口
+            await zoomTo(1.7);
+            await wait(360);
+            const d = window.__cityDetail();
+            if (!d.visible) return false;
+            const cam = window.__cam();
+            const expectW = Math.min(vp.clientWidth / cam.zoom, 1600 - d.box.x);
+            const expectH = Math.min(vp.clientHeight / cam.zoom, 1600 - d.box.y);
+            const cssW = parseFloat(d.css[0]);
+            const cssH = parseFloat(d.css[1]);
+            const pr = d.backing[0] / cssW;
+            const rectOk = Math.abs(cssW - expectW) < 3 && Math.abs(cssH - expectH) < 3;
+            // 背板 = 可见区 × pr，pr = zoom × dpr（dpr 1..2）→ 屏幕像素 1:1。
+            const prOk = pr >= cam.zoom - 0.05 && pr <= cam.zoom * 2.05;
+            const lastOk = d.last && d.last.ms >= 0 && d.last.lines + d.last.blocks > 0;
+            // 3) 缩放过程中收起（不拖着一条锐利矩形走）
+            vp.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: vp.getBoundingClientRect().left + 40, clientY: vp.getBoundingClientRect().top + 40, bubbles: true, cancelable: true }));
+            const hiddenOnWheel = window.__cityDetail().visible === false;
+            await wait(360);
+            return fitHidden && rectOk && prOk && lastOk && hiddenOnWheel && !!document.querySelector('#detail-canvas');
+          })()`],
           ["分屏对比只读：点击不改变选中", `(() => {
             ${PICK_HELPERS}
             const compare = document.getElementById('chk-compare');
@@ -882,6 +1014,84 @@ async function main() {
               document.querySelectorAll('#svg-main .zoning-district-label').length === 0 &&
               document.querySelectorAll('#svg-main .zoning-block-label').length === 0 &&
               document.querySelectorAll('#svg-main .metro-station').length === ${expectedStandaloneStations};
+          })()`],
+          ["关掉全部路网后站点不再留在图上", `(() => {
+            const chips = [...document.querySelectorAll('#route-cat-chips button')];
+            const on = chips.filter((b) => b.dataset.state !== 'none');
+            on.forEach((b) => b.click());
+            const pins = document.querySelectorAll('#svg-main .fac-pin').length;
+            const standalone = document.querySelectorAll('#svg-main .metro-station').length;
+            const rings = document.querySelectorAll('#svg-main .metro-ring').length;
+            const drawn = window.__drawnStrokes().length;
+            on.forEach((b) => b.click());
+            return on.length === chips.length && drawn === 0 && pins === 0 && standalone === 0 && rings === 0 &&
+              document.querySelectorAll('#svg-main .fac-pin').length > 10;
+          })()`],
+          ["交通模式能把场站 / 设施标记整层收起", `(() => {
+            const box = document.querySelector('#traffic-editor [data-layer="sites"]');
+            if (!box || !box.checked) return false;
+            const before = document.querySelectorAll('#svg-main .fac-pin').length;
+            box.click();
+            const pins = document.querySelectorAll('#svg-main .fac-pin').length;
+            const standalone = document.querySelectorAll('#svg-main .metro-station').length;
+            const arcs = document.querySelectorAll('#svg-main .fac-pin[data-metro-lines]:not([data-metro-lines=""])').length;
+            const drawn = window.__drawnStrokes().length;
+            box.click();
+            const restored = document.querySelectorAll('#svg-main .fac-pin').length;
+            return before > 10 && pins === 0 && standalone === 0 && arcs === 0 && drawn > 100 && restored === before;
+          })()`],
+          ["全景下注记屏幕恒定、低倍牌面收起", `(async () => {
+            document.getElementById('view-select').value = 'all';
+            document.getElementById('view-select').dispatchEvent(new Event('change'));
+            await new Promise((r) => setTimeout(r, 1000));
+            const svg = document.getElementById('svg-main');
+            const zoom = Number(svg.dataset.zoom);
+            const t = svg.querySelector('text.feat-label');
+            // 屏幕恒定 = 用户单位字号 × 缩放恒等于基准字号（也是导出图纸拿到的字号）
+            const onPaper = t ? Math.round(parseFloat(getComputedStyle(t).fontSize) * zoom * 10) / 10 : null;
+            const shields = [...svg.querySelectorAll('.route-shield')];
+            const badges = [...svg.querySelectorAll('.reserve-badge')];
+            const hiddenAll = (list) => list.length > 0 && list.every((el) => getComputedStyle(el).display === 'none');
+            const gatedCount = svg.querySelectorAll('.zoom-gated').length;
+            const ok = !!t && zoom > 0 && zoom <= 0.6 && Math.abs(onPaper - 13) < 1.6 &&
+              svg.classList.contains('is-overview') && hiddenAll(shields) && hiddenAll(badges) &&
+              gatedCount === shields.length + badges.length;
+            if (!ok) {
+              throw new Error('zoom=' + zoom + ' readout=' + document.getElementById('zoom-readout').textContent +
+                ' onPaper=' + onPaper + ' overview=' + svg.classList.contains('is-overview') +
+                ' shields=' + shields.length + ' badges=' + badges.length + ' gated=' + gatedCount);
+            }
+            return true;
+          })()`],
+          ["关掉场站标记后公交细点不再留缺点空洞", `(() => {
+            const stops = document.getElementById('chk-stops');
+            if (stops && !stops.checked) { stops.checked = true; stops.dispatchEvent(new Event('change')); }
+            const sites = document.querySelector('#traffic-editor [data-layer="sites"]');
+            if (!sites || !sites.checked) return false;
+            const withSites = window.__cityStopDots();
+            sites.click();
+            const noSites = window.__cityStopDots();
+            sites.click();
+            const back = window.__cityStopDots();
+            const sitesOn = document.querySelectorAll('#svg-main .fac-pin').length;
+            if (!(withSites > 10 && noSites >= withSites && back === withSites && sitesOn > 10)) {
+              throw new Error('with=' + withSites + ' without=' + noSites + ' back=' + back + ' pins=' + sitesOn + ' stopsChk=' + !!(stops && stops.checked) + ' siteChk=' + sites.checked);
+            }
+            return true;
+          })()`],
+          ["左栏图层组全关后站点同样退场", `(() => {
+            const keys = ['road', 'rail', 'transit', 'airwater', 'sites'];
+            const boxes = keys.map((k) => document.querySelector('[data-layer="' + k + '"]')).filter(Boolean);
+            if (boxes.length !== keys.length) return false;
+            const saved = boxes.map((b) => b.checked);
+            boxes.forEach((b) => { if (b.checked) { b.checked = false; b.dispatchEvent(new Event('change')); } });
+            const drawn = window.__drawnStrokes().length;
+            const pins = document.querySelectorAll('#svg-main .fac-pin').length;
+            const rings = document.querySelectorAll('#svg-main .metro-station').length;
+            const arcs = document.querySelectorAll('#svg-main .fac-pin[data-metro-lines]:not([data-metro-lines=""])').length;
+            boxes.forEach((b, i) => { if (b.checked !== saved[i]) { b.checked = saved[i]; b.dispatchEvent(new Event('change')); } });
+            const back = document.querySelectorAll('#svg-main .fac-pin').length;
+            return drawn === 0 && pins === 0 && rings === 0 && arcs === 0 && back > 10;
           })()`],
         ],
       },
@@ -1141,6 +1351,18 @@ async function main() {
             return document.querySelector('#filter-chips button.active') === null &&
               window.__subCount('rail_') > 0;
           })()`],
+          ["综合的「设施 / 场站」勾选真的管住站点", `(() => {
+            const box = document.getElementById('chk-layer-sites');
+            if (!box || !box.checked || box.dataset.layer !== 'sites') return false;
+            const before = document.querySelectorAll('#svg-main .fac-pin').length;
+            box.click();
+            const pins = document.querySelectorAll('#svg-main .fac-pin').length;
+            const standalone = document.querySelectorAll('#svg-main .metro-station').length;
+            const drawn = window.__drawnStrokes().length;
+            box.click();
+            const restored = document.querySelectorAll('#svg-main .fac-pin').length;
+            return before > 100 && pins === 0 && standalone === 0 && drawn > 100 && restored === before;
+          })()`],
           ["岸线在图层面板按需叠加，且不压暗其它图层", `(() => {
             const shore = document.querySelector('[data-layer="shore"]');
             if (!shore || shore.checked) return false;
@@ -1173,17 +1395,21 @@ async function main() {
           })()`],
           ["Single label solver leaves no overlapping labels", `(() => {
             document.getElementById('btn-clear-sel').click();
-            const boxes = [...document.querySelectorAll('#svg-main text')].map(t => {
-              const b = t.getBBox();
-              return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
-            });
+            // 只看真在画布上出现的文字：被缩放阈值收起的牌面（.zoom-gated）仍在 DOM 里
+            // （导出要用），拿它们的几何跟标签比会误报压盖。
+            const boxes = [...document.querySelectorAll('#svg-main text')]
+              .filter(t => !t.checkVisibility || t.checkVisibility({ checkVisibilityCSS: true, checkOpacity: false }))
+              .map(t => {
+                const b = t.getBBox();
+                return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
+              });
             for (let i = 0; i < boxes.length; i++) {
               for (let j = i + 1; j < boxes.length; j++) {
                 const a = boxes[i], b = boxes[j];
                 if (!(a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1)) return false;
               }
             }
-            return boxes.length > 10;
+            return boxes.length > 5;
           })()`],
           ["Both draft chips report state", `(() => {
             const traffic = document.getElementById('save-status');
@@ -1194,10 +1420,86 @@ async function main() {
           ["Single label solver places every label once", `(() => {
             document.getElementById('btn-clear-sel').click();
             const svg = document.getElementById('svg-main');
-            const labels = [...svg.querySelectorAll('text.feat-label')];
+            const labels = [...svg.querySelectorAll('text.feat-label')].filter(t => !t.checkVisibility || t.checkVisibility({ checkVisibilityCSS: true, checkOpacity: false }));
             const keys = new Set(labels.map(t => t.getAttribute('x') + ':' + t.getAttribute('y')));
-            return labels.length > 10 && keys.size === labels.length &&
+            // 视口越小、恒定字号占的地图单位越大，能塞下的标签本来就越少：这里只验“成批且不重复”。
+            const ok = labels.length > 5 && keys.size === labels.length &&
               svg.querySelectorAll('g.label-layer').length === 0;
+            if (!ok) throw new Error('feat-labels=' + labels.length + ' unique=' + keys.size + ' zoom=' + svg.dataset.zoom);
+            return true;
+          })()`],
+          ["快捷键：? 开总览、Esc 先关面板再清选中", `(() => {
+            ${PICK_HELPERS}
+            const key = (k, extra) => window.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true }, extra || {})));
+            // 先拿到一个选中（点第一个设施标记）
+            const site = window.__cityPickables().sites[0];
+            if (!site) return false;
+            window.__clickMap(site.coords[0][0], site.coords[0][1]);
+            // 全图视图下 8px 容差会换算成几十个地图单位，多半会先弹同址选单：取第一项。
+            const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) menu.querySelector('.pick-item').click();
+            const before = window.__sel();
+            if (!before) return false;
+            key('?');
+            const el = document.getElementById('kbd-help');
+            if (!el) return false;
+            const open = !el.hidden;
+            const rows = el.querySelectorAll('.kbd-row').length;
+            const groups = el.querySelectorAll('.kbd-group').length;
+            const kbdText = el.textContent;
+            key('Escape');
+            const closed = el.hidden;
+            const kept = window.__sel() === before;
+            key('Escape');
+            const cleared = window.__sel() === null;
+            return open && closed && rows >= 20 && groups === 4 && kept && cleared &&
+              kbdText.includes('同址下一个要素') && kbdText.includes('阶段对比');
+          })()`],
+          ["快捷键：数字切阶段、[ ] 翻阶段、M 换模式、S 岸线、C 分屏", `(() => {
+            ${PICK_HELPERS}
+            const key = (k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+            const hud = () => document.getElementById('phase-hud').textContent;
+            // 选单开着时按键归选单（Esc 只关菜单），先清干净再测快捷键。
+            const menu = document.getElementById('pick-menu');
+            if (menu && !menu.hidden) key('Escape');
+            key('3');
+            const p3 = hud().includes('P3 ');
+            key(']');
+            const p4 = hud().includes('P4 ');
+            key('1');
+            const p1 = hud().includes('P1 ');
+            key('0');
+            const viewAll = document.getElementById('view-select').value === 'all';
+            // 岸线按阶段出现：P1 没有岸段，先在 P5 验，再回到 P1 验其它项。
+            key('5');
+            key('s');
+            const shoreOn = document.querySelector('[data-layer="shore"]').checked &&
+              document.querySelectorAll('#svg-main .shore-group').length > 0;
+            key('s');
+            const shoreOff = document.querySelector('[data-layer="shore"]').checked === false;
+            key('c');
+            const compareOn = document.getElementById('chk-compare').checked &&
+              document.querySelectorAll('#svg-main .compare-scene').length === 2;
+            key('c');
+            const compareOff = document.getElementById('chk-compare').checked === false;
+            const modeBefore = document.querySelector('.app').dataset.mode;
+            key('m');
+            const modeAfter = document.querySelector('.app').dataset.mode;
+            key('m');
+            key('m');
+            key('5');
+            const restored = document.querySelector('.app').dataset.mode === modeBefore && hud().includes('P5 ');
+            return p3 && p4 && p1 && viewAll && shoreOn && shoreOff && compareOn && compareOff &&
+              modeAfter !== modeBefore && restored;
+          })()`],
+          ["快捷键：输入框里打字不触发", `(() => {
+            const input = document.getElementById('city-search');
+            input.focus();
+            const before = document.getElementById('phase-hud').textContent;
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+            const after = document.getElementById('phase-hud').textContent;
+            input.blur();
+            return before === after;
           })()`],
         ],
       },

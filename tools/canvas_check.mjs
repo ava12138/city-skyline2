@@ -25,11 +25,13 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pickPort } from "./net_port.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.find((a) => a.startsWith(`--${name}=`)) || `--${name}=${fallback}`).slice(name.length + 3);
 const APP_PORT = Number(arg("port", 6100));
-const CDP_PORT = Number(arg("cdp", 9631));
+const CDP_PORT_HINT = Number(arg("cdp", 9631));
+let CDP_PORT = CDP_PORT_HINT;
 const TOL = Number(arg("tol", 12));
 const MAX_RATIO = Number(arg("max-ratio", 0.015));
 const OUT = arg("out", ".plan/visual/canvas-check");
@@ -225,6 +227,8 @@ async function main() {
   }
   if (!up) throw new Error("serve.mjs did not come up; output: " + serverOut);
   BASE_URL = base;
+  CDP_PORT = await pickPort(CDP_PORT_HINT);
+  if (CDP_PORT !== CDP_PORT_HINT) console.log(`[INFO] CDP :${CDP_PORT_HINT} 不可用，改用 :${CDP_PORT}`);
   const profile = join(tmpdir(), "xuantong-ccanvas-" + Date.now());
   mkdirSync(profile, { recursive: true });
   const child = spawn(

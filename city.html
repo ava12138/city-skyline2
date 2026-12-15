@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<meta name="theme-color" content="#f3ecdf" />
 <title>宣彤市 · 城市建设 — 长期规划工作台</title>
 <script>
   try {
@@ -15,6 +18,9 @@
         ? stored
         : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     document.documentElement.dataset.theme = theme;
+    // 标签栏底色在首帧就跟着主题定下来，暗色不再闪一下白板。
+    var plate = document.querySelector('meta[name="theme-color"]');
+    if (plate) plate.setAttribute("content", theme === "dark" ? "#17130f" : "#f3ecdf");
   } catch (e) { /* theme defaults to light */ }
 </script>
 </head>
@@ -45,7 +51,7 @@
     <div class="campaign-title">
       <span class="eyebrow">City / 02</span>
       <b>城市建设</b>
-      <small id="rail-mode-name">综合视图</small>
+      <small id="rail-mode-name">色块 + 路网 + 设施</small>
     </div>
     <div class="btn-group mode-group" id="mode-group" role="group" aria-label="城市建设模式">
       <button data-mode="integrated" class="active" aria-pressed="true" title="色块 + 骨架路网 + 轨道 + 设施叠加">综合</button>
@@ -81,6 +87,7 @@
       <button id="btn-toggle-left" type="button" aria-pressed="true" title="折叠/展开左栏 (Alt+[)">左栏</button>
       <button id="btn-toggle-right" type="button" aria-pressed="true" title="折叠/展开右栏 (Alt+])">右栏</button>
       <button id="btn-map-only" type="button" aria-pressed="false" title="地图独占 (Alt+M)">地图独占</button>
+      <button id="btn-kbd" type="button" title="键盘快捷键总览（?）">快捷键 ?</button>
     </div>
     <span class="cmd-spacer"></span>
     <details class="export-menu" id="import-menu">
@@ -164,7 +171,7 @@
             <label class="sub-row"><input type="checkbox" data-layer="transit" checked /><span>电车公交</span></label>
             <label class="sub-row"><input type="checkbox" data-layer="airwater" checked /><span>水运航空</span></label>
             <label class="sub-row"><input type="checkbox" data-layer="shore" title="岸线只在你勾选时叠加；与岸线并行的滨水绿道会暂时让位，系统计里才出现岸线段数" /><span>岸线（按需）</span></label>
-            <label class="sub-row"><input type="checkbox" id="chk-layer-sites" checked /><span>设施</span></label>
+            <label class="sub-row"><input type="checkbox" id="chk-layer-sites" data-layer="sites" checked /><span>设施 / 场站</span></label>
             <label class="sub-row"><input type="checkbox" id="chk-labels" checked /><span>标签</span></label>
           </div>
           <label class="sub-row"><input type="checkbox" id="chk-strat" checked /><span>策略边界 / 6 大门户</span></label>
@@ -194,6 +201,12 @@
           <button type="button" data-read="full">全量</button>
         </div>
         <div class="route-cat-chips" id="route-cat-chips" role="group" aria-label="路线大类快捷开关"></div>
+        <label class="sub-row" title="枢纽 / 客运场站 / 货运港区 / 地铁站标记。关掉后只留线网；所属线路全关时，站点也跟着收起。">
+          <input type="checkbox" data-layer="sites" checked /><span>场站 / 设施</span><small class="row-note">随线路收起</small>
+        </label>
+        <label class="sub-row" title="在整条线上补画每一个站 / 停靠点；地铁站不受这里影响，跟着轨道图层走。">
+          <input type="checkbox" id="chk-stops" /><span>显示公交 / 电车细站</span>
+        </label>
         <div class="metro-key" id="metro-line-key" hidden>
           <div class="metro-key-head"><span>地铁线路</span><small>按线着色 · 点击定位</small></div>
           <div class="metro-line-chips" id="metro-line-chips" role="group" aria-label="地铁线路快捷定位"></div>
@@ -208,7 +221,6 @@
           <button id="btn-shore" type="button" aria-pressed="false" title="按需叠加岸线：打开后压暗其它图层，并隐藏与岸线共线的滨水绿道">堤岸 / 自然岸线</button>
           <button id="btn-ic-gallery" class="gallery-btn">立交图谱</button>
         </div>
-        <label class="sub-row"><input type="checkbox" id="chk-stops" /><span>显示公交 / 电车细站（地铁站常显）</span></label>
         <div class="route-legend" id="route-legend"></div>
         <details class="ic-legend-details">
           <summary>立交型式</summary>
@@ -256,6 +268,8 @@
       <div id="stage">
         <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
         <canvas id="scene-canvas" width="1600" height="1600" aria-hidden="true"></canvas>
+        <!-- 高倍细节层：只覆盖当前可见区，按 zoom 重画，保证放大后线条仍然锐利 -->
+        <canvas id="detail-canvas" aria-hidden="true"></canvas>
         <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
       </div>
       <div class="map-veil" id="map-veil" role="status" aria-live="polite">
@@ -311,6 +325,7 @@
           <select id="f-style">
             <option value="solid">地面实线</option>
             <option value="bridge">高速 / 跨海桥双边</option>
+            <option value="elevated">都市高架 / 地面辅道共线双层</option>
             <option value="tunnel">地下快速环 / 隧道虚线</option>
             <option value="rail">铁轨虚实线</option>
             <option value="dashed">航道 / 公交点划线</option>
@@ -363,12 +378,12 @@
         </div>
       </div>
 
-      <details class="rail-details" open data-modes="traffic integrated">
-        <summary>交通要点 · 展开</summary>
+      <details class="rail-details" data-modes="traffic integrated">
+        <summary>交通要点</summary>
         <div id="tips-box-traffic"></div>
       </details>
       <details class="rail-details" data-modes="zoning integrated">
-        <summary>用地要点 · 展开</summary>
+        <summary>用地要点</summary>
         <div id="tips-box-zoning"></div>
       </details>
     </aside>
@@ -392,6 +407,18 @@
 
 </div>
 <div id="tooltip"></div>
+
+<!-- 键盘快捷键总览：内容由 src/pages/city/shortcuts.ts 的表生成（? 或 H 打开，Esc 关闭）。 -->
+<div id="kbd-help" class="kbd-help" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键">
+  <div class="kbd-help-card">
+    <div class="kbd-help-head">
+      <b>键盘快捷键</b>
+      <button type="button" id="kbd-help-close">关闭 (Esc)</button>
+    </div>
+    <div class="kbd-help-body" id="kbd-help-body"></div>
+    <p class="kbd-help-foot">输入框里打字时不触发；带 Ctrl / Cmd 的组合键不接管。左/右栏与地图独占是 Alt+[ / Alt+] / Alt+M。</p>
+  </div>
+</div>
 
 <div id="ic-modal-backdrop" class="ic-modal-backdrop" role="dialog" aria-modal="true" aria-label="现代立交实景示例">
   <div class="ic-modal">

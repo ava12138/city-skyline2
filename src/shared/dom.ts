@@ -8,7 +8,11 @@ export function $(id: string): any {
 
 export function svgEl(tag: string, attrs: Record<string, string | number> = {}): any {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag) as any;
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  // `for...in` avoids the `Object.entries` array allocation: this runs hundreds
+  // of times per scene build, where every allocation shows up in the GC.
+  for (const k in attrs) {
+    if (Object.prototype.hasOwnProperty.call(attrs, k)) el.setAttribute(k, String(attrs[k]));
+  }
   return el;
 }
 

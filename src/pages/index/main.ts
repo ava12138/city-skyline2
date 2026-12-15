@@ -6,7 +6,7 @@ import { $, downloadJSON, escapeHtml, svgEl } from "../../shared/dom";
 import { Camera } from "../../shared/camera";
 import { strategyPolygonPath } from "../../shared/strategyGeometry";
 import { clearDraft, loadDraft, loadUI, saveDraft, saveUI } from "../../shared/storage";
-import { initShell, setBuildBadge, setCampaign, showFatal } from "../../shared/shell";
+import { initShell, setBuildBadge, setCampaign, shortPhaseName, showFatal } from "../../shared/shell";
 import { applyDraftLoadStatus, markDraftExported, markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
 import { buildProposal, downloadProposal } from "../../shared/proposal";
 import { initLayout } from "../../shared/layout";
@@ -46,12 +46,19 @@ const initialPhase = clampPhase(
   0,
   5
 );
-const state = {
+interface PageState {
+  phase: number;
+  tool: string;
+  selectedId: string | null;
+  op: number;
+  vis: Record<string, boolean>;
+}
+const state: PageState = {
   phase: initialPhase,
   tool: "select",
   selectedId: null,
   op: typeof ui.op === "number" ? ui.op : 0.85,
-  vis: {} as Record<string, boolean>,
+  vis: {},
 };
 data.layers.forEach((l) => {
   state.vis[l.id] = ui.vis && l.id in ui.vis ? !!ui.vis[l.id] : l.defaultVisible !== false;
@@ -75,7 +82,7 @@ if (allBtn) {
   allBtn.title = UI.allPhase?.meta || "";
 }
 const guideTitle = document.getElementById("strategy-guide-title");
-if (guideTitle) guideTitle.textContent = UI.copy?.emptyTitle || "宣彤市 v3.1 核心策略";
+if (guideTitle) guideTitle.textContent = UI.copy?.emptyTitle || "宣彤市核心策略";
 renderPhaseButtons(document.getElementById("phase-group"), data.phases, state.phase, setPhase);
 showContractWarnings(validateWorkbenchContracts(workbench));
 
@@ -120,10 +127,10 @@ function render() {
     }
     svg.appendChild(wg);
   }
-  const order = { circles: 0, eco: 1, wind: 2, arrows: 3, gateways: 4 };
+  const order: Record<string, number> = { circles: 0, eco: 1, wind: 2, arrows: 3, gateways: 4 };
   data.features
-    .filter((f) => state.vis[f.layer] && (state.phase === 0 || f.phase <= state.phase))
-    .sort((a, b) => (order[a.layer] ?? 9) - (order[b.layer] ?? 9))
+    .filter((f) => state.vis[f.layer || ""] && (state.phase === 0 || f.phase <= state.phase))
+    .sort((a, b) => (order[a.layer || ""] ?? 9) - (order[b.layer || ""] ?? 9))
     .forEach((f) => {
       const selected = f.id === state.selectedId;
       if (f.type === "polygon") {
@@ -195,9 +202,9 @@ function render() {
     if (f && f.layer !== "circles") {
       f.coords.forEach((pt) => {
         const h = svgEl("circle", { cx: pt[0], cy: pt[1], r: 7, class: "vertex-handle" });
-        h.onmousedown = (e) => {
+        h.onmousedown = (e: MouseEvent) => {
           e.stopPropagation();
-          const move = (ev) => {
+          const move = (ev: MouseEvent) => {
             const r = svg.getBoundingClientRect();
             pt[0] = Math.round(((ev.clientX - r.left) / r.width) * 1600);
             pt[1] = Math.round(((ev.clientY - r.top) / r.height) * 1600);
@@ -237,13 +244,13 @@ function render() {
   renderInsp();
 }
 
-function bindFeat(el, f) {
-  el.onmousedown = (e) => {
+function bindFeat(el: SVGElement, f: StrategyData["features"][number]) {
+  el.onmousedown = (e: MouseEvent) => {
     e.stopPropagation();
     state.selectedId = f.id;
     render();
   };
-  el.onmousemove = (e) => {
+  el.onmousemove = (e: MouseEvent) => {
     tooltip.style.display = "block";
     tooltip.style.left = e.clientX + 12 + "px";
     tooltip.style.top = e.clientY + 12 + "px";
@@ -269,15 +276,16 @@ function renderTips() {
       )
       .join("");
     if (hud) hud.textContent = "全周期 · 5 阶段";
-    setCampaign("全周期", "P1 – P5 · 0 → 300,000+ 人");
+    setCampaign("全周期", "P1–P5 · 0 → 30 万人");
   } else {
     const p = data.phases.find((x) => x.id === state.phase);
-    const short = String(p.name).split("：")[0];
+    if (!p) return;
+    const short = shortPhaseName(p.name, 14);
     tEl.textContent = `${p.code} ${short}`;
-    pEl.textContent = p.pop;
-    box.innerHTML = p.tips.map((t) => `<div class="tip-item">${escapeHtml(t)}</div>`).join("");
-    if (hud) hud.textContent = `${p.code} · ${p.pop}`;
-    setCampaign(`${p.code} ${short}`, p.pop);
+    pEl.textContent = p.pop || "";
+    box.innerHTML = (p.tips || []).map((t) => `<div class="tip-item">${escapeHtml(t)}</div>`).join("");
+    if (hud) hud.textContent = `${p.code} · ${p.pop || ""}`;
+    setCampaign(p.code, short);
   }
   renderPhaseKpi();
 }
@@ -385,7 +393,8 @@ data.layers.forEach((l) => {
   const lbl = document.createElement("label");
   lbl.className = "layer-row";
   lbl.innerHTML = `<input type="checkbox" ${state.vis[l.id] ? "checked" : ""}/><span>${escapeHtml(l.name)}</span>`;
-  lbl.querySelector("input").onchange = (e) => {
+  const checkbox = lbl.querySelector("input") as HTMLInputElement | null;
+  if (checkbox) checkbox.onchange = (e) => {
     state.vis[l.id] = (e.target as HTMLInputElement).checked;
     saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
     render();
@@ -397,22 +406,32 @@ function setPhase(phase: number) {
   state.phase = phase;
   writeSharedPhase(phase);
   document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((x) => {
-    x.classList.toggle("active", parseInt(x.dataset.phase, 10) === phase);
+    x.classList.toggle("active", parseInt(x.dataset.phase || "0", 10) === phase);
   });
-  document.getElementById("phase-group")?.classList.toggle("all", phase === 0);
-  document.getElementById("btn-all-phases")?.classList.toggle("active", phase === 0);
+  $("phase-group")?.classList.toggle("all", phase === 0);
+  $("btn-all-phases")?.classList.toggle("active", phase === 0);
   saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
   render();
+  replayPhaseFade();
+}
+
+/**
+ * Restart the phase cross-fade without `getBoundingClientRect()`: forcing a
+ * layout right after the scene is rebuilt is pure overhead for a fade.
+ */
+function replayPhaseFade() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   svg.classList.remove("phase-in");
-  void svg.getBoundingClientRect();
-  svg.classList.add("phase-in");
+  window.requestAnimationFrame(() => {
+    svg.classList.add("phase-in");
+  });
 }
 
 document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((b) => {
-  b.onclick = () => setPhase(parseInt(b.dataset.phase, 10));
+  b.onclick = () => setPhase(parseInt(b.dataset.phase || "0", 10));
 });
-document.getElementById("phase-group").addEventListener("click", () => stopPlay(), true);
-document.getElementById("btn-all-phases").onclick = () => { stopPlay(); setPhase(0); };
+$("phase-group").addEventListener("click", () => stopPlay(), true);
+$("btn-all-phases").onclick = () => { stopPlay(); setPhase(0); };
 
 let playTimer: number | null = null;
 function stopPlay() {
@@ -448,10 +467,10 @@ function playPhases() {
   };
   tick();
 }
-document.getElementById("btn-play-phases")!.onclick = playPhases;
+$("btn-play-phases").onclick = playPhases;
 document.querySelectorAll<HTMLButtonElement>("#tool-group button").forEach((b) => {
   b.onclick = () => {
-    state.tool = b.dataset.tool;
+    state.tool = b.dataset.tool || "select";
     document.querySelectorAll("#tool-group button").forEach((x) => x.classList.toggle("active", x === b));
     render();
   };
@@ -460,19 +479,20 @@ document.querySelectorAll<HTMLButtonElement>("#tool-group button").forEach((b) =
 $("btn-fit").onclick = () => camera.fit();
 $("op-slider").value = String(Math.round(state.op * 100));
 $("op-val").textContent = Math.round(state.op * 100) + "%";
-$("op-slider").oninput = (e) => {
-  state.op = e.target.value / 100;
-  $("op-val").textContent = e.target.value + "%";
+$("op-slider").oninput = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  state.op = Number(input.value) / 100;
+  $("op-val").textContent = input.value + "%";
   saveUI("index", { phase: state.phase, op: state.op, vis: state.vis });
   render();
 };
 
-viewport.onwheel = (e) => {
+viewport.onwheel = (e: WheelEvent) => {
   e.preventDefault();
   camera.zoomAt(e.clientX, e.clientY, e.deltaY);
 };
-viewport.onmousedown = (e) => camera.beginPan(e);
-viewport.onmousemove = (e) => {
+viewport.onmousedown = (e: MouseEvent) => camera.beginPan(e);
+viewport.onmousemove = (e: MouseEvent) => {
   const p = camera.toMap(e.clientX, e.clientY);
   $("coord-readout").textContent = `(${Math.round(p.x)}, ${Math.round(p.y)})`;
 };
@@ -561,9 +581,13 @@ $("btn-reset").onclick = () => {
 window.addEventListener("workbench:layout", () => requestAnimationFrame(() => camera.resize()));
 window.onresize = () => camera.resize();
 document.querySelectorAll<HTMLButtonElement>("#phase-group button").forEach((b) => {
-  b.classList.toggle("active", parseInt(b.dataset.phase, 10) === state.phase);
+  b.classList.toggle("active", parseInt(b.dataset.phase || "0", 10) === state.phase);
 });
-document.getElementById("phase-group")?.classList.toggle("all", state.phase === 0);
-document.getElementById("btn-all-phases")?.classList.toggle("active", state.phase === 0);
+$("phase-group")?.classList.toggle("all", state.phase === 0);
+$("btn-all-phases")?.classList.toggle("active", state.phase === 0);
 camera.fit();
 render();
+// The base photo paints before the plan layers; drop the boot veil only now.
+document.querySelector(".app")?.classList.add("is-ready");
+// Safety net: a late failure must not leave a blank map behind.
+window.setTimeout(() => document.querySelector(".app")?.classList.add("is-ready"), 6000);

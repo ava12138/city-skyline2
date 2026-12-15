@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="宣彤市规划工作台">
+  <style>
+    .plate { fill: #ad3f26; }
+    .mark { fill: none; stroke: #fff8ee; stroke-width: 6.5; stroke-linecap: round; }
+    @media (prefers-color-scheme: dark) { .plate { fill: #d9763d; } }
+  </style>
+  <rect class="plate" x="1" y="1" width="62" height="62" rx="15" />
+  <g class="mark">
+    <circle cx="32" cy="32" r="13.5" />
+    <path d="M6 32h9M49 32h9" />
+  </g>
+</svg>

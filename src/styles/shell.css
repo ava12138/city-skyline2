@@ -20,6 +20,9 @@ body {
 
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
+/* 未单独指定字号的 <small> 会按 80% 掉到 10px 以下，这里给可读下限。 */
+small { font-size: 11.5px; }
+
 a { color: inherit; text-decoration: none; }
 
 input, textarea, select { user-select: text; }
@@ -33,7 +36,7 @@ input, textarea, select { user-select: text; }
   /* One fluid column: an `auto` track would size to max-content and let the
      command bar / top bar push the whole shell wider than the window. */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 64px 96px 50px minmax(0, 1fr) 32px;
+  grid-template-rows: 56px 76px 44px minmax(0, 1fr) 26px;
   background:
     radial-gradient(1100px 560px at 72% 8%, rgba(255, 255, 255, .35), transparent 62%),
     var(--bg);
@@ -63,12 +66,15 @@ html[data-theme="dark"] .app {
 }
 
 .brand-mark {
-  width: 31px;
-  height: 31px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
+  /* 朱红印章底 + 反白「宣」，与标签页图标同一块牌面。 */
   border: 1px solid var(--accent);
-  color: var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-serif);
   font-size: 17px;
   line-height: 1;
@@ -76,9 +82,10 @@ html[data-theme="dark"] .app {
 
 .brand-text b {
   display: block;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: .18em;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .16em;
   line-height: 1.1;
 }
 
@@ -183,7 +190,7 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 /* ── campaign bar ───────────────────────────────────────── */
 .campaign {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 190px;
+  grid-template-columns: 188px minmax(0, 1fr) 234px;
   align-items: center;
   gap: 24px;
   padding: 0 24px;
@@ -203,12 +210,14 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
   white-space: nowrap;
 }
 
+/* 显示级标题用图纸字体（仿宋）：印章、页名、栏名同一支笔。 */
 .campaign-title b {
   display: block;
   margin-top: 3px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: .16em;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .1em;
   line-height: 1.2;
 }
 
@@ -226,7 +235,7 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 .phase-track {
   display: flex;
   align-items: stretch;
-  height: 62px;
+  height: 56px;
   border: 1px solid var(--line);
   background: var(--panel);
   min-width: 0;
@@ -240,7 +249,8 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
   flex-direction: column;
   justify-content: center;
   gap: 1px;
-  padding: 6px 11px;
+  padding: 4px 10px;
+  line-height: 1.25;
   border: 0;
   border-right: 1px solid var(--line-2);
   border-radius: 0;
@@ -314,24 +324,43 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 }
 .phase-node:disabled:hover { background: transparent; }
 
+/* 全周期总览：一个安静的开关块，别再用「下划线 + 酱红底」两套画法叠在一起。 */
 .all-phases {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  grid-area: all;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin-top: 1px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: .05em;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  text-decoration: none;
 }
 
-.all-phases:hover { color: var(--ink); background: transparent; }
-.all-phases.active { color: var(--accent-2); font-weight: 600; }
+.all-phases:hover { border-color: var(--accent); color: var(--accent); background: var(--panel-2); }
+.all-phases.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.all-phases.active:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-ink); }
 
 .campaign-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "eyebrow eyebrow"
+    "code code"
+    "meta all";
+  align-items: baseline;
+  column-gap: 10px;
   padding-left: 20px;
   border-left: 1px solid var(--line);
   text-align: right;
@@ -339,6 +368,7 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 }
 
 .campaign-stat > span {
+  grid-area: eyebrow;
   display: block;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -348,10 +378,11 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 }
 
 .campaign-stat b {
+  grid-area: code;
   display: block;
   margin-top: 3px;
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 400;
   letter-spacing: .04em;
   color: var(--accent);
@@ -361,6 +392,7 @@ html[data-theme="dark"] .theme-toggle .moon { display: inline; }
 }
 
 .campaign-stat small {
+  grid-area: meta;
   display: block;
   margin-top: 1px;
   font-size: 12px;
@@ -413,6 +445,26 @@ button {
 }
 
 button:hover { background: var(--panel-2); color: var(--ink); }
+
+/* 键盘 / 输入法焦点：一处统一环，鼠标点击不会出现。 */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline-offset: 2px;
+}
+
+.sub-row:focus-within {
+  color: var(--ink);
+  background: var(--panel-2);
+}
 
 button.active {
   background: var(--accent-soft);
@@ -490,8 +542,8 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 
 /* ── workspace ──────────────────────────────────────────── */
 .workspace {
-  --rail-left-w: 300px;
-  --rail-right-w: 356px;
+  --rail-left-w: 280px;
+  --rail-right-w: 328px;
   display: grid;
   grid-template-columns: var(--rail-left-w) minmax(0, 1fr) var(--rail-right-w);
   min-height: 0;
@@ -512,11 +564,15 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 20px 20px;
+  padding: 14px 18px 26px;
+  /* Reserve the gutter even when the rail does not overflow: switching modes
+     must not shift the cards (and the split slider) sideways. */
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--muted) var(--panel-2);
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 20px), transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+  /* 底部渐隐盖住整整一行（20px 只够盖半行，看起来像被裁断的错版）。 */
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 40px), transparent 100%);
 }
 
 .rail-scroll::-webkit-scrollbar { width: 12px; }
@@ -579,9 +635,10 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 .rail-head b {
   display: block;
   margin-top: 3px;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: .12em;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .1em;
 }
 
 .rail-foot {
@@ -606,8 +663,47 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 }
 
 .rail-copy + .rail-copy { margin-top: 8px; }
+
+/* 读数类文本（坐标 / 计数 / 百分比 / 人数）走等宽数字：切阶段时不再左右抖。 */
+.statusbar,
+.campaign-stat,
+.phase-node,
+.phase-timeline-row small,
+.kpi-grid,
+.hud-compass,
+#coord-readout,
+#metric-readout,
+#count-readout,
+#zoom-readout,
+.landuse-bar,
+.route-detail-count {
+  font-variant-numeric: tabular-nums;
+}
 .rail-copy b { color: var(--ink); }
 .rail-copy .hl { color: var(--accent); }
+
+/* 右栏指南默认只展开此刻相关的几条，其余收在这枚开合里。 */
+.guide-more { margin-top: 4px; }
+
+.guide-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 0 2px;
+  border-top: 1px dashed var(--line-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--accent);
+}
+
+.guide-more > summary::-webkit-details-marker { display: none; }
+.guide-more > summary::after { content: "+"; color: var(--muted); }
+.guide-more[open] > summary::after { content: "−"; }
+.guide-more[open] > summary { border-top-style: solid; }
+.guide-more > .rail-copy:first-of-type { margin-top: 8px; }
 
 /* ── cards (sections, not boxes) ───────────────────────── */
 .card {
@@ -615,7 +711,7 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
   border: 0;
   border-bottom: 1px solid var(--line-2);
   border-radius: 0;
-  padding: 14px 0;
+  padding: 12px 0;
 }
 
 .card:first-child { padding-top: 8px; }
@@ -643,7 +739,8 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 }
 
 .card-title button {
-  padding: 2px 7px;
+  padding: 3px 8px;
+  min-height: 22px;
   font-size: 12px;
   font-family: var(--font-sans);
   border-color: var(--line);
@@ -725,7 +822,7 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 .slider-row input[type="range"] {
   flex: 1;
   min-width: 60px;
-  height: 3px;
+  height: 16px;
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -818,6 +915,64 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
 
 .viewport.panning { cursor: grabbing; }
 .viewport.tool-draw { cursor: crosshair; }
+
+/* ── boot veil ──────────────────────────────────────────────
+ * The base photo is in the HTML, so it paints before the plan layers are
+ * fetched and drawn.  Two rules keep "原始底图" from ever flashing:
+ *   1. `#stage` stays transparent until the first full render (`.is-ready`);
+ *   2. a themed veil fades in only if booting takes longer than ~200 ms, so a
+ *      fast load shows the neutral map backdrop instead of a text flash. */
+#stage {
+  opacity: 0;
+}
+
+.app.is-ready #stage {
+  opacity: 1;
+  transition: opacity .16s ease;
+}
+
+.map-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--map-bg);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: .1em;
+  opacity: 0;
+  pointer-events: none;
+  animation: veil-in .2s ease .2s forwards;
+}
+
+.map-veil-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: veil-spin .9s linear infinite;
+}
+
+.app.is-ready .map-veil {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes veil-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-veil { animation-delay: 0s; }
+  .map-veil-dot { animation: none; }
+  .app.is-ready #stage { transition: none; }
+}
 
 #stage {
   position: absolute;
@@ -1015,7 +1170,20 @@ button[disabled] { opacity: .4; cursor: not-allowed; }
   line-height: 1.5;
 }
 
-.field textarea { min-height: 76px; resize: vertical; line-height: 1.6; }
+/* 「说明（现实 / 建造）」是只读长文：按内容给高度，超过上限再滚，
+   76px 的固定框会把「建造」那段直接切掉，读者看不到结论。 */
+.field textarea {
+  min-height: 76px;
+  max-height: 240px;
+  resize: vertical;
+  line-height: 1.6;
+  field-sizing: content;
+  overflow-y: auto;
+}
+
+.field textarea::-webkit-scrollbar { width: 8px; }
+.field textarea::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
+.field textarea::-webkit-scrollbar-track { background: var(--panel-2); }
 
 .field input:focus,
 .field select:focus,
@@ -1428,6 +1596,7 @@ svg.is-exporting .mid-handle { display: none; }
   .campaign-title b { font-size: 16px; }
   .campaign-title small { display: none; }
   .campaign-stat small { display: none; }
+  .campaign-stat { grid-template-columns: minmax(0, 1fr); grid-template-areas: "eyebrow" "code" "all"; }
   .phase-node { padding: 6px 9px; }
   .phase-node .meta { display: none; }
   .main-nav a { padding: 0 9px; font-size: 11.5px; }
@@ -1562,6 +1731,11 @@ svg.is-exporting .mid-handle { display: none; }
 }
 .search-card input[type="search"]::placeholder { color: var(--ink-2); opacity: 1; }
 .search-card input[type="search"]:focus { border-color: var(--accent); }
+/* 上面的 outline:none 特异度高于全局 :focus-visible 规则，键盘 Tab 到这里会没有焦点环，补回来。 */
+.search-card input[type="search"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .search-results {
   display: flex;
   flex-direction: column;
@@ -1658,7 +1832,7 @@ svg.is-exporting .mid-handle { display: none; }
   background: var(--panel-2);
   color: var(--on-accent-soft);
   border-radius: var(--radius-sm);
-  font: 11px/1.4 var(--font-sans);
+  font: 12px/1.4 var(--font-sans);
   cursor: pointer;
   text-align: left;
 }

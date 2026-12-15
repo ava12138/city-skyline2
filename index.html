@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+<meta name="theme-color" content="#f3ecdf" />
 <title>宣彤市 · 发展阶段 — 长期规划工作台</title>
 <script>
   // Apply the stored theme before first paint to avoid a flash of the wrong palette.
@@ -16,6 +19,9 @@
         ? stored
         : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     document.documentElement.dataset.theme = theme;
+    // 标签栏底色在首帧就跟着主题定下来，暗色不再闪一下白板。
+    var plate = document.querySelector('meta[name="theme-color"]');
+    if (plate) plate.setAttribute("content", theme === "dark" ? "#17130f" : "#f3ecdf");
   } catch (e) { /* theme defaults to light */ }
 </script>
 </head>
@@ -121,7 +127,7 @@
 
       <div class="rail-foot">
         <span class="eyebrow">Plan charter / 规划宪章</span>
-        <p>反方格 · 顺山水修路<br />全城零烟害</p>
+        <p>反方格 · 顺山水修路<br />上风居住 · 下风重工</p>
       </div>
     </aside>
 
@@ -139,6 +145,10 @@
         <img id="img-master" src="/assets/map-master.jpg" alt="宣彤市正北底图" />
         <svg id="svg-main" viewBox="0 0 1600 1600"></svg>
       </div>
+      <div class="map-veil" id="map-veil" role="status" aria-live="polite">
+        <span class="map-veil-dot" aria-hidden="true"></span>
+        <span>正在装配规划图层…</span>
+      </div>
     </main>
 
     <aside class="rail rail-right" aria-label="当前阶段与要素详情">
@@ -152,7 +162,7 @@
       </div>
 
       <div class="card" id="insp-empty">
-        <div class="card-title" id="strategy-guide-title">宣彤市 v3.1 核心策略</div>
+        <div class="card-title" id="strategy-guide-title">宣彤市核心策略</div>
         <div id="principles-box" class="principles-box"></div>
         <div class="card-title sub">风向解读</div>
         <div id="wind-summary" class="rail-copy"></div>
@@ -163,7 +173,7 @@
         <p class="rail-copy" id="district-boundary-note" hidden>行政边界由九区共同校验，请通过规划提案调整。</p>
         <div class="field"><label>名称</label><input id="f-name" /></div>
         <div class="field"><label>颜色</label><input id="f-color" type="color" /></div>
-        <div class="field"><label>大白话攻略说明</label><textarea id="f-notes"></textarea></div>
+        <div class="field"><label>说明（现实 / 建造）</label><textarea id="f-notes"></textarea></div>
       </div>
     </aside>
 
@@ -176,7 +186,7 @@
     </div>
     <div class="status-right">
       <span id="save-status">已同步</span>
-      <span class="pill">本地只读 API · v3.1</span>
+      <span class="pill">本地只读 API · v3.2</span>
     </div>
   </footer>
 

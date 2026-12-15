@@ -1,4 +1,4 @@
-// @ts-nocheck
+// @ts-nocheck — 待迁移：这几个大模块还没接回类型检查，迁移方案见 docs/TYPECHECK.md
 /**
  * 城市建设 (City) workbench — the merged replacement for traffic.html and
  * zoning.html.
@@ -18,6 +18,7 @@ import "./style.css";
 import { loadWorkbenchState, clone } from "../../shared/data";
 import { downloadJSON, downloadText, escapeHtml, svgEl } from "../../shared/dom";
 import { strategyPolygonPath } from "../../shared/strategyGeometry";
+import { smoothPointsAttr } from "../../shared/curve";
 import { Camera } from "../../shared/camera";
 import { applyDraftOperations, loadDraft } from "../../shared/storage";
 import { applyDraftLoadStatus, markDraftExported, markImportApplied, markImportFailed } from "../../shared/draftUi";
@@ -34,8 +35,9 @@ import { createTrafficLayer } from "./traffic-layer";
 import { createZoningLayer } from "./zoning-layer";
 import { createSiteLayer, facilityColorOf, trafficColorOf } from "./sites";
 import { createMetroStationLayer } from "./metro-stations";
-import { MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, trafficGroupOf } from "./layers";
+import { HUB_LAYERS, MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, siteNetworkSources, trafficGroupOf } from "./layers";
 import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, paintSceneForExport, sceneCacheStats, warmLayerBitmap } from "./scene-canvas";
+import { isTypingTarget, matchShortcut, shortcutHelpSections } from "./shortcuts";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -72,6 +74,19 @@ const zoningStatusEl = document.getElementById("save-status-zoning");
 // but only draws a shell frame; the SVG path still owns every pixel of content.
 const sceneCanvas = document.getElementById("scene-canvas");
 const sceneCtx = sceneCanvas && sceneCanvas.getContext ? sceneCanvas.getContext("2d") : null;
+/* 高倍细节层（CITY_CANVAS_RENDER_GUIDE.md §16.1）：只覆盖可见区、按 zoom 重画的锐利
+   覆盖层。位图主画布的分辨率与 zoom 无关，放大后由 CSS 拉伸，所以 100% 以上靠这一层
+   补清晰度；它是纯覆盖层，主画布的像素（以及 visual:canvas 门禁）完全不受影响。 */
+const detailCanvas = document.getElementById("detail-canvas");
+const detailCtx = detailCanvas && detailCanvas.getContext ? detailCanvas.getContext("2d") : null;
+/** 低于这个缩放不启用细节层（此时主画布已是 1:1 或更密）。 */
+const DETAIL_MIN_ZOOM = 1.3;
+/**
+ * 细节层背板像素比上限（安全阀，正常永远碰不到）：
+ * 背板宽 = 可见区宽 × pr = (视口宽 / zoom) × (zoom × dpr) = 视口宽 × dpr，
+ * 与 zoom 无关，所以 pr = zoom×dpr 在任何倍率下都正好是 1 设备像素对 1 设备像素。
+ */
+const DETAIL_MAX_PR = 8;
 
 applyDraftLoadStatus(trafficStatusEl, draftTraffic);
 applyDraftLoadStatus(zoningStatusEl, draftZoning);
@@ -193,6 +208,8 @@ const initialRenderer = (() => {
 const state = {
   mode: initialMode,
   renderer: initialRenderer,
+  /** 高倍细节层开关；`?detail=0` 关掉（A/B 对比与回退用）。 */
+  detail: params.get("detail") !== "0",
   phase: Math.max(1, Math.min(5, readSharedPhase(5))),
   tool: "select",
   selection: null,
@@ -204,6 +221,8 @@ const state = {
   compare: { on: false, left: 1, right: 5, split: 800 },
   groups: defaultGroups(initialMode),
   siteMode: MODE_PRESETS[initialMode].siteMode,
+  /** 收起“场站 / 设施”勾选前的 siteMode，勾回来时复原，不丢筛选预设。 */
+  siteModeKeep: MODE_PRESETS[initialMode].siteMode,
   filterId: "all",
 };
 
@@ -214,13 +233,29 @@ const camera = new Camera(viewport, stage, {
   onChange: () => {
     const readout = document.getElementById("zoom-readout");
     if (readout) readout.textContent = Math.round(camera.zoom * 100) + "%";
+    const zoomMoved = Math.abs(camera.zoom - lastLabelZoom) > 0.02;
+    applyLabelScale();
     const next = zoning.nextLabelMode(camera.zoom, zoning.labelMode());
     if (next !== zoning.labelMode()) {
       zoning.setLabelMode(next);
       scheduleLabelRender();
+    } else if (zoomMoved) {
+      // 注记是屏幕恒定字号：缩放一变，碰撞盒就得按新字号重排一次
+      scheduleLabelRender();
     }
+    // 缩放 / 平移都换掉了"可见矩形"：细节层先收起，停手后再按新矩形重画一次。
+    setDetailVisible(false);
+    if (zoomSettleTimer !== null) window.clearTimeout(zoomSettleTimer);
+    zoomSettleTimer = window.setTimeout(() => {
+      zoomSettleTimer = null;
+      requestDetailRepaint();
+    }, DETAIL_SETTLE_MS);
   },
 });
+let zoomSettleTimer = null;
+/** 滚轮 / 拖动停手多久后重画细节层（太短会在滚动中反复分配背板）。 */
+const DETAIL_SETTLE_MS = 140;
+
 let labelTimer = null;
 function scheduleLabelRender() {
   if (labelTimer !== null) window.clearTimeout(labelTimer);
@@ -281,7 +316,11 @@ const ctx = {
   showLabels: () => state.showLabels,
   index: () => getIndex(),
   siteSelection,
-  siteAt: (x, y, phase, tolerance) => sites.siteAt(x, y, phase, tolerance),
+  /**
+   * 公交细点要不要给站点让位：只看“此刻真在画的站点”。
+   * 旧写法用 siteAt() 只比坐标，关掉「场站 / 设施标记」后线网会在这些位置留下规则的缺点空洞。
+   */
+  stopBlockedBySite: (x, y, phase) => sites.stopBlockedBySite(x, y, siteOptsFor(phase == null ? ctx.phase() : phase)),
   requestRender: () => render(),
   requestSelectionRefresh: () => applySelection(),
   requestCanvasRepaint: () => requestCanvasRepaint(),
@@ -484,16 +523,62 @@ function revealSelection() {
     zoning.setZoneTypeVisible(block.zoneType, true);
     if (!state.groups.zones) state.groups.zones = true;
   } else if (selection.kind === "facility") {
-    state.siteMode = "all";
+    // 站点被收起有两种原因：整层关掉（groups.sites），或撑起它的线路被关掉。两种都在这里带回来。
+    state.groups.sites = true;
+    if (state.siteMode === "none") state.siteMode = state.siteModeKeep !== "none" ? state.siteModeKeep : "all";
     const site = getIndex().byId.get(selection.id) || sites.findSiteByTraffic(selection.id);
     const layer = site?.facility?.layer;
     if (layer) zoning.setFacilityLayerVisible(layer, true);
+    const sources = siteNetworkSources(site);
+    if (!sources.length) {
+      // 没有任何线路撑着的场站（例如货运查验区）：交通读法本来就不该出现它，
+      // 退回“全部设施”，让「重新打开并选中」这条出口真的能把点找回来。
+      state.siteMode = "all";
+    }
+    sources.forEach((source) => {
+      const group = trafficGroupOf(source.subType);
+      if (group && state.groups[group] === false) state.groups[group] = true;
+      traffic.setSubtypeVisible(source.subType, true);
+    });
+    // 交通读法只留枢纽 / 场站 / 港区；选中的若是学校一类，退回“全部”保证那点真能出现。
+    if (site?.facility && state.siteMode === "traffic" && !HUB_LAYERS.includes(site.facility.layer)) state.siteMode = "all";
+    // 恢复读法就等于离开当前镜头预设：不清高亮会出现“chip 还亮着交通骨架，画面已是全部设施”。
+    state.filterId = null;
   }
   syncModeChrome();
   render();
 }
 
 let pickAltHits = [];
+
+/** 同址候选（不含面状街区）：锚点优先用"最后一次点击的位置"。 */
+function coLocated(selection) {
+  if (!selection) return { anchor: null, hits: [] };
+  const anchor = lastPickPoint && lastPickKey === selectionKey(selection) ? lastPickPoint : selectionAnchor(selection);
+  if (!anchor) return { anchor: null, hits: [] };
+  const hits = collectCandidates(pickTargets(), anchor[0], anchor[1], {
+    zoom: camera.zoom,
+    lineTolPx: 12,
+    pointTolPx: 12,
+    areaTolPx: 0,
+    limit: PICK_ALT_LIMIT,
+  }).filter((hit) => hit.shape !== "area");
+  return { anchor, hits };
+}
+
+/**
+ * Alt+↑/↓：在同一位置的候选之间循环切换。
+ * 这是"选单的键盘版"——不移动鼠标、不改视野，只换选中。
+ */
+function cycleCoLocated(step) {
+  const { anchor, hits } = coLocated(state.selection);
+  if (hits.length < 2) return false;
+  const index = hits.findIndex((hit) => sameSelection(hit.selection, state.selection));
+  const next = hits[(index + step + hits.length) % hits.length];
+  if (!next) return false;
+  selectPick(next, anchor);
+  return true;
+}
 
 function renderPickAlternatives() {
   const card = document.getElementById("pick-alts");
@@ -508,24 +593,15 @@ function renderPickAlternatives() {
     return;
   }
   const drawn = selectionDrawn(selection);
-  // 优先用"最后一次点击的位置"：同址是相对点击点说的，不是相对要素的几何中点。
-  const anchor = lastPickPoint && lastPickKey === selectionKey(selection) ? lastPickPoint : selectionAnchor(selection);
-  pickAltHits = anchor
-    ? collectCandidates(pickTargets(), anchor[0], anchor[1], {
-        zoom: camera.zoom,
-        lineTolPx: 12,
-        pointTolPx: 12,
-        areaTolPx: 0,
-        limit: PICK_ALT_LIMIT,
-      }).filter((hit) => hit.shape !== "area" && !sameSelection(hit.selection, selection))
-    : [];
+  const { anchor, hits } = coLocated(selection);
+  pickAltHits = hits.filter((hit) => !sameSelection(hit.selection, selection));
   if (!pickAltHits.length && drawn) {
     card.hidden = true;
     list.replaceChildren();
     return;
   }
   card.hidden = false;
-  if (hint) hint.textContent = pickAltHits.length ? "叠在同一位置 " + pickAltHits.length + " 项" : "";
+  if (hint) hint.textContent = pickAltHits.length ? pickAltHits.length + " 项 · Alt+↑↓ 切换" : "";
   const warn = drawn
     ? ""
     : '<div class="pick-alts-warn">当前选中已隐藏（所在图层已收起）。<button type="button" class="link-button" data-pick-reveal="1">重新打开并选中</button></div>';
@@ -633,10 +709,30 @@ function drawStrategyOverlay(frag, labels, sink) {
 
 // ---- render ---------------------------------------------------------------
 
+let lastLabelZoom = 0;
+
+/**
+ * 屏幕恒定注记的开关：把 --lu = 1 / zoom 挂在 #svg-main 上（地图文字按 var(--lu) 取号），
+ * 同时写下当前缩放，导出烘焙时乘回基准字号 —— 图纸版面与屏幕缩放因此解耦。
+ */
+function applyLabelScale() {
+  const zoom = Math.max(0.2, camera.zoom);
+  lastLabelZoom = camera.zoom;
+  svg.style.setProperty("--lu", String(1 / zoom));
+  svg.dataset.zoom = String(camera.zoom);
+  // 全景（<0.95）时牌面只有 4–9px，读不出编号只剩噪点，先收起；放大到接近 1:1 再放出来。
+  svg.classList.toggle("is-overview", camera.zoom < 0.95);
+}
+
 function labelMetrics() {
   const compact = window.matchMedia("(max-width: 1180px)").matches;
   const mid = window.matchMedia("(max-width: 1360px)").matches;
-  return { charWidth: compact ? 12 : mid ? 10 : 8.5, height: compact ? 20 : mid ? 16 : 15 };
+  // 字号随 1/zoom 放大，碰撞盒必须同步放大，否则标签会在屏幕上互相压字。
+  const unit = 1 / Math.max(0.2, camera.zoom);
+  return {
+    charWidth: (compact ? 12 : mid ? 10 : 8.5) * unit,
+    height: (compact ? 20 : mid ? 16 : 15) * unit,
+  };
 }
 
 function placeLabels(container, labels, occupied) {
@@ -684,26 +780,23 @@ function buildScene(container, phase, collect, sink) {
     sink: sink || null,
   });
   zoning.drawOverlays(container);
-  // 地铁站常显：有设施的地铁站在 sites.ts 里画成线路色圆环，没有设施的在这里补。
+  // 地铁站圆环：有设施的站在 sites.ts 里画，没有设施的在这里补；两者共用同一份图层真值。
   metroStations.draw(container, {
     phase,
     mode,
     preset,
+    groups,
     labels: collect.labels,
     showLabels: state.showLabels,
     labelMode: zoning.labelMode(),
+    visTrafficSub: traffic.state.visSub,
+    phaseOnly: traffic.state.phaseOnly,
   });
   const sStats = sites.draw(container, {
-    phase,
-    mode,
-    preset,
+    ...siteOptsFor(phase),
     labels: collect.labels,
     showLabels: state.showLabels,
     labelMode: zoning.labelMode(),
-    visFac: zoning.state.visFac,
-    visTrafficSub: traffic.state.visSub,
-    showSites: groups.sites,
-    siteMode: state.siteMode,
   });
   collect.occupied.push(...strategyOccupied, ...(tStats.occupied || []));
   return { zStats, tStats, sStats };
@@ -715,6 +808,7 @@ function phaseByNumber(value) {
 
 function compareCaption(container, x, anchor, phase) {
   const text = svgEl("text", { x, y: camera.visibleBounds(14).y0 + 30, class: "compare-label", "text-anchor": anchor });
+  // phase.name 自己带 "P1 " 前缀，标题位只显示一次阶段码（shortPhaseName 会剥掉它）。
   text.textContent = `${phase.code} ${shortPhaseName(phase.name, 10)}`;
   container.appendChild(text);
 }
@@ -836,6 +930,8 @@ function trafficCacheKey(phase) {
     vs,
     traffic.state.readMode,
     traffic.state.phaseOnly ? 1 : 0,
+    // 公交 / 电车细点是烘进这张位图的，开关状态不进键就会读到旧图（关了还看得见）。
+    traffic.state.showStops ? 1 : 0,
     traffic.state.highlightReserve ? 1 : 0,
     traffic.state.highlightShore ? 1 : 0,
   ].join("|");
@@ -872,6 +968,135 @@ function paintCanvasScene() {
   } else {
     drawScene(sceneCtx, lastScene.spec, view, { pixelRatio: pr, cacheKey: sceneCacheKey(state.phase), trafficCacheKey: trafficCacheKey(state.phase), strategyCacheKey: skey });
   }
+  // 主画布每次重画后都让细节层跟上（rAF 合帧；zoom 不够时它会自己隐藏）。
+  if (lastScene && !lastScene.compare) requestDetailRepaint();
+}
+
+/* ── 高倍细节层 ────────────────────────────────────────────────────────────
+ * 主画布是 1600² 的位图：屏幕上是 zoom×dpr 个设备像素 / 地图单位，而上采样倍数就是
+ * zoom，所以 100% 以上越来越糊（SVG 时代是矢量，没有这个问题）。
+ * 这里在 #stage 里再放一张只覆盖"当前可见矩形"的画布，用 paintSceneForExport（导出
+ * 在用的"任意 box × 任意目标像素"原语）按 pr = zoom×dpr 现画一遍，像素正好落在设备
+ * 像素上。它只覆盖可见区，所以背板 ≈ 视口大小（1280×800 @dpr2 ≈ 10 MB），与 zoom 无关。
+ */
+let detailVisible = false;
+let detailQueued = false;
+/** 上一次细节重画的耗时与规模（perf / smoke 观测用）。 */
+const detailStats = { ms: 0, pr: 0, box: null, blocks: 0, lines: 0 };
+
+function setDetailVisible(on) {
+  if (!detailCanvas) return;
+  const next = !!on && state.detail && ctx.canvasMode() && !state.compare.on;
+  if (next === detailVisible) return;
+  detailVisible = next;
+  detailCanvas.style.display = next ? "block" : "none";
+}
+
+/** 可见地图矩形（夹在 0..size，避免视口探出地图时留一条空带）。 */
+function detailBox() {
+  const zoom = camera.zoom;
+  const w = viewport.clientWidth;
+  const h = viewport.clientHeight;
+  if (!w || !h) return null;
+  const size = camera.size;
+  const x0 = Math.max(0, -camera.panX / zoom);
+  const y0 = Math.max(0, -camera.panY / zoom);
+  const x1 = Math.min(size, (w - camera.panX) / zoom);
+  const y1 = Math.min(size, (h - camera.panY) / zoom);
+  const bw = x1 - x0;
+  const bh = y1 - y0;
+  if (bw <= 16 || bh <= 16) return null;
+  return { x: x0, y: y0, w: bw, h: bh };
+}
+
+/**
+ * 只保留与可见矩形相交的图元：一次细节重画 ≈ 视口内那几十条线 + 几十块街区，
+ * 而不是全城 429 条线 / 697 块。margin 给线宽与端点圆角留量。
+ */
+function subsetSpec(spec, box, margin) {
+  const x0 = box.x - margin;
+  const y0 = box.y - margin;
+  const x1 = box.x + box.w + margin;
+  const y1 = box.y + box.h + margin;
+  const hits = (coords) => {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < coords.length; i++) {
+      const p = coords[i];
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[1] > maxY) maxY = p[1];
+    }
+    return maxX >= x0 && minX <= x1 && maxY >= y0 && minY <= y1;
+  };
+  return {
+    strategy: spec.strategy,
+    layerAlpha: spec.layerAlpha,
+    blocks: spec.blocks.filter((b) => b.coords && b.coords.length >= 3 && hits(b.coords)),
+    lines: spec.lines.filter((l) => l.coords && l.coords.length > 1 && hits(l.coords)),
+    dots: spec.dots.filter((d) => d.x >= x0 && d.x <= x1 && d.y >= y0 && d.y <= y1),
+  };
+}
+
+function paintDetailCanvas() {
+  if (!state.detail || !ctx.canvasMode() || !detailCanvas || !detailCtx || !lastScene || lastScene.compare) {
+    setDetailVisible(false);
+    return;
+  }
+  if (camera.zoom < DETAIL_MIN_ZOOM) {
+    setDetailVisible(false);
+    return;
+  }
+  const box = detailBox();
+  if (!box) {
+    setDetailVisible(false);
+    return;
+  }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pr = Math.min(camera.zoom * dpr, DETAIL_MAX_PR);
+  const cw = Math.max(1, Math.round(box.w * pr));
+  const ch = Math.max(1, Math.round(box.h * pr));
+  if (detailCanvas.width !== cw || detailCanvas.height !== ch) {
+    detailCanvas.width = cw;
+    detailCanvas.height = ch;
+  }
+  detailCanvas.style.left = box.x + "px";
+  detailCanvas.style.top = box.y + "px";
+  detailCanvas.style.width = box.w + "px";
+  detailCanvas.style.height = box.h + "px";
+  detailCtx.setTransform(1, 0, 0, 1, 0, 0);
+  detailCtx.clearRect(0, 0, cw, ch);
+  const spec = subsetSpec(lastScene.spec, box, 20);
+  const t0 = performance.now();
+  detailStats.pr = pr;
+  detailStats.box = [Math.round(box.w), Math.round(box.h)];
+  detailStats.blocks = spec.blocks.length;
+  detailStats.lines = spec.lines.length;
+  paintSceneForExport(
+    detailCtx,
+    spec,
+    canvasView(),
+    { x: box.x, y: box.y, w: box.w, h: box.h },
+    { dx: 0, dy: 0, dw: cw, dh: ch }
+  );
+  detailStats.ms = Math.round((performance.now() - t0) * 100) / 100;
+  setDetailVisible(true);
+}
+
+function requestDetailRepaint() {
+  if (!state.detail || !ctx.canvasMode() || state.compare.on) {
+    setDetailVisible(false);
+    return;
+  }
+  if (detailQueued) return;
+  detailQueued = true;
+  window.requestAnimationFrame(() => {
+    detailQueued = false;
+    paintDetailCanvas();
+  });
 }
 
 let repaintQueued = false;
@@ -890,6 +1115,7 @@ function applyRenderer() {
   stage.classList.toggle("renderer-canvas", canvasMode);
   if (!sceneCtx || !sceneCanvas) return;
   if (!canvasMode) {
+    setDetailVisible(false);
     // SVG 模式：canvas 必须一个像素都不留（visual:diff 的 0 差异前提）。
     sceneCtx.save();
     sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -899,7 +1125,26 @@ function applyRenderer() {
   }
 }
 
+/**
+ * 站点层的每帧入参（单一来源）：buildScene 与公交细点的让位判断都读它，
+ * 否则“站点画不画”与“细点让不让位”会各算各的。
+ */
+function siteOptsFor(phase) {
+  return {
+    phase,
+    mode: state.mode,
+    preset: MODE_PRESETS[state.mode],
+    groups: state.groups,
+    visFac: zoning.state.visFac,
+    visTrafficSub: traffic.state.visSub,
+    showSites: state.groups.sites,
+    siteMode: state.siteMode,
+    phaseOnly: traffic.state.phaseOnly,
+  };
+}
+
 function render() {
+  applyLabelScale();
   if (labelTimer !== null) {
     window.clearTimeout(labelTimer);
     labelTimer = null;
@@ -911,6 +1156,8 @@ function render() {
   if (state.compare.on) {
     result = renderCompare(frag, canvasMode);
     state.scenePhase = null;
+    // 分屏是两套阶段叠在一帧里，细节层没有意义，收起。
+    setDetailVisible(false);
     if (canvasMode) paintCanvasScene();
     svg.replaceChildren(frag);
     const leftPhase = phaseByNumber(state.compare.left);
@@ -1106,7 +1353,7 @@ function setMode(mode, silent) {
   if (stratCheck) stratCheck.checked = state.showStrat;
   // The mode only seeds the layer defaults; the checkboxes stay the contract.
   state.groups = defaultGroups(mode);
-  state.siteMode = MODE_PRESETS[mode].siteMode;
+  state.siteMode = state.siteModeKeep = MODE_PRESETS[mode].siteMode;
   // 岸线是按需图层：模式预设一律关闭，只有当前选中的就是岸线时才带出来。
   const keepShore = state.selection?.kind === "shore";
   state.groups.shore = state.groups.shore || keepShore;
@@ -1131,6 +1378,7 @@ function setMode(mode, silent) {
   if (trafficEditor) trafficEditor.open = mode === "traffic";
   if (zoningEditor) zoningEditor.open = mode === "zoning";
   placeSearchCard(mode);
+  syncGuide();
   syncModeChrome();
   syncSelectionUrl();
   if (!silent) render();
@@ -1189,7 +1437,7 @@ function applyFilter(id) {
   const filter = SCENE_FILTERS.find((item) => item.id === id) || SCENE_FILTERS[0];
   state.filterId = filter.id;
   state.groups = { ...filter.groups };
-  state.siteMode = filter.siteMode;
+  state.siteMode = state.siteModeKeep = filter.siteMode;
   // 只有「岸线堤防」这个预设会带出岸线，其余预设一律收起（岸线按需）。
   // 必须在 setReadMode() 之前同步，否则它触发的这一帧会按旧状态绘制。
   traffic.setShoreHighlight(!!filter.groups.shore);
@@ -1213,8 +1461,7 @@ function syncModeChrome() {
     const key = input.dataset.layer;
     if (key in state.groups) input.checked = !!state.groups[key];
   });
-  const siteToggle = document.getElementById("chk-layer-sites");
-  if (siteToggle) siteToggle.checked = state.siteMode !== "none";
+  // 场站勾选由上面的 [data-layer] 循环同步（sites 已在 state.groups 里），不再各写各的。
   document.querySelectorAll("#filter-chips button").forEach((button) => {
     button.classList.toggle("active", button.dataset.filter === state.filterId);
   });
@@ -1443,6 +1690,8 @@ if (searchInput && searchResultsEl) {
 viewport.onwheel = (e) => {
   e.preventDefault();
   closePickMenu();
+  // 滚轮期间收起细节层：正在缩放的位图已经失真，停手后 onChange 的定时器再重画。
+  setDetailVisible(false);
   camera.zoomAt(e.clientX, e.clientY, e.deltaY);
 };
 viewport.oncontextmenu = (e) => e.preventDefault();
@@ -1597,7 +1846,12 @@ function clearGeoHover() {
   }
 }
 
-function showGeoHover(hit, clientX, clientY) {
+/** 同址 N 项提示：点之前就知道会弹选单（canvas 模式下线条/色块没有 DOM 节点，提示只能在这里补）。 */
+function samePlaceHint(count) {
+  return count > 1 ? `<span class="tip-same">同址 ${count} 项 · 点击展开选择</span>` : "";
+}
+
+function showGeoHover(hit, clientX, clientY, sameCount) {
   if (hit.kind === "block") {
     const block = zoning.blockOf(hit.id);
     if (!block) return;
@@ -1606,14 +1860,18 @@ function showGeoHover(hit, clientX, clientY) {
       g = svgEl("g", { id: "hover-geo", "pointer-events": "none" });
       svg.appendChild(g);
     }
+    const color = escapeHtml(hit.color || "#facc15");
+    // 双层描边：外层暖色光晕 + 内层本色细边（复刻 SVG 版 .is-hover-target 的 drop-shadow 观感）。
     g.innerHTML =
-      `<polygon points="${zoning.pointsOf(block)}" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}"` +
-      ` stroke-width="1.8" stroke-linejoin="round" class="feat-shape is-hover-target" />`;
+      `<polygon points="${zoning.pointsOf(block)}" fill="none" stroke="${color}" stroke-opacity=".28"` +
+      ` stroke-width="6" stroke-linejoin="round" class="hover-geo-halo" />` +
+      `<polygon points="${zoning.pointsOf(block)}" fill="none" stroke="${color}"` +
+      ` stroke-width="1.8" stroke-linejoin="round" class="hover-geo-edge" />`;
     geoHoverEl = g;
     tooltip.style.display = "block";
     tooltip.style.left = clientX + 12 + "px";
     tooltip.style.top = clientY + 12 + "px";
-    tooltip.innerHTML = zoning.blockTooltipHtml(block);
+    tooltip.innerHTML = zoning.blockTooltipHtml(block) + samePlaceHint(sameCount);
     geoTooltipOn = true;
   } else if (hit.kind === "feature") {
     const f = traffic.featureOf(hit.id);
@@ -1623,22 +1881,27 @@ function showGeoHover(hit, clientX, clientY) {
       g = svgEl("g", { id: "hover-geo", "pointer-events": "none" });
       svg.appendChild(g);
     }
+    const color = escapeHtml(hit.color || "#facc15");
     if (f.type === "polyline" && (f.coords || []).length > 1) {
-      const pts = f.coords.map((p) => p.join(",")).join(" ");
+      const pts = smoothPointsAttr(f.coords);
       g.innerHTML =
-        `<polyline points="${pts}" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}" stroke-width="3"` +
-        ` stroke-linecap="round" stroke-linejoin="round" class="feat-shape is-hover-target" />`;
+        `<polyline points="${pts}" fill="none" stroke="${color}" stroke-opacity=".28" stroke-width="9"` +
+        ` stroke-linecap="round" stroke-linejoin="round" class="hover-geo-halo" />` +
+        `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4"` +
+        ` stroke-linecap="round" stroke-linejoin="round" class="hover-geo-edge" />`;
     } else if (f.coords && f.coords.length) {
       const [px, py] = f.coords[0];
       g.innerHTML =
-        `<circle cx="${px}" cy="${py}" r="9" fill="none" stroke="${escapeHtml(hit.color || "#facc15")}"` +
-        ` stroke-width="2.5" class="feat-shape is-hover-target" />`;
+        `<circle cx="${px}" cy="${py}" r="13" fill="none" stroke="${color}" stroke-opacity=".26"` +
+        ` stroke-width="8" class="hover-geo-halo" />` +
+        `<circle cx="${px}" cy="${py}" r="9" fill="none" stroke="${color}" stroke-width="2.5"` +
+        ` class="hover-geo-edge" />`;
     }
     geoHoverEl = g;
     tooltip.style.display = "block";
     tooltip.style.left = clientX + 12 + "px";
     tooltip.style.top = clientY + 12 + "px";
-    tooltip.innerHTML = traffic.featureTooltipHtml(f);
+    tooltip.innerHTML = traffic.featureTooltipHtml(f) + samePlaceHint(sameCount);
     geoTooltipOn = true;
   }
 }
@@ -1673,8 +1936,10 @@ function updateHover(clientX, clientY) {
     clearHover();
     return;
   }
-  const hit = pickAt(clientX, clientY, { limit: 1 })[0] || null;
-  const key = hit ? hit.domAttr + "=" + hit.domValue : "";
+  // 取整份候选表（不是只取第一个）：同址数量本身就是"点下去会弹选单"的提前信号。
+  const hits = pickAt(clientX, clientY);
+  const hit = hits[0] || null;
+  const key = hit ? hit.domAttr + "=" + hit.domValue + "#" + hits.length : "";
   if (key === hoveredKey) {
     if (geoTooltipOn) {
       tooltip.style.left = clientX + 12 + "px";
@@ -1693,7 +1958,7 @@ function updateHover(clientX, clientY) {
     el.classList.add("is-hover-target");
     hoveredEl = el;
   } else if (ctx.canvasMode()) {
-    showGeoHover(hit, clientX, clientY);
+    showGeoHover(hit, clientX, clientY, hits.length);
   }
 }
 
@@ -1783,6 +2048,8 @@ function trackPan(event) {
     tooltip.style.display = "none";
     clearHover();
     closePickMenu();
+    // 拖动时可见矩形在动：细节层跟着收起，停手后重画（否则会拖着一条"锐利矩形"跑）。
+    setDetailVisible(false);
   }
   camera.panX = gesture.panX + dx;
   camera.panY = gesture.panY + dy;
@@ -1820,6 +2087,207 @@ viewport.addEventListener("pointerleave", () => {
   if (!gesture.active) clearHover();
 });
 
+/* ── 快捷键总览浮层 ─────────────────────────────────────────────────────── */
+
+let kbdHelpEl = null;
+
+function shortcutHelpOpen() {
+  return !!kbdHelpEl && !kbdHelpEl.hidden;
+}
+
+function buildShortcutHelp() {
+  if (kbdHelpEl) return kbdHelpEl;
+  kbdHelpEl = document.getElementById("kbd-help");
+  if (!kbdHelpEl) return null;
+  const body = document.getElementById("kbd-help-body");
+  if (body) {
+    body.innerHTML = shortcutHelpSections()
+      .map(
+        (group) =>
+          '<div class="kbd-group"><div class="kbd-group-title">' +
+          escapeHtml(group.label) +
+          "</div>" +
+          group.items
+            .map(
+              (item) =>
+                '<div class="kbd-row' +
+                (item.primary ? " is-primary" : "") +
+                '"><kbd>' +
+                escapeHtml(item.keys) +
+                "</kbd><span>" +
+                escapeHtml(item.label) +
+                "</span></div>"
+            )
+            .join("") +
+          "</div>"
+      )
+      .join("");
+  }
+  const closeBtn = document.getElementById("kbd-help-close");
+  if (closeBtn) closeBtn.onclick = () => toggleShortcutHelp(false);
+  kbdHelpEl.onclick = (event) => {
+    if (event.target === kbdHelpEl) toggleShortcutHelp(false);
+  };
+  return kbdHelpEl;
+}
+
+function toggleShortcutHelp(force) {
+  const el = buildShortcutHelp();
+  if (!el) return;
+  const show = force === undefined ? el.hidden : !!force;
+  el.hidden = !show;
+  viewport.classList.toggle("kbd-help-open", show);
+  if (show) tooltip.style.display = "none";
+}
+
+/* ── 键盘 ─────────────────────────────────────────────────────────────────
+ * 两级：同址选单开着时方向键 / Enter / Esc 先归选单；其余交给 shortcuts.ts 的快捷键表。
+ * 表在 src/pages/city/shortcuts.ts，帮助面板（? 或 H）由同一张表生成。
+ */
+
+/** Esc 的优先级：关图册 → 取消绘制 → 取消选中。 */
+function handleEscape() {
+  if (shortcutHelpOpen()) {
+    toggleShortcutHelp(false);
+    return true;
+  }
+  if (traffic.icModalOpen()) {
+    traffic.closeIcModal();
+    return true;
+  }
+  if (traffic.drawing()) {
+    traffic.setDrawing(null);
+    render();
+    return true;
+  }
+  if (state.selection) {
+    clearSelection();
+    return true;
+  }
+  return false;
+}
+
+function focusPhaseButton(phase) {
+  const button = document.querySelector('#phase-group button[data-phase="' + phase + '"]');
+  if (!button || button.disabled) return false;
+  setPhase(phase);
+  return true;
+}
+
+function toolButton(tool) {
+  const button = document.querySelector('#tool-group button[data-tool="' + tool + '"]');
+  if (!button || button.disabled || !button.offsetParent) return false; // 当前模式没有这个工具
+  setTool(tool);
+  return true;
+}
+
+function zoomBy(factor) {
+  const rect = viewport.getBoundingClientRect();
+  camera.zoomAt(rect.left + viewport.clientWidth / 2, rect.top + viewport.clientHeight / 2, factor < 0 ? -120 : 120);
+}
+
+function panBy(dx, dy) {
+  camera.panX += dx;
+  camera.panY += dy;
+  camera.apply();
+}
+
+/** 执行一个快捷键；返回 true 表示这次按键被消费（外层据此 preventDefault）。 */
+function runShortcut(id) {
+  switch (id) {
+    case "escape":
+      return handleEscape();
+    case "help":
+      toggleShortcutHelp();
+      return true;
+    case "phase-1":
+    case "phase-2":
+    case "phase-3":
+    case "phase-4":
+    case "phase-5":
+      return focusPhaseButton(Number(id.slice(-1)));
+    case "phase-prev":
+      return focusPhaseButton(Math.max(1, state.phase - 1));
+    case "phase-next":
+      return focusPhaseButton(Math.min(5, state.phase + 1));
+    case "view-all":
+      focusView("all");
+      render();
+      return true;
+    case "zoom-in":
+      zoomBy(1);
+      return true;
+    case "zoom-out":
+      zoomBy(-1);
+      return true;
+    case "pan-left":
+      panBy(Math.round(viewport.clientWidth * 0.15), 0);
+      return true;
+    case "pan-right":
+      panBy(-Math.round(viewport.clientWidth * 0.15), 0);
+      return true;
+    case "pan-up":
+      panBy(0, Math.round(viewport.clientHeight * 0.15));
+      return true;
+    case "pan-down":
+      panBy(0, -Math.round(viewport.clientHeight * 0.15));
+      return true;
+    case "mode-cycle": {
+      const index = MODE_ORDER.indexOf(state.mode);
+      setMode(MODE_ORDER[(index + 1) % MODE_ORDER.length]);
+      return true;
+    }
+    case "tool-select":
+      return toolButton("select");
+    case "tool-edit":
+      return toolButton("edit");
+    case "tool-line":
+      return toolButton("draw_line");
+    case "tool-point":
+      return toolButton("draw_point");
+    case "tool-facility":
+      return toolButton("add_fac");
+    case "toggle-shore":
+      toggleShore();
+      return true;
+    case "toggle-reserve":
+      toggleReserve();
+      return true;
+    case "toggle-readmode":
+      setFilterReadMode(traffic.state.readMode === "skeleton" ? "full" : "skeleton");
+      return true;
+    case "toggle-compare":
+      setCompare(!state.compare.on);
+      return true;
+    case "cycle-prev":
+      return cycleCoLocated(-1);
+    case "cycle-next":
+      return cycleCoLocated(1);
+    case "draw-commit":
+      if (!traffic.drawing()) return false;
+      traffic.commitDraw();
+      return true;
+    case "delete":
+      if (!state.selection) return false;
+      deleteSelectedTarget();
+      return true;
+    default:
+      return false;
+  }
+}
+
+function handleShortcut(event) {
+  const def = matchShortcut(event, {
+    typing: isTypingTarget(document.activeElement),
+    modal: traffic.icModalOpen(),
+    menu: pickMenuOpen(),
+  });
+  if (!def) return false;
+  // 帮助面板打开时只留 Esc / ? 两个出口。
+  if (shortcutHelpOpen() && def.id !== "escape" && def.id !== "help") return false;
+  return runShortcut(def.id);
+}
+
 window.addEventListener("keydown", (e) => {
   // 选单开着时按键归选单：先关菜单，再按一次 Esc 才清空选中。
   if (pickMenuOpen()) {
@@ -1842,22 +2310,10 @@ window.addEventListener("keydown", (e) => {
       return;
     }
   }
-  if (e.key === "Escape") {
-    if (traffic.icModalOpen()) {
-      traffic.closeIcModal();
-      return;
-    }
-    if (traffic.drawing()) {
-      traffic.setDrawing(null);
-      render();
-      return;
-    }
-    if (state.selection) {
-      clearSelection();
-      return;
-    }
+  if (handleShortcut(e)) {
+    e.preventDefault();
+    return;
   }
-  if (e.key === "Enter" && state.tool === "draw_line" && traffic.drawing()) traffic.commitDraw();
 });
 
 // ---- commandbar wiring ----------------------------------------------------
@@ -1903,7 +2359,10 @@ document.querySelectorAll("[data-layer]").forEach((input) => {
   input.onchange = () => {
     const key = input.dataset.layer;
     if (key === "sites") {
-      state.siteMode = input.checked ? MODE_PRESETS[state.mode].siteMode : "none";
+      // 场站勾选同时管 groups.sites 与 siteMode：勾上回到当前预设的站场读法，取消整层收起。
+      state.groups.sites = input.checked;
+      const back = state.siteModeKeep === "none" ? MODE_PRESETS[state.mode].siteMode : state.siteModeKeep;
+      state.siteMode = input.checked ? back : "none";
       state.filterId = null;
       syncModeChrome();
       render();
@@ -1947,14 +2406,16 @@ click("btn-phase-only", () => {
   traffic.setPhaseOnly(!traffic.state.phaseOnly);
   render();
 });
-click("btn-reserve", () => {
+/** 预留聚焦开关（按钮与 R 键共用）。 */
+function toggleReserve() {
   traffic.setReserveHighlight(!traffic.state.highlightReserve);
   // 预留聚焦和堤岸聚焦互斥：打开预留时收起岸线，避免两套压暗规则叠在一起。
   if (traffic.state.highlightReserve && state.groups.shore) state.groups.shore = false;
   syncModeChrome();
   render();
-});
-click("btn-shore", () => {
+}
+/** 岸线按需开关（按钮与 S 键共用）。 */
+function toggleShore() {
   // 按需叠加：按钮 = 岸线图层的开关，同时进入"堤岸"阅读态（压暗其它图层、显示图例）。
   const next = !state.groups.shore;
   state.groups.shore = next;
@@ -1962,7 +2423,10 @@ click("btn-shore", () => {
   traffic.setShoreHighlight(next);
   syncModeChrome();
   render();
-});
+}
+click("btn-reserve", () => toggleReserve());
+click("btn-shore", () => toggleShore());
+click("btn-kbd", () => toggleShortcutHelp());
 click("btn-ic-gallery", () => {
   const selected = state.selection?.kind === "feature" ? store.traffic.features.find((f) => f.id === state.selection.id) : null;
   traffic.openIcModal(selected?.icType);
@@ -2017,11 +2481,13 @@ bind("op-slider", "oninput", (e) => {
     render();
   };
 });
-click("btn-del", () => {
+/** 删除当前选中（按钮与 Delete 键共用；走草稿撤销栈）。 */
+function deleteSelectedTarget() {
   const kind = state.selection?.kind;
   if (kind === "feature") traffic.deleteSelected();
   else if (kind === "block" || kind === "facility") zoning.deleteSelected();
-});
+}
+click("btn-del", () => deleteSelectedTarget());
 click("btn-close-shore", () => clearSelection());
 
 ["zf-name", "zf-short", "zf-zt", "zf-fl", "zf-phase", "zf-notes"].forEach((id) => {
@@ -2194,15 +2660,22 @@ click("btn-reset-zoning", () => {
 
 // ---- boot -----------------------------------------------------------------
 
-renderGuide(
-  document.getElementById("guide-title"),
-  document.getElementById("guide-body"),
-  {
-    guideTitle: "城市建设使用指南",
-    guide: (BASE_TRAFFIC.meta.ui?.copy?.guide || []).concat(BASE_ZONING.meta.ui?.copy?.guide || []),
-  },
-  "城市建设使用指南"
-);
+const GUIDE_TRAFFIC = BASE_TRAFFIC.meta.ui?.copy?.guide || [];
+const GUIDE_ZONING = BASE_ZONING.meta.ui?.copy?.guide || [];
+
+/** 右栏默认态只展开此刻模式最相关的 3 条，其余折进「展开全部 N 条」。 */
+function syncGuide() {
+  const lead = state.mode === "zoning" ? GUIDE_ZONING : GUIDE_TRAFFIC;
+  const rest = state.mode === "zoning" ? GUIDE_TRAFFIC : GUIDE_ZONING;
+  renderGuide(
+    document.getElementById("guide-title"),
+    document.getElementById("guide-body"),
+    { guideTitle: "城市建设使用指南", guide: lead.concat(rest) },
+    "城市建设使用指南",
+    { collapseAfter: 3 }
+  );
+}
+syncGuide();
 
 const trafficTips = document.getElementById("tips-box-traffic");
 if (trafficTips) {
@@ -2272,8 +2745,20 @@ window.__cityPickables = () => ({
   sites: sites.pickables(),
 });
 window.__cityDrawn = () => traffic.drawnLines();
+/** 本帧公交 / 电车细点数（canvas 模式下 DOM 无数，smoke 用）。 */
+window.__cityStopDots = () => traffic.stopDots();
 /** 位图缓存命中率（perf / smoke 用）。 */
 window.__cityCanvasStats = () => sceneCacheStats();
+/** 高倍细节层状态（smoke / A-B 截图用）：开关、是否显示、可见矩形与背板像素。 */
+window.__cityDetail = () => ({
+  enabled: state.detail,
+  visible: detailVisible,
+  zoom: Math.round(camera.zoom * 1000) / 1000,
+  box: detailBox(),
+  backing: detailCanvas ? [detailCanvas.width, detailCanvas.height] : null,
+  css: detailCanvas ? [detailCanvas.style.width, detailCanvas.style.height] : null,
+  last: { ...detailStats },
+});
 /** 地图单位坐标 → 当前帧候选（smoke / 调试用）。 */
 window.__cityPick = (x, y) =>
   collectCandidates(pickTargets(), x, y, {

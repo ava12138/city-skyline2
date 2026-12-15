@@ -21,6 +21,10 @@ export interface SiteStationRef {
   routeName: string;
   name: string;
   kind: "station" | "stop";
+  /** 线路自己的细类（transit_metro / transit_bus / water_ferry …）：站点符号按它判断线路在不在。 */
+  subType: string;
+  /** 线路通车阶段：站点是否落点要和线网用同一套阶段读法。 */
+  phase: number;
 }
 
 export interface SiteRef {
@@ -228,6 +232,8 @@ export function createCityIndex(
           routeName: feature.name,
           name: station.name,
           kind: "station",
+          subType: feature.subType || "",
+          phase: Number(feature.phase ?? 1),
         });
       }
     }
@@ -240,6 +246,8 @@ export function createCityIndex(
           routeName: feature.name,
           name: stop.name,
           kind: "stop",
+          subType: feature.subType || "",
+          phase: Number(feature.phase ?? 1),
         });
       }
     }
@@ -249,7 +257,25 @@ export function createCityIndex(
   return { sites, byId, trafficToSite, facilityToSite };
 }
 
-/** Sites that must be drawn/hit-tested for the current phase. */
+/**
+ * Sites that must be drawn/hit-tested for the current phase.
+ *
+ * Memoized per (index, phase): `siteAt()` is called once per stop dot, so a
+ * single scene can ask for the same filtered list hundreds of times.  The index
+ * object is rebuilt whenever data changes, so the cache invalidates itself.
+ * Callers must not mutate the returned array.
+ */
+const activeSitesCache = new WeakMap<CityIndex, Map<number, SiteRef[]>>();
+
 export function activeSites(index: CityIndex, phase: number): SiteRef[] {
-  return index.sites.filter((site) => site.phase <= phase && phase < site.retirePhase);
+  let byPhase = activeSitesCache.get(index);
+  if (!byPhase) {
+    byPhase = new Map();
+    activeSitesCache.set(index, byPhase);
+  }
+  const cached = byPhase.get(phase);
+  if (cached) return cached;
+  const list = index.sites.filter((site) => site.phase <= phase && phase < site.retirePhase);
+  byPhase.set(phase, list);
+  return list;
 }

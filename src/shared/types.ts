@@ -115,6 +115,7 @@ export interface Shoreline {
   name: string;
   zone: string;
   phase: number;
+  retirePhase?: number;
   shoreClass: string;
   linkedRoadId?: string;
   setbackM: number;

@@ -22,8 +22,13 @@ export function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
+/** 浏览器标签 / 状态栏跟着页面底色走，标签页图标旁边不再是一块白板。 */
+const PLATE: Record<Theme, string> = { light: "#f3ecdf", dark: "#17130f" };
+
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", PLATE[theme]);
 }
 
 export function initTheme(): Theme {

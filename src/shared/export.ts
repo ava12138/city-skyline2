@@ -94,12 +94,29 @@ function downloadBlob(blob: Blob, name: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function bakeStyle(source: SVGElement, target: SVGElement): void {
+/** 把 "31.7px" 这类计算值按系数折回图纸单位；非 px / NaN 原样返回。 */
+function scalePx(value: string, factor: number): string {
+  const match = /^(-?[\d.]+)px$/.exec(value.trim());
+  if (!match) return value;
+  const next = Math.round(Number(match[1]) * factor * 100) / 100;
+  return next + "px";
+}
+
+/** 屏幕上注记走 --lu = 1/zoom（恒定可读），图纸要的是基准字号，所以烘焙时乘回 zoom。 */
+const TEXT_PROPERTIES = ["font-size", "stroke-width", "letter-spacing"];
+
+function bakeStyle(source: SVGElement, target: SVGElement, textScale = 1): void {
   const style = getComputedStyle(source);
   const declarations: string[] = [];
+  // 低倍隐藏的牌面（.zoom-gated）在图纸上照画：不烘焙它的 display。
+  const gated = typeof source.matches === "function" && source.matches(".zoom-gated, .zoom-gated *");
+  const isText = target.tagName === "text";
   for (const property of BAKED_PROPERTIES) {
-    const value = style.getPropertyValue(property);
-    if (value) declarations.push(property + ":" + value);
+    if (property === "display" && gated) continue;
+    const raw = style.getPropertyValue(property);
+    if (!raw) continue;
+    const value = isText && textScale !== 1 && TEXT_PROPERTIES.includes(property) ? scalePx(raw, textScale) : raw;
+    declarations.push(property + ":" + value);
   }
   target.setAttribute("style", declarations.join(";"));
 }
@@ -127,7 +144,9 @@ function cloneWithBakedStyles(svg: SVGSVGElement): SVGSVGElement {
     const sources = svg.querySelectorAll<SVGElement>("*");
     const targets = clone.querySelectorAll<SVGElement>("*");
     const count = Math.min(sources.length, targets.length);
-    for (let i = 0; i < count; i += 1) bakeStyle(sources[i], targets[i]);
+    // applyLabelScale() 把当时的缩放写在 #svg-main 上，这里按它把注记折回图纸字号。
+    const textScale = Math.max(0.05, Number(svg.dataset.zoom) || 1);
+    for (let i = 0; i < count; i += 1) bakeStyle(sources[i], targets[i], textScale);
     // Export is a finished drawing, not an editing surface.
     stripExportChrome(clone);
     return clone;
