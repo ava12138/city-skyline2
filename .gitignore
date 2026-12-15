@@ -24,3 +24,8 @@ Thumbs.db
 explore/
 shots/
 style-explorer.html
+
+# Agent review / media curation scratch (not part of the app)
+/review/
+/assets/media/
+/.curate-cache.json
