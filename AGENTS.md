@@ -17,7 +17,10 @@
 | 改「城市建设」合并页（交通/用地/综合三模式、设施去重、图层顺序） | **[docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md)** |
 | 改说明文案、提示语、岸线与道路描述 | **[docs/COPY_STYLE.md](docs/COPY_STYLE.md)**（现实 / 建造两层） |
 | 改点选 / 平移手势 / 同址选单（几何拾取规则） | **[docs/CITY_INTERACTION_GUIDE.md](docs/CITY_INTERACTION_GUIDE.md)**（规则依据）＋ [docs/CITY_WORKBENCH_MERGE.md](docs/CITY_WORKBENCH_MERGE.md) §11.5（现值表） |
+| 加快捷键 / 改快捷键说明 | **`src/pages/city/shortcuts.ts`**（唯一事实源：`?` 帮助面板由这张表生成，`main.ts → runShortcut()` 分发） |
 | 改城市建设页渲染（**色块/线网已默认 Canvas 绘制**，标签/设施/选中留 SVG） | **[docs/CITY_CANVAS_RENDER_GUIDE.md](docs/CITY_CANVAS_RENDER_GUIDE.md)**（架构、缓存、`?renderer` 回退、验收） |
+| 改类型 / 加新模块 / 想摘 `@ts-nocheck` | **[docs/TYPECHECK.md](docs/TYPECHECK.md)**（哪些文件真在被检查、四个大模块的迁移顺序） |
+| 改地形 / 高程 / 等高线 / 坡度审计、Carto 导入与配准 | **[docs/TERRAIN.md](docs/TERRAIN.md)**（原始导出、派生资产、P1–P3 审计、整平原则） |
 
 **任何会话在修改 `content/*.json` 前，必须先读 `docs/XUANTONG_PLAN.md`。** 规划命名、坐标基准、九大区、六门户、六级道路后缀、纯数字地铁、公共机构名称都以该文件为准。
 
@@ -63,6 +66,7 @@ src/ (Vite + TS 前端)  ──HTTP──▶  tools/serve.mjs (本地只读 API 
 - **只改**：`content/strategy.json`、`traffic.json`、`zoning.json`、`lexicon.json`、`map.json`。
 - **生成物（不要手改）**：`data/*.js`、`manifest.json`、`renders/*`、`dist/*`。
 - **地图**：`content/map.json` 记录来源、裁剪/旋转、master/full4k 哈希与 `mapId`；导入新图后旧坐标必须重规划。
+- **地形**：`assets/terrain/raw/carto-20261214/` 是只读原始 Carto 导出；`assets/terrain/*-1600.*` 由 `tools/terrain.py` 派生，不要手改；`content/map.json` 的 `terrain` 记录配准、原始/派生哈希与统计，细节见 [docs/TERRAIN.md](docs/TERRAIN.md)。**地形是参考层，不是唯一真值**：必要的整平、台地、填挖、桥隧是设计的一部分；审计结果只作复核提示。当前优先范围是 **P1–P3**。
 - **草稿**：浏览器只存 `cs2_ui_v2:*` 与 `cs2_draft_v2:*`；草稿带 `baseContentHash`，内容变化后旧草稿不载入但保留导出入口。不要把整份数据塞进 `localStorage`。
 
 ## 5. Agent 工作流
@@ -75,6 +79,12 @@ python tools/plan.py get --dataset traffic --id IC_WEST_TURB --json
 # 2. 导入地图（先 dry-run 看 .plan/map-previews/，再 apply）
 python tools/plan.py map import --image "C:\path\to\map.png"
 python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop 120,80,1820,1780 --apply --build
+
+# 2.5 地形（Carto 高程/水深）：先 status，改道路/用地前看 P1–P3 审计
+python tools/terrain.py status --verbose
+python tools/terrain.py audit --phases 1-3
+python tools/terrain.py sample --x 611 --y 834
+# 重新导入 Carto：python tools/terrain.py import --apply --build（自动备份 map.json）
 
 # 3. 写 proposal -> 沙箱校验 -> 看 diff
 python tools/plan.py propose --file proposal.json
@@ -90,9 +100,10 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 
 1. **禁止直接手改 `content/*.json`**；必须走 `propose` → `apply`。
 2. 禁止手改 `data/*.js`、`manifest.json`、`renders/*`、`dist/*`。
-3. `apply` 前必须看过 `.plan/proposals/<id>/diff.md`。
-4. 改完跑 `npm run verify`；有浏览器时再跑 `npm run smoke`。
-5. 提交前 `git diff -- content/` 必须与预期一致；提交/发布打 tag。
+3. 禁止手改 `assets/terrain/**`。原始导出和派生资产由 `tools/terrain.py` 管理；地形导入走 `python tools/terrain.py import --apply`（先备份 `content/map.json`）。**地形审计不是法律**：必要的整平、台地、填挖、桥隧可以改变自然地形，重点片区不因坡度提示被否定；当前先服务 P1–P3。
+4. `apply` 前必须看过 `.plan/proposals/<id>/diff.md`。
+5. 改完跑 `npm run verify`；有浏览器时再跑 `npm run smoke`。
+6. 提交前 `git diff -- content/` 必须与预期一致；提交/发布打 tag。
 
 ## 6. 内容模型与多地图决策
 
@@ -121,9 +132,13 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 1. `python tools/validate.py`：结构、命名、跨文件引用、水体/ECO/双山 0 error。
 2. `python tools/build.py` + `python tools/build.py --check`：`data/*.js`、`manifest.json` 无漂移。
 3. `node tools/check_html_js.cjs` + `node tools/contract_test.cjs` + `node tools/ui_logic_test.cjs` + `npm run typecheck` + `npm run build:web`：页面入口、UI 契约、草稿/提案/导入、TS、Vite 零报错。
+   > `npm run typecheck` 现在开着 `strictNullChecks` + `noImplicitAny`：`src/shared/*`、`pages/index/*`、
+   > `city/metro-*.ts` 全量检查；`city/main.ts`、`traffic-layer.ts`、`zoning-layer.ts`、`sites.ts` 仍是
+   > `// @ts-nocheck`，**新代码不要再加**，迁移顺序见 [docs/TYPECHECK.md](docs/TYPECHECK.md)。
 4. 有 Edge/Chrome 时 `npm run smoke`：两页渲染（城市建设默认综合、三模式、任选两阶段分屏、综合筛选）、旧链接 302、地图/立交图加载、阶段切换、缩放交互通过。
 5. 改了坐标/名称/图例：`python scripts/render_maps.py` 重绘并用 `read_file` 查看 PNG。
 6. 规划命名 100% 符合 [docs/XUANTONG_PLAN.md](docs/XUANTONG_PLAN.md) 第 3 章；零旧称残留。
+7. 涉及道路 / 用地 / 设施调整时，先跑 `python tools/terrain.py audit --phases 1-3` 看自然地形提示；它只作复核，不阻断，不替代设计判断。
 
 ## 8. 快速命令
 
@@ -131,6 +146,8 @@ python tools/plan.py rollback --backup .plan/backups/<timestamp>-<id>
 start.bat                         # 一键启动：构建过期则重建，然后起 API + 静态服务
 python tools/plan.py status --json
 npm run verify                    # content 校验 + 生成物漂移 + TypeScript
+npm run terrain:status            # Carto 地形数据集、配准与派生资产
+npm run terrain:audit             # P1–P3 道路/街区/设施自然地形提示
 npm run smoke                     # 无头浏览器冒烟（两页 + 三模式 + 旧链接 302）
 npm run perf                      # 无头浏览器性能基准（.plan/perf/latest.json）
 npm run visual:baseline           # 渲染改动的像素基线（.plan/visual/baseline）

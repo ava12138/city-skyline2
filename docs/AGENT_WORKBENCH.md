@@ -30,6 +30,7 @@ npm run dev
 - **唯一手改源**：`content/*.json`（`strategy` / `traffic` / `zoning` / `lexicon` / `map`）。
 - **前端运行数据**：页面通过 `/api/state` 读取后端定稿数据，不直接 `import content/*.json`，也不读 `data/*.js`。
 - **生成物**：`data/*.js`、`manifest.json`、`dist/`、`renders/*`。不要手改。
+- **地形资产**：`assets/terrain/raw/<dataset>/` 是只读原始 Carto 导出；`assets/terrain/*-1600.*` 由 `tools/terrain.py` 派生。不要手改 `assets/terrain/**`；`content/map.json → terrain` 也不能用 `plan.py` 的 `set` 改，统一走 `python tools/terrain.py import --apply`。
 - **坐标基准**：1600×1600，可玩边界 `[82, 87, 1508, 1513]`，`1 px ≈ 10.05 m`，上北下南。
 
 ## 3. Agent 读取数据
@@ -50,6 +51,20 @@ python tools/plan.py get --dataset strategy --layer gateways --json
 
 输出中的 `items[].collection` 表示它属于 `features` / `blocks` / `facilities`；修改时用它作为 `collection`。
 
+### 3.1 地形读取与审计
+
+```powershell
+python tools/terrain.py status --verbose
+python tools/terrain.py sample --x 611 --y 834 --json
+python tools/terrain.py audit --phases 1-3
+```
+
+- `status`：看当前数据集、配准矩形、`waterMaskIoU`、原始/派生文件。
+- `sample`：查询任一地图像素的自然高程、坡度百分比/角度和水深；适合在改线前核对关键点。
+- `audit`：对 P1–P3（默认）道路、街区和设施做**自然地形提示**；`--json` 给机器读，`--out` 另存报告。
+- 地形是参考层，不是唯一真值：必要的整平、台地、填挖、桥隧可以覆盖自然地形；审计只用于问“能不能更顺地形”，不是否决重点片区的理由。详规则见 [TERRAIN.md](TERRAIN.md)。
+- 当前先优化 **P1–P3**；P4–P5 用 `--phases 4-5` 之后再扩，不要一开始被全城噪声带跑。
+
 ## 4. 导入新的地图截图
 
 先 dry-run 看预览，再 apply：
@@ -69,6 +84,7 @@ python tools/plan.py map import --image "C:\path\to\map.png" --rotate 180 --crop
 - **导入新地图后，旧坐标仍然基于旧地图。** 必须重新规划/校验，不要直接沿用旧坐标发布。
 - 导入的源图在 `assets/maps/<timestamp>/source.*`，和 `content/map.json` 一起提交；否则 `tools/validate.py` 会报 source missing。
 - `--build` 会依次重建 `data/*.js`、PNG + sidecar、`dist/`，不需要再手动跑渲染。
+- 导入新图后，旧地形配准也失效：先重新跑 `python tools/terrain.py import --apply --build`，确认 `waterMaskIoU` 后再做地形审计。
 
 ## 5. 写回协议：先 propose，再 apply
 
@@ -130,7 +146,7 @@ python tools/plan.py apply --proposal 20261207-01
 - `dataset`：`strategy` / `traffic` / `zoning`。
 - `zoning` 的 `add` 必须给 `collection`（`blocks` 或 `facilities`）。
 - `update` 不允许改 `id`；要换 ID 请 `add` 新项 + `remove` 旧项。
-- `set` 只允许写 `meta.` 前缀路径（展示契约，例如 `meta.ui.views`、`meta.ui.defaultView`）。工程视图表是两份数据集共用的一份：改了 traffic 就必须同步改 zoning，`validate.py` 会校验两者逐项一致（id / label / kind / bbox）。
+- `set` 只允许写 `meta.` 与 `interchangeCatalog.` 前缀路径（展示契约，例如 `meta.ui.views`、`meta.ui.defaultView`、`interchangeCatalog.ddi.level`）。工程视图表是两份数据集共用的一份：改了 traffic 就必须同步改 zoning，`validate.py` 会校验两者逐项一致（id / label / kind / bbox）。
 - `replace` 会整体替换 dataset，风险最高；优先用细粒度 `update`/`add`/`remove`/`set`。
 
 ## 7. 三个阶段规划怎么落
@@ -138,6 +154,7 @@ python tools/plan.py apply --proposal 20261207-01
 规划规则不在这里重复；区名、路名后缀、坐标基准、分区/生态铁律见 [XUANTONG_PLAN.md](XUANTONG_PLAN.md)。
 
 - **阶段策略**：`plan get --dataset strategy --layer circles --json` 读取九区。每区的 `coords` 是主外环，`holes` 是主外环的内环列表，`parts` 是附属多边形列表（每项为 `[外环, ...内环]`），`labelAt` 是区名锚点。坐标环由程序闭合。Python 可用 `tools/district_geometry.py` 的 `district_shape` 或 `district_mask` 读取整区。
+- **地形先导（P1–P3）**：改任何道路/街区/设施之前先跑 `python tools/terrain.py audit --phases 1-3`；把提示分成“可以顺地形改线”“必须建设、需要整平/台地/桥隧”“现状已建、按实景为准”。不要把自然地形当唯一真值；重点是结合设计意图判断。
 - **行政区调整**：成对调整共用边界，通过同一提案提交。`python tools/propose_districts.py .plan/districts.json` 可从宣彤底图和已审阅的区界导出候选提案。校验要求九区无面积重叠、无越界、无漏掉的可玩陆地。行政区可含内湖或港湾，计算道路与用地候选面时仍须叠加水体、红线、双山、地形和岸线退界。
 - **路网**：新增道路用 `add`，`subType`、名称后缀、立交 `icType` 必须符合 plan doc；支道两端必须接现有道路。
 - **区域**：`blocks`/`facilities`；设施名 canonical 在 `content/lexicon.json`；街区不得入水/压 ECO/双山。
@@ -174,6 +191,7 @@ git status
 
 - [ ] `plan.py status --json` 的 `buildCheck` 是 `ok`
 - [ ] 新地图已 `--apply --build`，并理解旧坐标需要重规划
+- [ ] 涉及道路/用地/设施前，已跑 `python tools/terrain.py audit --phases 1-3`，并记录哪些地形提示属于设计性整平/台地
 - [ ] proposal 的 `operations` 只包含必要改动
 - [ ] `plan.py propose` 0 error，并看过 `diff.md`
 - [ ] `plan.py apply` 成功，备份路径已记录

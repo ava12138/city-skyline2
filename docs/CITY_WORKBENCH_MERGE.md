@@ -37,24 +37,72 @@ src/shared/cityIndex.ts        # 跨数据集设施归并（facilityRef → 同�
 7. **搜索**：一个输入框，结果按 `设施 / 交通 / 岸线 / 街区` 分组；标题/ID 命中优先于备注命中，设施结果只出现一次（合并站点用交通侧角色名做别名，搜索“宣中西公交电车停保场”能命中 `FAC_S2_WEST_DEPOT`）。街区和设施仍能按“用地类型 / 设施分类”名称命中，语义与原两页一致。
 8. **标签避让修正**：`appendPriorityLabels` 之前把 `y` 当文本框中心、并按固定 `charWidth` 估宽，中文标签在 1440px 会互相压线。合并页改成：CJK 按 1.5×`charWidth`、拉丁按 0.56×`charWidth` 估宽，`y` 按基线取框（−0.8em / +0.25em），并保留 1.5px 安全边距；同时新增 `occupied` 参数，把路牌、地铁线路牌、“预留”角标、门户圆点占用的矩形喂给避让器。1440px 下三种模式的标签互相压盖降到 0（用 `getBBox()` 逐个求交验证）。
 
-### 0.2 v2 信息架构重做（2026-12，按使用反馈）
+### 0.2 v2 / v3 信息架构重做（2026-12，按使用反馈）
 
-第一版把两页的功能原样搬进一个左栏，结果是「视图 + 任务预设 + 交通分类 + 叠加参考 + 搜索 + 用地结构 + 两套色卡 + 路网读法」平铺十几张卡，且默认落在交通模式。v2 改成：
+第一版把两页的功能原样搬进一个左栏，结果是「视图 + 任务预设 + 交通分类 + 叠加参考 + 搜索 + 用地结构 + 两套色卡 + 路网读法」平铺十几张卡，且默认落在交通模式。现在改成：
 
 1. **默认综合**：`city.html` 无参数时进 `integrated`；模式顺序改为 `综合 / 交通 / 用地`。
-2. **视图进模式行**：`地图视图` 卡片删除，改成命令栏模式按钮旁的 `视图` 下拉，按 `全景 / 阶段 P1–P5 / 分区 S1–S9` 三组（18 项）。
-3. **左栏自共性到个性**：`阶段对比`（任意两阶段分屏）→ `综合筛选`（5 个镜头预设，仅综合）→ `图层`（8 组图层 + 标签/策略 + 骨架/全量 + 透明度，全模式通用）→ `快速定位`；其后才是 `交通编辑` / `用地编辑` 两个可折叠抽屉（19 类细类、地铁线路、14 类用地 + 9 类设施）。原「任务预设」三按钮与「路网读法」独立卡并入上述结构。
+2. **模式切换回到页头**：`综合 / 交通 / 用地` 分段控件放在阶段行（campaign），命令栏第一项是 `视图` 下拉；两者不再共处一行。
+3. **左栏按模式分开**：
+   - `综合`：阶段对比 → 综合筛选（5 个镜头预设 + `细调图层` 抽屉：8 组图层 / 标签 / 策略边界 / 透明度）→ 快速定位。
+   - `交通`：阶段对比 → 交通编辑（检索 + 读法 + 5 大类 + 19 细类 + 地铁线路 + 累积/预留/堤岸/图谱 + 站点 + 图例）。
+   - `用地`：阶段对比 → 用地编辑（检索 + 用地结构 + 14 类色卡 + 9 类设施）。
+   - 阶段对比三个模式都在，是同一组控件；分屏内容跟随当前模式（综合=色块+路网+设施，交通=只路网，用地=只有色块与设施）。原「任务预设」三按钮、独立「图层」卡、编辑块前的说明段全部删除。
+   - 检索框是同一个 DOM 节点：综合时在筛选卡之后，交通/用地时由脚本移入对应编辑抽屉顶部（一次实现，两处复用）。
 4. **模式只给默认值**：模式切换把图层勾选重置为该模式的默认组合，之后以勾选状态为准；手改任意勾选会把 `综合筛选` 的高亮复位为「无预设」，不再出现“勾着但被模式藏掉”。
 5. **分屏对比升级为场景级**：左右各选一个阶段（默认 P1 / P5），整个场景（色块 + 路网 + 轨道 + 设施 + 标签）各画一遍再 clipPath 切半；三个模式通用，分屏期间只读。旧实现只支持 P1 vs P2 且只裁色块层，已删除。
 6. **工程视图描述统一**：内容提案 `ui-views-unified` 把两份数据集的 `meta.ui.views` 写成同一份 18 项清单（`kind` = overview / phase / district，阶段视图 bbox = 该阶段开工分区的并集），`validate.py` 强制两侧逐项一致；前端删除 `p12`/`east` 别名与 `s3_east` 补丁。改动走新增的 `plan.py` `set` 操作（只允许 `meta.` 前缀）。
 7. **工作台字号放大**：UI chrome 基线 12.5px → 14px，按钮 13px、卡片标题 13px、行文本 13px、状态栏 12.5px、弹窗正文 12.5px；地图内 SVG 标签（13px / 片区 27px / 路牌 12px）保持不变。左右栏宽度 300 / 356px，1440px 下命令栏不横向滚动。
 8. **标签避让再校准**：CJK 估宽、基线框、底部 7px 余量、门户标签错层；1440 / 1180 / 1024 三种宽度、三种模式用 `getBBox()` 两两求交验证 0 压盖。
+9. **启动/切页不闪原始底图（v3.1）**：底图写在 HTML 里，会在数据到达前先画出来。现在 `#stage` 在首帧渲染前保持 `opacity: 0`，每页 boot 结束给 `.app` 加 `is-ready` 才淡入；`#map-veil`（主题色 + 旋转点 + “正在装配规划图层…”）延迟 200ms 才淡入，快的加载只看到中性底、慢的加载看到明确的加载态。boot 同时改成**只渲染一次**（原来 `setMode()` 和结尾各渲染一次），并留 6s 兜底：任何异常都不会留下空白地图。
+10. **构建产物**：以上都不需要改 `content/`（除了统一视图那次提案）；`plan.py`/`build.py`/`validate.py` 的 dataset 定义没动。
+11. **岸线改为按需叠加 + 共线绿道让位（v3.2）**：滨水绿道和岸线画的是同一条水边线，原来岸线常开，等于同一条线画两遍。现在：
+    - `MODE_PRESETS` 三个模式的 `shore` 全部为 `false`（此前综合/交通是 `true`）；`SCENE_FILTERS` 只有 `岸线堤防` 这一个预设会带出岸线。
+    - 入口：交通编辑块点「堤岸 / 自然岸线」= 开关该层并进入堤岸阅读态（`highlightShore`：压暗其它图层、显示图例、岸线段中点圆点）；综合模式在 `细调图层` 勾「岸线（按需）」= 只叠加、不压暗；「岸线堤防」镜头预设两者都做。图层面板、按钮、图例共用 `state.groups.shore` 这一份状态。
+    - 共线让位：岸线打开时，`traffic-layer.ts → collinearShoreGreenways()` 用 24px 网格做“点到岸线线段”的邻域查询，把“≥55% 顶点落在任一岸线线段 14px 内”的滨水绿道（绿道沿退线平行后退，视觉上离岸线 5–15px；P5 当前为 5 条）不再单独描线（被选中的那一条仍会画出来，方便编辑）；岸线图例追加“已隐藏 N 条与岸线共线的滨水绿道”。阈值按几何算，不写死绿道 id，数据改线后自动跟随。
+    - 计数口径：要素总数不变（共线绿道是“并入岸线”，不是删除），但未打开岸线时状态栏不再显示“岸线 N 段”；`?shore=SH_...` 旧链接和搜索/图例选中岸线会自动把该层带出来。
+    - smoke 断言：交通页默认 0 段岸线 → 点「堤岸」后 >5 段且共线绿道消失、图例出现 → 再点收起；综合模式勾选只叠加不压暗。
+12. **岸线图例与关联语义（v3.2.1）**：点击堤岸后，HUD 曾把当前阶段的 78 段岸线平铺成 78 个按钮（实测 380×468px、占地图面积 34%，内部滚动 934px），现在改为：
+    - **4 类做法行**（都市硬质堤岸 / 港口作业护岸 / 短段步行堤岸与亲水缓坡 / 自然与生态岸线），行上 `title` 直接给出 `shoreClasses[].cs2Build`；悬停“短段步行堤岸与亲水缓坡（分段堤岸）”能看到“只在码头口等必要收边铺短段窄堤岸，其余接回自然缓坡”，这就是“分段堤岸”的含义。
+    - **一行「岸段定位」下拉**（按 S1–S9 `optgroup` 分组，78 项），选中即选中并聚焦该段；不再平铺 chip。实测 380×251px、占地图 19%、无滚动。smoke 断言：不存在 `.shore-chip`、图例高度 < 地图一半、下拉 >20 项且按区成组、选中后右栏出现岸段详情。
+    - **关联文案修正**：道路检查器里的 `关联真实岸线` 改为 `陆侧关联岸段`，并显示该路自己的沿岸做法（`shoreType` → “本路按退线处理，沿岸保留自然岸坡（零堤岸）”等）+ 一句“关联只表示陆侧退线接驳，不要求道路贴着堤岸修建”；岸线检查器的 `关联滨水道路` 改为 `陆侧关联道路（退线接驳）`，并加同样说明。
+    - **两套分类不要混**：`shoreClasses` 是 79 段岸线本体的做法（4 类，图例用 `name`，`short` 只作图纸简称）；道路上的 `shoreType` 是 27 条滨水道路各自的沿岸处理（quay / natural / mixed）。前端两边都显示，但字段、文案、图例不能互相替代。
+13. **交通模式清场 + 地铁站符号（v3.3）**：按使用反馈“交通界面要干净、地铁站要能认出来”重做两处：
+    - **不再出现用地名称**：`zoning-layer.ts → drawBlocks()` 的标签生成统一加 `ctx.mode() !== "traffic"`（`canLabel`），街区名带 `zoning-block-label`、片区名仍是 `zoning-district-label`。交通模式无论缩放到 district / facility / detail 哪一档都不再出现这两类文本；用地模式放大仍照常显示街区名（smoke 两个方向都有断言）。
+    - **地铁站是线路色圆环**：以前地铁站和公交站都是 `r=2.3` 的白心小圆点，分不出来。现在 `metro-symbol.ts → drawMetroRoundel()` 画“白底圆盘 + 线路色描边”，换乘站按线路数平分圆环（1/3/4 号线一眼可读），选中时外圈变黄。挂着 `FAC_*` 设施的车站直接在 `sites.ts` 的设施标记位置画圆环（并给 tooltip / 设施卡补“地铁 N 号线 · 换乘站”）；没有设施的站由新增的 `metro-stations.ts` 补画，站名在放大后放在圆环**下方**（线路牌 `1号线` 固定在线路中点上方，放上面会被 `occupied` 挤掉）。站点数量从数据推算，不写死。
+    - **三个模式常显，公交细点按需**：地铁站不受 `chk-stops` 影响；该开关是“显示公交 / 电车细站”，只补 `transit_bus / tram / brt` 的小圆点（`traffic-layer.ts` 的 `all-stops-layer` 跳过 `transit_metro`）。用地模式只显示地铁圆环，不画轨道线、不画公交点，符合“探索模式只放重要 POI”的取向。
+      （v3.4.2 修订：圆环在用地模式仍是 POI 常显，在交通 / 综合则跟 `groups.rail` 与「场站 / 设施标记」走，见 #15 / #16。）
+    - **用地模式不再画交通标注（v3.3.2）**：交通图层在用地模式是压暗的上下文（`contextOnly`），此前仍会把 80 多条路名和 14 个“预留”角标以全不透明度叠在色块上，和“片区 / 街区 / 设施”抢读者。现在 `draw()` 用 `trafficLabels = opts.showLabels && !contextOnly` 统一闸门，路名、立交名、点要素标签、预留角标都不在 contextOnly 下生成；色块、色卡、片区名、街区名、设施名、地铁圆环不变。smoke 断言：用地 P5 下 `text.feat-label` 不含 `zoning-block-label` 的为 0、`.reserve-badge` 为 0，同时仍有用地类标注。
+    - smoke 断言：交通页地铁站圆环数 = 全部地铁站（从内容推算）、放大后 0 个用地标签、公交细点默认 0；用地页同样有全部圆环、放大后仍有街区名；河口新都是唯一的 M1/M4 换乘站。
+14. **河口新都同点换乘（v3.3.1，数据）**：1 号线与 4 号线的“河口新都”原先相距约 60px。提案 `merge-hjkxd-interchange` 把两站的 `stations[].at` 都改到 `[1137,665]`，并把 4 号线该处的线路顶点从 `(1116,665)` 移到 `(1137,665)`（1 号线本来就经过该点），两条线在同一个点设站；前端按坐标去重后得到一个 M1+M4 的双弧圆环。`validate.py` 的“站必须落在线路上（≤1.5px）”通过，线路其余几何不变。
+15. **站点跟着线路走（v3.4.1）**：反馈是「交通页面把路网全关掉，地图上还剩几十个站点」——线一条不画，站独自留在底图上；而且 `交通` 模式当时根本没有收起站点的开关（`#chk-layer-sites` 只在综合的 `细调图层` 里，还没绑事件，点下去没反应）。现在的规则：
+    - **一份真值**：`layers.ts → subtypeOn(subType, groups, visSub)` 回答“这条细类此刻画不画”（图层组勾选 + 细类开关），`traffic-layer.ts` 的 `visibleFeatsFor()` 与站点层共用它，不再各写一套过滤。
+    - **站点必须有线路撑着**：`siteNetworkSources()` 取一个站点的交通理由（并进来的点要素 `trafficPoints[].subType` + 停靠它的线路 `stationRefs[].subType`，后者由 `cityIndex.ts` 补上 `subType`），`siteHasVisibleNetwork()` 任一理由在画才落点。以前只看 `trafficPoints[0]`，一个点多角色时会漏判。按当前数据交通模式默认少一个点（东溟货运查验与待车区：8 个 `fac_freight` 里唯一没有任何线路停靠的场站），这是期望行为——用地 / 综合仍照常显示它。
+    - **地铁圆环闸**：`metroSymbolOn()` — 用地模式把地铁站当 POI 常显（预设关掉轨道线也不影响），交通 / 综合里圆环跟着 `groups.rail` + `visSub.transit_metro` + 场站勾选走；`sites.ts` 的弧线与 `metro-stations.ts` 的独立站同一判断。站点的地铁身份仍写在 tooltip / 设施卡里，不因为收起图层就改写事实。
+    - **交通模式补上开关**：`交通编辑` 的路线大类下方新增「场站 / 设施标记」（`data-layer="sites"`），并把「场站」「公交细站」两行提到 `细类开关` 之前，免得落在左栏折线以下。
+    - **综合勾选修好**：`#chk-layer-sites` 现在带 `data-layer="sites"` 并真正生效，一次点击同时写 `state.groups.sites` 与 `state.siteMode`（`state.siteModeKeep` 记住收起前的读法）。
+    - smoke 断言：交通模式五个大类全关 → `fac-pin` / `metro-station` / `metro-ring` / 线网全为 0，恢复后站点回来；交通模式「场站」开关 → 站点 0 但线网仍在；综合「设施 / 场站」勾选同样生效。
+
+16. **一轮可读性 / 密度修订（v3.4.2）**：接着 #15 把同类残留堵完，并把“看图说话”的两处硬伤改掉。
+    - **真值收成一个函数**：`layers.ts → drawnNow(item, {groups, visSub, mode, phase, phaseOnly})` = 图层组勾选 + 细类开关 + 模式排除（综合不画常规公交 / 微循环，`INTEGRATED_HIDDEN`）+ 阶段读法（累积 / 仅新增）。线网、站点、地铁圆环、选中装饰四条路径全部走它，不再各写一遍。修掉三类残留：「累积 · 仅新增」下 P5 线从 429 收到 62 条而站点仍是 62 个（现在 17 个）、综合「枢纽场站」预设里 8 个只靠公交线撑着的公交站、以及无线路场站从 63→62 的判定只看 `trafficPoints[0]`。
+    - **位图缓存键补 `showStops`**：`main.ts → trafficCacheKey()` 之前不含公交细点开关，细点是烘进线网位图的，于是“关了还看得见 / 开了看不见”。规则：**凡烘进位图的状态必须进键**（见 [CITY_CANVAS_RENDER_GUIDE.md](CITY_CANVAS_RENDER_GUIDE.md) §4.2）。
+    - **站点每帧重建登记表**：`sites.ts → draw()` 开头 `shapes.clear()`（与 `drawnFeatureIds` / `drawnBlockIds` 同一约定），“选中已隐藏 + 重新打开并选中”对站点才真的有出口；`revealSelection()` 同时恢复图层组、细类与场站勾选，无线路撑着的场站退回“全部设施”。
+    - **选中装饰以“这一帧画了没”为准**：线没画就不再追加它的停靠白点 / 站名 / 选中环 / 名牌（`traffic-layer.ts → decorateSelection`），站点环与街区 underlay / 名牌同理（`sites.ts`、`zoning-layer.ts`）。
+    - **注记屏幕恒定**：`main.ts → applyLabelScale()` 在 `#svg-main` 上写 `--lu = 1 / zoom` 与 `data-zoom`，路名 / 站名 / 片区名 / 分屏标注按 `calc(BASEpx * var(--lu))` 取号，光晕改成 em；`labelMetrics()` 的碰撞盒与 `labels.ts` 的呼吸量同步按 1/zoom 放大（否则屏幕恒定字会挤在一起）。1440 全景下路名从 **6.9px → 13px**，标签数从 67 → 40 左右（读得清的才留下）。导出侧在 `export.ts → bakeStyle()` 把烘焙字号乘回 `data-zoom`，所以视图 PNG / A3 图纸拿到的仍是基准字号，版面不变。
+    - **低倍收起牌面**：路线牌 / 地铁牌 / 预留角标加 `.zoom-gated`，`zoom < 0.95` 时隐藏（此时它们只有 4–9px，读不出 S1 / G3 之类编号）；“不拆路预留”开启时角标例外。导出走 `bakeStyle()` 的 gated 分支——不烘焙 `display`，图纸照旧带牌面。
+    - **密度与可达性**：栅格行高 64/96/50/32 → 56/76/44/26，左右栏 300/356 → 280/328（1440 下地图 784×658 → **832×698**，可视面积 +13%）；未指定字号的 `<small>` 给 11.5px 下限；滑块 3px → 16px；折叠行 / 小按钮 ≥22px；全局 `:focus-visible` 焦点环；同址列表名称放两行不再截断；≤1180 图层勾选单列、地铁线路牌自动换行（`auto-fit`）。
+    - **细点让位也走同一真值**：`sites.ts → stopBlockedBySite()` 取代只比坐标的 `siteAt()`（canvas 模式下 DOM 里数不到细点，故加 `__cityStopDots()` 观测钩子）——旧写法在关掉「场站 / 设施标记」后，线网会在这些坐标留下规则的缺点空洞；细点数与站点入参由 `main.ts → siteOptsFor(phase)` 单点提供，避免两处各算各的。
+    - **reveal 清预设高亮**：`revealSelection()` 抬起 `siteMode` 时一并 `state.filterId = null`，否则出现「chip 还亮着交通骨架、画面已是全部设施」。
+    - **搜索框焦点环**：`.search-card input[type=\"search\"]` 的 `outline: none` 特异度高于全局 `input:focus-visible`，键盘 Tab 过去没有环，已就地补 `:focus-visible` 规则。
+    - 测试：`tools/ui_logic_test.cjs` 新增 5 条 `layers:` 纯函数用例（含用真实索引核对“交通模式无孤立场站”，当前唯一无线路场站是 `FAC_S9_GATE`）；smoke 新增 5 条（芯片全关 / 图层组全关 / 场站开关 / 综合勾选 / 注记恒定与牌面阈值），并把两条标签压盖断言改成只看可见节点（`checkVisibility({checkVisibilityCSS: true})`）。
 
 ### 0.3 已知取舍
 
 - 交通模式只显示交通类设施（枢纽/场站/货站），学校医院等不在交通视图里出现；要看全部设施请切“用地”或“综合”。
 - 合并站点用 `FAC_*` 的坐标和分类色；交通侧坐标（例如停保场点位与设施点位相差约 78px）不再单独落点，而是在检查器里作为“交通侧角色”列出。
 - `zoning` 模式下道路是压暗背景且不可点击；要选路请切“交通/综合”。
+- **岸线与道路的关联是“陆侧退线接驳”，不是几何贴合**：13 条道路声明 `linkedShoreId`，34 段岸线声明 `linkedRoadId`，其中约 11 对双向声明；前端两个方向都能解析，所以点一条没有反向声明的道路也能找到它服务的岸段。数据里道路通常沿退线后退几十米（东湾大道退礁石岸 50–70m），关联只用于互跳与地图高亮，不表示沿路修堤岸；该路沿岸怎么处理看 `shoreType` / `shoreNote`。
+- 岸线本体（`shoreClasses`，79 段，4 类）与道路沿岸做法（`shoreType`，27 条路）是两套分类，含义不同，不要在图例/检查器里混用。
 
 ---
 
@@ -201,7 +249,7 @@ city.html?mode=integrated&phase=5&view=all
 | 电车/BRT/公交/微循环 | 全量 | 关，或只留 BRT/电车 | BRT/电车开；公交/微循环关 |
 | 水运/航空 | 开 | 关 | 开 |
 | 公共设施 | 仅交通类（枢纽/场站/货站） | 全量 | 枢纽/场站/货站 + 重点公共服务 |
-| 岸线 | 开 | 关/背景 | 开 |
+| 岸线 | 按需（默认关，见 §0.2-11） | 按需（默认关） | 按需（默认关） |
 | 标签 | 路名/轨道/枢纽 | 片区/设施 | 片区/枢纽/主干 |
 
 具体透明度是起点，不是硬编码；以 1440px 实际截图调。
@@ -658,3 +706,87 @@ content/traffic.json 与 content/zoning.json 仍分离；旧链接由 serve.mjs 
 - 每次阶段结束跑 npm run verify + npm run smoke，并截图 1440 亮/暗。
 - 当前工作区可能有并行 content/renders 改动，提交前必须拆分。
 ```
+
+---
+
+## 11. 改版操作清单（给后续 agent）
+
+### 11.1 页面骨架
+
+```text
+city.html
+├─ 顶栏 .topbar                         品牌 / 01-02 导航 / 主题
+├─ 阶段行 .campaign.city-campaign      标题 · #mode-group（综合/交通/用地）· #phase-group · 阶段统计
+├─ 命令栏 .commandbar.city-commandbar  #view-select（工程视图）· 编辑工具 · 布局 · 导入/导出/重置
+├─ 工作区
+│  ├─ 左栏 .rail-left                  按模式切换内容（见 11.2）
+│  ├─ 地图 #viewport                   .map-decor · .hud-compass · #stage(img+svg) · .map-veil
+│  └─ 右栏 .rail-right                 #insp-empty → #pick-alts → #insp-form / #shore-form / #z-insp-form
+└─ 状态栏 .statusbar                   坐标 · 里程 · 计数 · 标注 · 缩放 · 双草稿 chip
+```
+
+### 11.2 常见改动落在哪
+
+| 想改什么 | 动哪里 |
+| :--- | :--- |
+| 左栏卡片顺序 / 显隐 | `city.html` 的 `data-modes="integrated traffic zoning"`；CSS 只做显隐 |
+| 检索框位置 | `main.ts` 的 `placeSearchCard(mode)`（同一节点在综合=筛选卡后、交通/用地=对应编辑抽屉顶部） |
+| 模式默认图层 | `src/pages/city/layers.ts` → `MODE_PRESETS[].groups / siteMode`（`defaultGroups()` 复制） |
+| 综合筛选预设 | 同文件 `SCENE_FILTERS`（groups + siteMode + readMode） |
+| 新增图层组 | `LayerGroups` 接口 → `MODE_PRESETS` → `trafficGroupOf()` → `SCENE_FILTERS` → 左栏 `<input data-layer>` |
+| 岸线按需 / 共线绿道让位 | 默认值在 `layers.ts` 的 `MODE_PRESETS`（保持 `shore: false`，只有「岸线堤防」预设开）；入口与阅读态在 `main.ts` 的 `#btn-shore` 点击、`setGroup("shore")`、`applyFilter()`（都要同步 `traffic.setShoreHighlight`）；共线判定在 `traffic-layer.ts` 的 `collinearShoreGreenways()`（按几何，别写死绿道 id） |
+| 岸线图例 / 岸段定位 | `traffic-layer.ts → renderShoreLegend()`：4 类做法行 + `#shore-jump` 分区下拉。**不要恢复“每段一个 chip”的平铺列表**，smoke 有“无 `.shore-chip`、图例高度 < 地图一半”的断言 |
+| 用地模式的交通标注 | `traffic-layer.ts` 的 `trafficLabels = showLabels && !contextOnly`；新增交通类 label 时同样用它，不要在 contextOnly 下 push |
+| 交互拾取 / 平移 / 同址要素 | 规则已实现（见下方 §11.5 与 [CITY_INTERACTION_GUIDE.md](CITY_INTERACTION_GUIDE.md)）。拾取算法只在 `src/pages/city/pick.ts`（纯函数）；"谁可以被点到"由各图层在 `draw()` 里用 `registerFeaturePick()` / `pickableSites` / `pickableBlocks` 登记，**不要**在图层里再写一套 `onmousedown` 选中 |
+| 交通模式的标签口径 | `zoning-layer.ts → drawBlocks()` 的 `canLabel`：交通模式不生成街区名/片区名；新增用地类标注时同样加这道闸 |
+| 地铁站符号 | `metro-symbol.ts → drawMetroRoundel()`（白底圆环、换乘站分弧）；有设施的站在 `sites.ts` 画，没设施的站由 `metro-stations.ts` 补；`chk-stops` 只管公交/电车细点 |
+| 站点在什么条件下出现 | `layers.ts` 的 `subtypeOn / siteNetworkSources / siteHasVisibleNetwork / metroSymbolOn`（线网真值）＋ `sites.ts → visibility()`（模式与设施分类）。改“谁该留在图上”只动这几个函数，别在图层里再写一套 `visSub` 判断 |
+| 地图注记字号 / 牌面阈值 | 基准字号在 `src/pages/city/style.css` 的 `.feat-label / .stop-label / .zoning-district-label / .compare-label`（写成 `calc(BASEpx * var(--lu))`）；`--lu` 与 `data-zoom` 由 `main.ts → applyLabelScale()` 写；碰撞盒与呼吸量在 `main.ts → labelMetrics()` 与 `shared/labels.ts`；导出折回图纸字号在 `shared/export.ts → bakeStyle()`。**三者必须一起改**，只放大字不改盒子就会出现压盖 |
+| 标签页图标 | `assets/favicon.svg`（朱红牌面 + 环线穿站，`@media (prefers-color-scheme)` 分亮暗）＋ `assets/favicon-32.png` 兜底；两页 `<head>` 各引一次，`theme.ts → applyTheme()` 同步 `<meta name=theme-color>` |
+| 工程视图 | `plan.py propose` 的 `set`（`meta.ui.views`，两份数据集同改；`validate.py` 会拦截不一致） |
+| 分屏对比 | `main.ts` 的 `renderCompare()` + `state.compare`；分屏内容就是当前模式的整场景，图层无需单独适配 |
+| 启动加载态 | `#stage{opacity:0}` + `.app.is-ready` + `#map-veil`（`shell.css`）；页面 boot 结尾加 `is-ready` |
+| 工作台字号 | `src/styles/shell.css`（UI chrome）与 `src/pages/city/style.css`（页面组件），**不要动 SVG 文本类** |
+
+### 11.3 硬约束（新页面 / 新模式照抄）
+
+1. 首帧前隐藏 `#stage`，首帧后给 `.app` 加 `is-ready`；`#map-veil` 延迟 200ms 淡入。smoke 有断言，别绕过。
+2. boot 只渲染一次：`setMode(mode, true)` → `focusView()` → `render()` → `is-ready`。
+3. 图层模块只往传入的 `DocumentFragment` 追加节点；不调用 `replaceChildren`，不自己调 `appendPriorityLabels`。
+4. 图层组/设施可见性以 `state.groups` / `state.siteMode` 为准；模式只负责写默认值。
+5. 视图清单只有一份：`content/*.json → meta.ui.views`，两侧必须逐项一致。
+6. 地图标签字号在 `style.css` 的 SVG 文本类，工作台字号在 `shell.css`，两边不要互相覆盖。
+7. 改完跑 `npm run verify` + `npm run smoke`；smoke 已覆盖左栏排序、模式分屏、去重、标签零压盖、启动契约，新功能顺手补一条断言。
+8. **岸线是按需图层，不是默认底图**：任何模式预设 / 筛选（除「岸线堤防」）都不许默认打开 `groups.shore`；打开岸线时同步 `traffic.setShoreHighlight()` 进入堤岸阅读态并显示图例；共线绿道靠 `collinearShoreGreenways()` 的几何判定让位，不要写死 id，也不要把它们从计数里删掉（是“并入岸线”，不是删除）。
+9. **交通模式不生成用地标注**：街区名 / 片区名只在非 `traffic` 模式生成；地铁站不许退回成和公交一样的小圆点（`metro-symbol.ts` 的圆环是三种模式共用的符号），公交细点保持按需。
+10. **点选只有一条路径**：SVG 元素不再自己 `onmousedown` 选中（`bindFeat` / `fac-pin` / 街区 polygon / `shore-hit` 都只留 tooltip 与 `dblclick`），一律走 `main.ts` 的 pointer 手势 → `pickAt()` → `setSelection()`。谁画出来谁登记 pick target，因此模式、图层勾选、阶段、骨架读法、共线绿道让位的过滤都只在 `draw()` 里写一次。骨架读法（`skeleton`）下的 `is-context` 底纹必须同时满足：CSS `pointer-events: none` + 不进 `registerFeaturePick()`。
+
+11. **站点不许脱离线路**：交通读法（`siteMode === "traffic"`）下一个站场 / 枢纽 / 地铁站必须还有可见的交通理由才落点——只用 `layers.ts` 的 `siteHasVisibleNetwork()` 与 `metroSymbolOn()`，它们与 `traffic-layer.ts → visibleFeatsFor()` 共用同一个 `subtypeOn()`。新增点要素图层时不要再写一套 `visSub` 判断，否则又会出现“线关了、站还在”。
+
+### 11.4 验证基线
+
+- `python tools/validate.py`：content 结构 + 两份视图表一致性。
+- `npm run smoke`：两页 + 三模式 + 旧链接 302 + 双草稿/提案 + PNG/PDF + 1024/768 布局 + 启动契约。
+- `npm run perf`：首屏 / 切阶段 / 切模式 / 开关分屏耗时写 `.plan/perf/latest.json`。
+- 视口检查：1440 / 1180 / 1024 三档，重点看「命令栏是否横向滚动」「切换模式左栏是否抖动（`scrollbar-gutter: stable`）」「标签是否压盖」。
+
+### 11.5 交互拾取与平移（2026-12 v3.4 起）
+
+| 规则 | 值 / 行为 |
+| :--- | :--- |
+| 手势 | `pointerdown` 只记起点；位移 ≥ **4px** 算平移，`pointerup` 时位移 < 4px 才算点击；鼠标 / 触屏 / 笔同一套 |
+| 折线容差 | **8px** 屏幕像素（地图单位 = 8 / zoom） |
+| 点要素 / 立交 / 站点 / 设施 | **12px** 屏幕像素 |
+| 面要素（街区） | 点在环内即命中；环外再给 **6px** 容差 |
+| 排序 | 优先级优先，同优先级按屏幕距离近者优先：设施/站点 > 立交 > 地铁 > 岸线 > 电车 > BRT > 铁路 > 水运 > 航空 > 高速 > 快速 > 主干 > 绿道 > 支路 > 街坊路 > 公交/微循环 > 街区色块 |
+| 唯一候选 | 直接选中，不弹菜单 |
+| ≥2 个候选 | 鼠标旁弹**同址选单**（最多 6 条，带类型色 / 名称 / 分类 · P阶段 · id）；↑↓ 移动、Enter 确认、Esc 只关菜单（再按一次才清空选中） |
+| 空白点击 | 清空选中（分屏对比期间只读，不拾取） |
+| 同址列表 | 右侧检查器顶部 `#pick-alts` 以**最后点击位置**为锚（不是要素几何中点）列出 10–12px 内的其它候选，一键切换；标题提示 `N 项 · Alt+↑↓ 切换` |
+| 同址键盘 | `Alt+↑/↓` 在同一位置的候选之间循环切换（不开选单、不动视野）；`#pick-alts` 里可直接点 |
+| 隐藏提示 | 选中项所在图层被收起时，`#pick-alts` 顶部提示「当前选中已隐藏」并提供「重新打开并选中」 |
+| hover | 只在点击/悬停时做几何拾取（rAF 节流，单次 < 2ms）；不用 `elementFromPoint` 当命中真值。SVG 渲染器给目标加 `.is-hover-target`；**canvas 渲染器**由 `showGeoHover()` 画 `#hover-geo` 覆盖层（外层光晕 + 内层本色边），并在 tooltip 里追加 `同址 N 项 · 点击展开选择` |
+| 高倍清晰度 | 主画布 1600² 位图放大即上采样（倍数 = zoom）。zoom ≥ 1.3 时由 `#detail-canvas`（`main.ts → paintDetailCanvas()`）按 `pr = zoom×dpr` 重画**可见矩形**；滚轮/拖动期间收起，停手 140ms 后重画；`?detail=0` 关闭。它只覆盖屏幕，`visual:canvas` 的 1600² 门禁不受影响 |
+| 键盘 | 表在 `src/pages/city/shortcuts.ts`（唯一事实源，帮助面板 `?` 由它生成）；`main.ts → handleShortcut()` 分发。新增键只改表 + 一个 `runShortcut` 分支，别在别处挂 keydown |
+
+冒烟断言在 `tools/smoke.mjs` 的 `city-traffic`：拖线平移、骨架读法下 ④支道仍是骨架正式成员（骨架/全量登记数一致）、骨架底纹（街坊路）仍可点、点骨架先命中骨架、0.7px 细线可点、电车与主干道共走廊时选单可改选、关掉电车/BRT 后直接选中路、同址列表、隐藏提示与恢复、分屏只读。纯函数单测在 `tools/ui_logic_test.cjs` 的 `pick:` / `layers:` 段。

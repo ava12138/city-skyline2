@@ -200,7 +200,11 @@ markup 字符串一次插入，事件改成组级委托：
   不走 `applySelection → syncZoningDim` 的 opacity 改写，Canvas 侧第一版误用 0.84
   导致分屏偏亮，已修（Stage 4 导出对比 14.9%→0.35%）。
 - 高分屏 / 放大：`dpr = min(devicePixelRatio, 2)`，位图在 DPR2 自动降回 1×（否则
-  5 阶段位图会到 200 MB）；缩放过程不重画，靠 CSS 缩放位图，档位切换 / 停轮后重画。
+  5 阶段位图会到 200 MB）；缩放过程不重画，靠 CSS 缩放位图。
+  **更正（2026-12-09）**：上一版这里写"档位切换 / 停轮后重画"，实际实现里**没有按
+  zoom 重画**——位图分辨率与 zoom 无关，所以清晰度 1:1 只发生在 100% 缩放，更高倍率
+  是 zoom 倍上采样。这是当前唯一未修的渲染短板，方案见
+  [CITY_CANVAS_RENDER_GUIDE.md](CITY_CANVAS_RENDER_GUIDE.md) §16。
 
 约定：
 
@@ -212,3 +216,33 @@ markup 字符串一次插入，事件改成组级委托：
 - 标签、设施 / 枢纽标记、立交符号、岸线组、选中态、编辑手柄、比例尺**留在 SVG**：
   它们要么需要真文字清晰度与避让，要么只需几十个节点的交互态，重画 Canvas 反而亏。
 
+### 9.1 交互时延：软件光栅 vs GPU（2026-12-09 复测，必读）
+
+`npm run perf` 默认带 `--disable-gpu`（像素确定性需要软件光栅），但**软件光栅会把
+Canvas 的位图 blit 放大成主线程瓶颈**，于是同一份 `dist/` 能跑出两套相反的结论：
+
+| 指标 | canvas · 软件光栅 | canvas · `--gpu` | svg · 软件光栅 |
+| :--- | ---: | ---: | ---: |
+| 综合 切 P5（点击同步阻塞） | 76.3 ms | 8.7 ms | 21.7 ms |
+| 综合 选中一条路后重画 | 70.0 ms | 11.1 ms | 33.2 ms |
+| 交通 切 P5 | 31.8 ms | 8.0 ms | 12.5 ms |
+| 用地 切 P3 | 37.7 ms | 8.4 ms | 11.7 ms |
+| 综合 分屏拖动每步 | 8.9 ms | 0.5 ms | 0.3 ms |
+| 平移每步（两者） | 0.1 ms | 0.2 ms | 0.1 ms |
+
+结论：
+
+1. **判断"交互卡不卡"、或比较两个渲染器，必须加 `--gpu`**：
+   `node tools/perf_bench.mjs --gpu --out=.plan/perf/gpu.json`。
+2. 真实运行时 Canvas 比 SVG 快 2–3 倍（与迁移目标一致）；软件光栅数字只能当"最坏
+   情况回归基线"，**不要据此判断 canvas 慢**。
+3. 剩下的真实开销是**缓存未命中时的重 trace + 位图分配**（LRU 按 42 MB 预算只留 4 张
+   1600² 图，综合模式 5 个阶段会轮转），见 §16 的后续项。
+
+## 10. 地形数据（Carto）与构建
+
+- 原始 Carto 导出归档在 `assets/terrain/raw/carto-20261214/`（只读，不手改）；1600 派生高程/坡度/山体阴影/水深/等高线由 `tools/terrain.py` 写到 `assets/terrain/`。
+- `manifest.json` 的 `files` 收录 5 个派生地形文件；原始 9 个文件的哈希在 `content/map.json → terrain.raw.files`，由 `tools/validate.py` 校验存在性与哈希。
+- `contentHash` 包含 `map.json`，因此地形元数据（配准、哈希、统计）更新会自然改变 `contentHash`，旧草稿按既有规则失效。
+- `tools/validate.py` 对地形只做完整性校验（文件、哈希、尺寸、配准矩形）；坡度提示在独立的 `python tools/terrain.py audit --phases 1-3` 中，不进入 `npm run verify` 的硬门禁。
+- 改地形派生资产后必须跑 `python tools/build.py`，否则 `build.py --check` 会报派生文件漂移。

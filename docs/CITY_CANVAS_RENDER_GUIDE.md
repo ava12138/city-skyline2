@@ -140,11 +140,14 @@ export function drawScene(ctx: CanvasRenderingContext2D, input: SceneInput, opts
 1. **色块先画**：按 `zoneType` 分组，每组一条 path → 一次 `fill()`。颜色取 `src/shared/zone-palette.json`（`ZONE_COLORS`）与 `zoneColor()` 规则；`fill-opacity` 用 `ctx.globalAlpha`；`isNew`（`b.phase === phase && phase > 1`）的 0.76 / 1.6 描边差异照抄。
 2. **线网后画**：按 `subTypes[].order` 分组，每组一条 path → 一次 `stroke()`；`lineCap/lineJoin = 'round'`。
 3. 必须复刻的细节（漏一个就是视觉回归）：
-   - `bridge` / `road_highway` / `air_runway` 的深色外框（先画 `strokeWidth + 2.8` 的 `#0f172a`）；
+   - `bridge` / `road_highway` / `air_runway` 的深色外框（先画 `strokeWidth + 2.8` 的 `#0f172a`）；`elevated` 都市高架双层共线改画更宽的主干道黄地面层（`strokeWidth + 5.6` 的 `#facc15`），快速路主线仍叠在其上，表达「上层快速路 + 下层主干道」；
    - `trafficDash()` 的虚线（tunnel / water / transit / rail / air_corridor / dashed / greenway）；
    - 地铁线按线路配色（`traffic-palette.json → metroLines`，`metroLineKey()` 判定）；
    - 共线绿道让位：**过滤留在 `traffic-layer`**，canvas 只画传进来的结果；
-   - 骨架读法的压暗（色块 `opacity × 0.42`、上下文道路更淡），对应 CSS `src/pages/city/style.css` L373–381 的规则；
+   - 骨架读法的压暗（色块 `opacity × 0.42`、底纹道路 `0.16`）：级联本体在 `src/pages/city/dim.ts → trafficAlpha()`
+     （纯函数，ui_logic 单测钉住），CSS 里那几条 `.is-context` / `.shore-linked` / `:not(.highlight-shore)`
+     规则是它的 SVG 版本，改一条必须同步改另一条，否则 `visual:canvas` 会抖；
+     哪些细类是底纹只认 `layers.ts → SKELETON_CONTEXT_SUBTYPES`（④支道是骨架成员，不压暗）；
    - `highlightReserve` / `highlightShore` / `corridorCode` 的压暗与高亮。
 4. **登记表不动**：`pickables()` / `pickableFeatures` / `pickableBlocks` 仍由各图层填，canvas 只是另一条出口。保持「谁画出来谁登记」。
 5. 不要在这个模块里 `getBoundingClientRect()`、不要读 `devicePixelRatio`（由调用方传 `scale/DPR` 设置好 transform）。
@@ -156,7 +159,8 @@ getPhaseBitmap(key, draw): CanvasImageSource   // 命中直接 drawImage
 invalidate(): void                            // 模式 / 图层 / 数据版本 / 渲染尺寸变化时清空
 ```
 
-- key = `dataVersion + mode + groups + readMode + highlight* + siteMode + renderScale`；
+- key = `dataVersion + mode + phase + groups(zones/road/rail/transit/airwater/shore) + 可见用地类型 + visSub + readMode + phaseOnly + showStops + highlight* + renderScale`（真值在 `main.ts → sceneCacheKey / trafficCacheKey`）；
+  **凡是烘进位图的状态都必须进键**：公交 / 电车细点（`traffic.state.showStops`）曾经漏在键外，结果关掉开关仍读到旧位图上的点。
 - value = `OffscreenCanvas`（不支持则用离屏 `<canvas>`），LRU 2–3；
 - 内存：1600²×4B ≈ 10 MB/张（DPR 1）。**不要缓存 5 个阶段 × DPR 2**（会到 200 MB）；
 - 预热放 `requestIdleCallback`，一次一张，别在切阶段时批量生成。
@@ -344,6 +348,9 @@ diff 抓不到的两件事，用别的办法兜：
 2. **端口**：`perf` 用 5770/9444，`visual` 用 5811/9491，`smoke` 自己起服务；同时跑会抢端口。
 3. **`data-*` 属性是契约**：`data-feature-id` / `data-sub-type` / `data-metro-line` / `data-linked-shore-id` 别删（smoke 与 hover/拾取回查在用）。
 4. **标签依赖相机可见范围**：`placeLabels` 用 `camera.visibleBounds(14)`；canvas 迁移后标签仍需每帧重排（或按缩放档缓存），不要"画一次就不管"。
+4.1 **路名有配额，别退回"每段贴一次"**：`traffic-layer.ts` 的 `pushRoadLabels()` 在交给碰撞求解器之前做两件事——
+一帧里一个路名只留一条（取覆盖最长的那段），以及在 `zoom < 0.62`（全景）只贴主干道及以上。
+480 段路逐段贴名时全景是一层字盖住线网；这个配额是"地图能读"的前提。选中项的标签 `force` 不参与配额。
 5. **`geomOf()` 缓存**：街区 points/面积/质心/包围盒都缓存，几何一变必须 `markGeometryDirty()`。
 6. **`bumpDataVersion()`**：任何编辑后它会让 `cityIndex` 重建；canvas 缓存也必须挂在这上面失效。
 7. **`state.scenePhase`**：`buildScene()` 期间各图层靠它读同一阶段；拆成 collect/paint 两段后要保持同样的时序。
@@ -363,6 +370,7 @@ diff 抓不到的两件事，用别的办法兜：
 | 设施标记、地铁圆环 | `src/pages/city/sites.ts`、`metro-stations.ts`、`metro-symbol.ts` |
 | 几何拾取（不要改） | `src/pages/city/pick.ts` |
 | 标签避让（不要改） | `src/shared/labels.ts` |
+| 路名配额（去重 / 缩放分级） | `src/pages/city/traffic-layer.ts` → `pushRoadLabels()` |
 | 相机 / 视口缓存 | `src/shared/camera.ts` |
 | 导出 | `src/shared/export.ts`（`rasterizeOverlay()` / `buildViewSheet()` / `exportFullMapPng()`） |
 | 图层预设与分组 | `src/pages/city/layers.ts` |
@@ -423,3 +431,75 @@ Canvas 原型（同一份数据）：
 - 拖拽/缩放每步 ≤ 1 ms；consoleErrors 为空；
 - 9 张截图交人工/多模态模型抽查（整块缺失、颜色错、图层顺序颠倒）。
 ```
+---
+
+## 16. 迁移后的开放项（v3.5 候选，2026-12-09 复核）
+
+按"用户能感知 + 只有 Canvas 才做得到"排序。第 1 项是唯一的**质量回退**，其余是增量。
+
+### 16.1 高倍放大发糊 —— **已实现（v3.5，detail-canvas）**
+
+现状：`#scene-canvas` 的背板固定 `1600 × min(dpr, 2)`，屏幕上是 `zoom × dpr` 个
+设备像素 / 地图单位 → **上采样倍数 = zoom**。100% 缩放 1:1 清晰，276% 就是 2.76×
+拉伸（细线、虚线、立交轮廓最先糊）。SVG 时代是矢量，任意倍率都清晰。
+
+为什么 Canvas 能做到：`paintSceneForExport(ctx, spec, view, box, target, clip)` 已经
+提供"按任意 `box`（地图单位）+ 任意目标像素重画"的原语（导出就在用），把
+`box` 设成相机可见矩形、`target` 设成 `viewportCSS × dpr × zoom / zoom` 即可；
+指南 §2 实测"4× 视口内裁剪重画 400×400 单位 = 0.3 ms"。
+
+建议做法（detail overlay，不要动主画布）：
+
+1. `#stage` 里加第二张 `<canvas id="detail-canvas">`（`pointer-events: none`，z 在
+   `#scene-canvas` 之上、`#svg-main` 之下），CSS 位置/尺寸写成**可见地图矩形**；
+2. 只在 `zoom ≥ 1.35` 时启用，`pr = min(zoom × dpr, 3)`，背板 = 可见区 × pr（约
+   20 MB，不是 1600² × pr）；
+3. 重画时机：滚轮停手 140 ms、`render()`、选中变化（复用 `requestCanvasRepaint`
+   的 rAF 合帧）；**不要**在 `pointermove` 里重画（§11 同款约束）；
+4. 验收：`npm run visual:canvas`（1600²、dpr1、无缩放）必须仍是 0 px 差异——detail
+   层不参与该门禁；`npm run visual:diff` 的 `view` 档位会跨过 1.35×，**需要重录
+   基线**（重录前把 before/after 的高倍局部图交给人工/多模态模型看一眼：只允许
+   "更锐利"，不允许位置偏移、颜色变化、整块缺失）。
+
+**落地结果（2026-12-09 实测，1440×900 / dpr1 / GPU 无头）**：
+
+- 背板 = 可见区 × pr，而 pr = zoom×dpr ⇒ 背板宽 = **视口宽 × dpr**，与 zoom 无关
+  （4.8× 时 784×658），所以不需要按 zoom 限制内存；`DETAIL_MAX_PR = 8` 只是安全阀。
+- 单次重画 **1 ms**（可见区内 39 条线 + 0 块，按 bbox 预筛后才 trace）。
+- 锐利度（梯度能量，视口裁剪区内，4800% 注：zoom 4.8）：
+  canvas 无细节层 **14.72** → 有细节层 **15.88** → SVG 矢量基准 **15.79**；
+  比值 detail/svg = **1.01**、canvas/svg = **0.93**。即细节层把清晰度补回矢量水平。
+- 对齐：把细节层平移 ±1px 再算 MAD，(0,0) 最小（4.03），±1px 升到 6.7–9.5，
+  证明与主画布逐像素对齐。
+- 开关：`?detail=0`；滚轮 / 拖动期间自动收起（避免拖着一条"锐利矩形"），
+  停手 140 ms 后重画。冒烟断言：全图视图不出现、放大后覆盖整块可见视口、
+  pr = zoom×dpr、滚轮时收起。
+- 回退：删掉 `#detail-canvas` 相关代码即回到旧行为；主画布与 `visual:canvas` 门禁
+  不受影响（该门禁只读 `#scene-canvas`）。
+- 仍需人工确认的一项：`visual:diff` 的 `view` 档位会跨过 1.3×，基线要在内容定稿后
+  重录；重录前请人工/多模态模型看 `.plan/visual/detail-ab/compare-3way.png`
+  （canvas 无细节层 / 有细节层 / svg 基准 三联图）。
+
+### 16.2 阶段轴 hover 预览（Canvas + 缓存直接解锁）
+
+位图命中时 blit ≈ 0 ms，理论上把鼠标移到 P1…P5 上就能"预览城市长出来"，松手回原
+阶段。缺口：① `drawScene` 需要一个 `SceneSpec` 才肯 blit，缓存命中时其实不需要
+spec —— 建议加 `blitCachedLayer(ctx, kind, cacheKey, size, pr, alpha): boolean`；
+② LRU 只有 4 张（42 MB 预算），±1 阶段之外都是 miss，需要给"预览"单独留一格或把
+预算提到 ~60 MB；③ 预览期间 SVG 标签/设施仍是当前阶段，要么整体淡出覆盖层，要么
+不预览。
+
+### 16.3 交互侧的其它候选
+
+- **框选 / 多选**：渲染侧已经没有 DOM 成本（矩形 + 几何筛选），瓶颈在选中模型
+  （检查器、同址列表、URL 深链都按单选写）。
+- **双指缩放**：手势层已经 pointer 化，剩下是两指中点 + 距离比换算到 `camera.zoomAt`。
+- **拾取空间索引**：hover 现在每次都遍历 ~600 个 pick target（bbox 预筛），单次
+  <2 ms；上网格后可以做到 <0.2 ms，收益在 hover 更顺滑，不是必需。
+
+### 16.4 度量口径（别再踩的坑）
+
+- 比渲染器 / 判交互卡顿：`--gpu`（见 `docs/OPTIMIZATION_PIPELINE.md` §9.1）。
+- 像素门禁：`--disable-gpu` + `--force-device-scale-factor=1`（`visual:*` 已内置）。
+- 冒烟断言不要在 `tools/smoke.mjs` 的模板字符串里写 `\\d` 这类转义正则——会被
+  模板求值吃掉一层；用 `includes()` 或字面量比较。
