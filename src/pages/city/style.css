@@ -323,7 +323,102 @@
   color: var(--ink);
   font-size: 12.5px;
 }
+.compare-proposal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.compare-proposal span { flex: none; white-space: nowrap; }
+.compare-proposal select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+.compare-proposal select:hover { border-color: var(--accent); }
+.compare-proposal select:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.proposal-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 6px 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.proposal-banner[hidden] { display: none; }
+.proposal-banner span { min-width: 0; word-break: break-all; }
+.proposal-banner button {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.proposal-banner button:hover { background: var(--accent); color: var(--accent-ink); }
 .compare-divider { pointer-events: none; }
+
+/* AI context copy button in right rail */
+.ai-context-bar {
+  display: flex;
+  padding: 10px 0 8px;
+  border-bottom: 1px dashed var(--line-2);
+}
+.ai-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.ai-copy-btn:hover { border-color: var(--accent); color: var(--ink); }
+.ai-copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ai-copy-btn kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.ai-copy-btn.is-copied {
+  border-color: var(--moss);
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
+  font-weight: 600;
+}
 
 /* ---- traffic: street-map typography and interchange cards ---------------- */
 
@@ -422,6 +517,10 @@
    only flips one root class instead of rebuilding the whole SVG.  Scoped to
    the traffic layer so land-use blocks and site pins keep their own opacity. */
 #svg-main.has-selection .layer-traffic .feat-shape:not(.is-selected) { opacity: .32 !important; }
+/* 实建观测道路选中态（SVG / canvas 共用：观测层在两种渲染器里都是 SVG DOM）。
+   与规划选中同款暖色辉光；其余实建道路压暗，不引入新的颜色体系。 */
+#svg-main.has-obs-selection .layer-observed .obs-road:not(.is-obs-selected) { opacity: .24 !important; }
+.layer-observed .obs-road.is-obs-selected { filter: drop-shadow(0 0 5px var(--accent)) drop-shadow(0 0 10px var(--accent-soft)); }
 #svg-main.has-shore-selection .layer-traffic .feat-shape:not(.shore-linked) { opacity: .24 !important; }
 #svg-main.has-corridor .layer-traffic .feat-shape:not(.corridor-match):not(.shore-linked) { opacity: .16 !important; }
 #svg-main.skeleton .layer-traffic .feat-shape.is-context:not(.is-selected):not(.shore-linked) { opacity: .16 !important; }
@@ -1283,6 +1382,7 @@
   .status-right { gap: 10px; }
 }
 @media (max-width: 1024px) {
+  #count-readout .obs-readout { display: none; }
   .statusbar #save-status-zoning,
   .statusbar .status-right .pill,
   .statusbar .status-left #metric-readout { display: none; }
@@ -1515,3 +1615,26 @@
   font-size: 11.5px;
   line-height: 1.6;
 }
+
+/* 实建与规划共享相机和阶段轴。隐藏所有规划编辑与草稿入口。 */
+.app:not(.is-built) .built-only,
+.app.is-built .rail-scroll > :not(.built-only),
+.app.is-built .city-commandbar > :not(.built-only, .layout-tools),
+.app.is-built :is(#scene-canvas, #detail-canvas, .hud-shore-legend, .draft-chip, .status-right > span:first-child) {
+  display: none !important;
+}
+.is-built .built-only { font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.is-built .built-only p { margin: 12px 0; }
+.is-built .built-only button { margin: 4px 4px 0 0; }
+.built-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.built-key span::before {
+  content: ""; display: inline-block; width: 10px; height: 10px;
+  margin-right: 7px; border-radius: 2px; background: var(--swatch);
+}
+#built-map [data-observation] { pointer-events: visiblePainted; cursor: pointer; }
+#built-map [data-observation]:not(.built-grid):hover { stroke: #fe8b43; stroke-width: 1.3; }
+
+/* 实建道路详情卡（Carto 观测，只读）：复用岸线详情的 stats / field 样式，2 列读数。 */
+#obs-form { animation: panelIn .18s ease-out; }
+#obs-form .obs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#obs-form .obs-readonly-note { margin-top: 0; }

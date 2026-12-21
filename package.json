@@ -3,7 +3,7 @@
   "private": true,
   "version": "3.3.0",
   "type": "module",
-  "description": "宣彤市地图工作台 — 三页本地规划工具",
+  "description": "宣彤市地图工作台 — 两页本地规划工具",
   "scripts": {
     "dev": "vite",
     "build": "python tools/validate.py && python tools/build.py --no-data && npm run build:web",
@@ -13,7 +13,10 @@
     "start": "node tools/serve.mjs --open",
     "verify:content": "python tools/validate.py && python tools/build.py --check",
     "verify:web": "tsc --noEmit",
-    "verify": "npm run verify:content && npm run test:contract && npm run test:logic && npm run verify:web",
+    "test:construction": "python -m unittest discover -s tools -p test_construction*.py",
+    "test:planning": "python tools/workbench_v2_test.py && python tools/test_twin_hills.py && python -m unittest discover -s tools -p test_carto_links.py && npm run test:construction",
+    "test:assets": "python tools/validate_networks.py && python -m unittest discover -s tools -p test_networks.py",
+    "verify": "npm run verify:content && npm run test:planning && npm run test:assets && npm run test:contract && npm run test:logic && npm run verify:web",
     "build:web": "tsc --noEmit && vite build",
     "smoke": "node tools/smoke.mjs",
     "perf": "node tools/perf_bench.mjs",
@@ -24,7 +27,8 @@
     "visual:canvas": "node tools/canvas_check.mjs --tol=8 --max-ratio=0.005",
     "visual:diff": "python tools/visual_diff.py --baseline .plan/visual/baseline --current .plan/visual/current --out .plan/visual/report",
     "test:contract": "node tools/contract_test.cjs",
-    "test:logic": "node tools/ui_logic_test.cjs"
+    "test:logic": "node tools/ui_logic_test.cjs",
+    "hygiene": "python tools/hygiene.py"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

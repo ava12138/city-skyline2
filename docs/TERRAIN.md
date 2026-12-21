@@ -145,7 +145,7 @@ npm run terrain:audit
 - `tools/build.py`：`manifest.json` 收录派生地形文件哈希；`contentHash` 因为包含 `map.json`，更新地形元数据会自动使旧草稿失效。
 - `tools/plan.py`：`status --json` 的 `map` 字段新增 `terrain` 数据集名；规划写回仍走原 proposal 流程，地形不会绕过它。
 - `tools/terrain.py`：导入、配准、派生、采样、审计的唯一入口；`requirements.txt` 增加直接依赖 `contourpy`。
-- 原始 Carto GeoJSON（道路 / 分区 / 建筑 / POI）已经归档，但**尚未**接入自动化比对；后续可用于校准已建道路坡度和现状对照。
+- 原始 Carto GeoJSON（道路 / 分区 / 建筑 / POI / 地图块）已经归档；与规划的现状对照由项目技能 [`.agents/skills/carto-sync/SKILL.md`](../.agents/skills/carto-sync/SKILL.md) 按需完成——agent 逐个判断后走 proposal，**不是**固定自动转换器。
 
 ## 8. 边界与下一步（P1–P3 先行）
 

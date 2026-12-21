@@ -1,6 +1,6 @@
 {
   "file": "12_区域专精_P1至P5全城用地分区总图.png",
-  "sha256": "aa8801c559aeb37f687386acf7501cb1c0b3ab23e7b55b8203e3cd4e06fce51d",
+  "sha256": "cb7c2cd1c01a7bd3da8e45106220c81dc5cd874c3ee2e00af1823e5f5b9cb3da",
   "title": "12｜区域专精 v3.4 · P1–P5 全城用地分区",
   "subtitle": "九区用地随现有路网铺展 · 水体、山体、保护区与路权保留",
   "sideHeading": "用地分区色卡",
@@ -11,6 +11,6 @@
     "traffic": "4.0",
     "zoning": "3.4"
   },
-  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
-  "buildId": "d7546a393b5c"
+  "contentHash": "de66beb82c03c6b5f06ef16757186bc705aaf94c2d2f232f3b8de58e6809367c",
+  "buildId": "de66beb82c03"
 }

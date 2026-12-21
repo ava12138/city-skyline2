@@ -96,12 +96,18 @@ window.__midOf = (line) => line.pts[Math.floor(line.pts.length / 2)];
 window.__isolated = (subs, clearPx) => {
   const lines = window.__lines();
   const thin = lines.filter((l) => subs.includes(l.sub));
+  // 实建观测道路也是单视图的拾取候选（obs-road）：隔离样本也要离它们足够远，
+  // 否则同址选单会按设计弹出，而断言要求的是"单候选直接选中"。
+  const observed = (window.__cityPickables && window.__cityPickables().observed) || [];
   for (const t of thin) {
     const m = window.__midOf(t);
     let ok = true;
     for (const other of lines) {
       if (other === t) continue;
       if (window.__segDist(m[0], m[1], other.pts) < clearPx) { ok = false; break; }
+    }
+    if (ok) for (const o of observed) {
+      if (window.__segDist(m[0], m[1], o.coords) < clearPx) { ok = false; break; }
     }
     if (ok) return t;
   }
@@ -383,6 +389,15 @@ async function main() {
     const expectedFacilityCount = String(manifest.counts?.zoningFacilities ?? 145);
     const zoning = readZoning();
     const trafficData = JSON.parse(readFileSync(join(process.cwd(), "content", "traffic.json"), "utf8"));
+    // Carto unity (docs/CARTO_UNITY.md): built plan roads are drawn once by the
+    // observation layer, partial roads contribute residual pieces instead.
+    const cartoLinksPath = join(process.cwd(), "data", "carto-links.json");
+    const cartoLinks = existsSync(cartoLinksPath) ? JSON.parse(readFileSync(cartoLinksPath, "utf8")) : null;
+    const cartoPlanRoadLinks = cartoLinks?.roads?.plan ?? {};
+    const cartoBuiltPlanCount = Object.values(cartoPlanRoadLinks).filter((l) => l.state === "built").length;
+    const cartoResidualPieces = Object.values(cartoPlanRoadLinks).reduce((n, l) => n + (l.state === "partial" ? (l.residual?.length || 0) : 0), 0);
+    const cartoBuiltPlanIds = Object.entries(cartoPlanRoadLinks).filter(([, l]) => l.state === "built").map(([id]) => id);
+    const cartoSnapshotRoadCount = JSON.parse(readFileSync(join(process.cwd(), "data", "carto-current.json"), "utf8")).roads.features.length;
     const zonePalette = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "zone-palette.json"), "utf8")).zones;
     const trafficPaletteFile = JSON.parse(readFileSync(join(process.cwd(), "src", "shared", "traffic-palette.json"), "utf8"));
     const trafficPalette = trafficPaletteFile.subtypes;
@@ -495,6 +510,34 @@ async function main() {
             "wheel zoom",
             "(()=>{const v=document.getElementById('viewport');const b=document.getElementById('zoom-readout').textContent;v.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:700,clientY:500,bubbles:true,cancelable:true}));return document.getElementById('zoom-readout').textContent!==b;})()",
           ],
+        ],
+      },
+      {
+        name: "city-built",
+        url: cityUrl(BASE + "/city.html"),
+        ready: "!!document.querySelector('#built-map path')",
+        checks: [
+          ["Carto only, no draft or plan", `(async () => {
+            const s = await (await fetch('/api/as-built')).json();
+            const n = document.querySelectorAll('#built-map [data-observation]').length;
+            return document.querySelector('#built-info').getBoundingClientRect().height > 0 && n === s.roads.features.length + s.buildings.length + s.sites.length &&
+              !!document.querySelector('#built-tab.active') && !document.querySelector('#phase-group [data-phase].active') &&
+              getComputedStyle(document.querySelector('#scene-canvas')).display === 'none';
+          })()`],
+          ["observed zoning and roads", `(() => {
+            document.querySelector('#mode-group [data-mode="zoning"]').click();
+            const grid = document.querySelector('#count-readout').textContent.includes('格已划用地');
+            document.querySelector('#mode-group [data-mode="traffic"]').click();
+            const roads = document.querySelectorAll('#built-map path').length;
+            document.querySelector('#mode-group [data-mode="integrated"]').click();
+            return grid && roads > 0 && document.querySelectorAll('#built-map path').length > roads;
+          })()`],
+          ["planned phase and return", `(() => {
+            document.querySelector('#phase-group [data-phase="2"]').click();
+            if (document.querySelector('#built-map') || !location.search.includes('phase=2')) return false;
+            document.querySelector('#built-tab').click();
+            return !!document.querySelector('#built-map path') && !location.search.includes('phase=');
+          })()`],
         ],
       },
       {
@@ -613,7 +656,16 @@ async function main() {
         checks: [
           ["map loaded", "document.getElementById('img-master').naturalWidth === 1600"],
           ["mode is traffic", "document.querySelector('.app').dataset.mode === 'traffic'"],
-          ["feature count", `document.getElementById('count-readout').textContent.includes('${expectedTrafficCount} / ${expectedTrafficCount}')`],
+          ["feature count（实建道路只由观测层计数）", `(() => {
+            const text = document.getElementById('count-readout').textContent;
+            const m = /交通 (\\d+) \\/ (\\d+) 条/.exec(text);
+            const drawn = window.__cityDrawn();
+            const obsRoads = document.querySelectorAll('#svg-main .layer-observed .obs-road').length;
+            const builtIds = ["S1_ORG_L1","S1_ORG_L2","S1_ORG_L3","S1_ORG_L4","S1_ORG_L5","S1_ORG_L6","S1_ORG_L7","S1_ORG_R1","S1_ORG_R2","S1_ORG_R3","S1_ORG_R4","S1_ORG_R5","S1_ORG_R6","S1_ORG_L8","S1_ORG_L10","S1_ORG_L11","S1_ORG_L12","S1_ORG_R7","S1_ORG_L13","S1_ORG_R8","S1_ORG_L14","S1_ORG_L15","S1_ORG_R9","S1_ORG_R10","S1_ORG_L16","S1_BUILT_000","S1_BUILT_002","S1_BUILT_003","S1_BUILT_009","S1_BUILT_014","S1_BUILT_015","S1_BUILT_016","S1_BUILT_017","S1_BUILT_019","S1_BUILT_020","S1_BUILT_023","S1_BUILT_025","S1_BUILT_027","S1_BUILT_028","S1_BUILT_029","S1_BUILT_030","S1_BUILT_033","S1_BUILT_034","S1_BUILT_037","S1_BUILT_038","S1_BUILT_041","S1_BUILT_043","S1_BUILT_045","S1_BUILT_046","S1_BUILT_048","S1_BUILT_050","S1_BUILT_051","S1_BUILT_052","S1_BUILT_H01","S1_BUILT_H02","S1_BUILT_H03","S1_BUILT_H04","S1_BUILT_H05","S1_BUILT_H06","S1_BUILT_H07","S1_BUILT_H08","S1_BUILT_H09","S1_BUILT_H10","S1_BUILT_H11","AR_S1_RAD"];
+            const leaked = builtIds.filter((id) => drawn.some((l) => l.id === id));
+            return !!m && Number(m[2]) === ${expectedTrafficCount} && Number(m[1]) > 0 &&
+              obsRoads === ${cartoSnapshotRoadCount} && leaked.length === 0;
+          })()`],
           ["phase axis", "document.querySelectorAll('#phase-group button[data-phase]').length === 5"],
           ["工程视图 selector covers the unified list", "document.querySelectorAll('#view-select option').length >= 15"],
           ["交通左栏 = 阶段对比 + 交通编辑", `(() => {
@@ -794,9 +846,9 @@ async function main() {
             const pick = window.__cityPickables().traffic;
             const drawn = window.__cityDrawn();
             const collectors = drawn.filter((l) => l.sub === 'road_collector');
-            const pickable = pick.filter((f) => f.subType === 'road_collector');
+            const pickable = [...new Map(pick.filter((f) => f.subType === 'road_collector').map((f) => [f.id, f])).values()];
             const local = drawn.filter((l) => l.sub === 'road_local');
-            const localPickable = pick.filter((f) => f.subType === 'road_local');
+            const localPickable = [...new Map(pick.filter((f) => f.subType === 'road_local').map((f) => [f.id, f])).values()];
             document.querySelector('#read-mode-group button[data-read="full"]').click();
             window.__clearSel();
             // 支道全部登记、和全量同档（20 条以上，P4/P5 draw 得出来）；
@@ -824,6 +876,7 @@ async function main() {
             if (local) {
               document.getElementById('btn-clear-sel').click();
               const m = window.__midOf(local);
+              window.__focusMap(m[0], m[1], 2.2);
               window.__clickMap(m[0], m[1]);
               const menu = document.getElementById('pick-menu');
               ok = (!menu || menu.hidden) && window.__sel() === local.id &&
@@ -1562,6 +1615,114 @@ async function main() {
     } catch (error) {
       failed = true;
       console.error("[FAIL] legacy selection carry-over: " + error.message);
+    }
+
+    // ---- Carto unity: the same built observation in every phase -----------
+    try {
+      const cartoSnapshot = JSON.parse(readFileSync(join(process.cwd(), "data", "carto-current.json"), "utf8"));
+      const unitySample = cartoSnapshot.roads.features.find((f) => f.id === "CR001_0") || cartoSnapshot.roads.features[0];
+      const unity = {
+        roads: cartoSnapshot.roads.features.length,
+        buildings: cartoSnapshot.buildings.length,
+        cells: (cartoSnapshot.zoning || []).reduce((n, z) => n + (z.cells || 0), 0),
+        sites: cartoSnapshot.sites.length,
+        unmatched: (cartoLinks?.sites?.site || []).filter((x) => !x).length,
+        sampleId: unitySample.id,
+        sampleD: "M" + unitySample.coords.map(([x, y]) => x.toFixed(3) + "," + y.toFixed(3)).join("L"),
+      };
+      for (const phase of [1, 2, 3, 4, 5]) {
+        await cdp.send('Page.navigate', { url: cityUrl(BASE + '/city.html?mode=integrated&phase=' + phase) });
+        await cdp.waitFor("document.querySelectorAll('#svg-main .layer-observed .obs-road').length > 100");
+        const got = await cdp.eval(`(() => ({
+          roads: document.querySelectorAll('#svg-main .layer-observed .obs-road').length,
+          buildings: document.querySelectorAll('#svg-main .layer-observed .obs-building').length,
+          sites: document.querySelectorAll('#svg-main .layer-observed .obs-site').length,
+          readout: document.getElementById('count-readout').textContent,
+          drawn: window.__cityDrawn().length,
+          leaked: ["S1_ORG_L1","S1_ORG_L2","S1_ORG_L3","S1_ORG_L4","S1_ORG_L5","S1_ORG_L6","S1_ORG_L7","S1_ORG_R1","S1_ORG_R2","S1_ORG_R3","S1_ORG_R4","S1_ORG_R5","S1_ORG_R6","S1_ORG_L8","S1_ORG_L10","S1_ORG_L11","S1_ORG_L12","S1_ORG_R7","S1_ORG_L13","S1_ORG_R8","S1_ORG_L14","S1_ORG_L15","S1_ORG_R9","S1_ORG_R10","S1_ORG_L16","S1_BUILT_000","S1_BUILT_002","S1_BUILT_003","S1_BUILT_009","S1_BUILT_014","S1_BUILT_015","S1_BUILT_016","S1_BUILT_017","S1_BUILT_019","S1_BUILT_020","S1_BUILT_023","S1_BUILT_025","S1_BUILT_027","S1_BUILT_028","S1_BUILT_029","S1_BUILT_030","S1_BUILT_033","S1_BUILT_034","S1_BUILT_037","S1_BUILT_038","S1_BUILT_041","S1_BUILT_043","S1_BUILT_045","S1_BUILT_046","S1_BUILT_048","S1_BUILT_050","S1_BUILT_051","S1_BUILT_052","S1_BUILT_H01","S1_BUILT_H02","S1_BUILT_H03","S1_BUILT_H04","S1_BUILT_H05","S1_BUILT_H06","S1_BUILT_H07","S1_BUILT_H08","S1_BUILT_H09","S1_BUILT_H10","S1_BUILT_H11","AR_S1_RAD"].filter((id) => window.__cityDrawn().some((l) => l.id === id)).length,
+        }))()`);
+        if (got.roads !== unity.roads || got.buildings !== unity.buildings || got.sites !== unity.unmatched) {
+          throw new Error('phase ' + phase + ' observation mismatch ' + JSON.stringify(got));
+        }
+        if (!got.readout.includes('实建 ' + unity.roads + ' 段路') || !got.readout.includes(unity.buildings + ' 栋')) {
+          throw new Error('phase ' + phase + ' readout ' + got.readout);
+        }
+        if (got.leaked !== 0) throw new Error('phase ' + phase + ' built plan road leaked into traffic layer');
+      }
+      // raw vertices, not a smoothed copy
+      const raw = await cdp.eval(`document.querySelector('#svg-main .layer-observed .obs-road[data-obs-id="${unity.sampleId}"]')?.getAttribute('d') || ''`);
+      if (raw !== unity.sampleD) throw new Error('observed road geometry is not the raw snapshot polyline');
+      // partial overlap keeps only the unbuilt residual
+      const resCheck = await cdp.eval(`(() => { const l = window.__cityDrawn().find((x) => x.id === 'AR_S1_ARC'); return l ? l.pts.length : -1; })()`);
+      const arcLink = cartoLinks?.roads?.plan?.AR_S1_ARC;
+      const residualParts = arcLink?.state === "partial" ? arcLink.residual : null;
+      if (resCheck !== (residualParts ? residualParts[residualParts.length - 1].length : -1)) {
+        throw new Error('partial road residual not drawn: ' + resCheck);
+      }
+      // zoning mode: the 7400 painted cells are drawn too; traffic mode: no buildings
+      await cdp.send('Page.navigate', { url: cityUrl(BASE + '/city.html?mode=zoning&phase=1') });
+      await cdp.waitFor("document.querySelectorAll('#svg-main .layer-observed .obs-cell').length > 0");
+      const zc = await cdp.eval("[...document.querySelectorAll('#svg-main .layer-observed .obs-cell')].reduce((n, e) => n + Number(e.dataset.obsCells || 0), 0)");
+      if (zc !== unity.cells) throw new Error('zoning cells ' + zc + ' !== ' + unity.cells);
+      await cdp.send('Page.navigate', { url: cityUrl(BASE + '/city.html?mode=traffic&phase=5') });
+      await cdp.waitFor("document.querySelectorAll('#svg-main .layer-observed .obs-road').length > 100");
+      const tc = await cdp.eval("document.querySelectorAll('#svg-main .layer-observed .obs-building').length");
+      if (tc !== 0) throw new Error('traffic mode draws buildings: ' + tc);
+      // phase switching keeps the same observation
+      await cdp.send('Page.navigate', { url: cityUrl(BASE + '/city.html?mode=integrated&phase=1') });
+      await cdp.waitFor("document.querySelectorAll('#svg-main .layer-observed .obs-road').length > 100");
+      await cdp.eval("document.querySelector('#phase-group button[data-phase=\"3\"]').click()");
+      await sleep(150);
+      const sw = await cdp.eval("document.querySelectorAll('#svg-main .layer-observed .obs-road').length");
+      if (sw !== unity.roads) throw new Error('phase switch changed observation count ' + sw);
+      console.log('[OK] city: Carto 实建观测在 P1–P5 一致（' + unity.roads + ' 段路 / ' + unity.buildings + ' 栋 / ' + unity.cells + ' 格）');
+    } catch (error) {
+      failed = true;
+      console.error('[FAIL] city unify: ' + error.message);
+    }
+    // ---- proposal compare: left = 实建为准; observed roads pickable ----------
+    try {
+      const proposalList = await (await fetch(BASE + "/api/proposals")).json();
+      const proposalId = proposalList?.proposals?.[0]?.id;
+      if (!proposalId) {
+        console.log("[SKIP] city: proposal compare as-built (no proposal present)");
+      } else {
+        cdp.errors = [];
+        const builtPlanIds = new Set(Object.entries(cartoPlanRoadLinks).filter(([, l]) => l.state === "built").map(([id]) => id));
+        await cdp.send("Page.navigate", { url: cityUrl(BASE + "/city.html?phase=2&mode=integrated&proposal=" + encodeURIComponent(proposalId)) });
+        await cdp.waitFor("document.querySelectorAll('#svg-main .compare-scene').length === 2 && window.__cityPickables && window.__cityPickables().observed.length > 100");
+        const cs = await cdp.eval('(() => { const gs = [...document.querySelectorAll("#svg-main .compare-scene")]; const spec = window.__cityCompare ? window.__cityCompare() : null; const leftIds = spec ? spec.leftLineIds : [...gs[0].querySelectorAll(".layer-traffic [data-feature-id]")].map((el) => el.dataset.featureId); return { scenes: gs.length, leftObs: gs[0]?.querySelectorAll(".obs-road").length || 0, rightObs: gs[1]?.querySelectorAll(".obs-road").length || 0, leftIds, observedPick: window.__cityPickables().observed.length, captions: [...document.querySelectorAll(".compare-label")].map((t) => t.textContent), hud: document.getElementById("phase-hud").textContent, counts: document.getElementById("count-readout").textContent }; })()');
+        const builtLeak = cs.leftIds.filter((id) => builtPlanIds.has(id));
+        if (cs.scenes !== 2 || cs.leftObs !== cartoSnapshotRoadCount || cs.rightObs !== 0 || cs.observedPick !== cartoSnapshotRoadCount || !cs.leftIds.length || builtLeak.length) throw new Error("proposal compare left-truth mismatch: " + JSON.stringify({ scenes: cs.scenes, leftObs: cs.leftObs, rightObs: cs.rightObs, observedPick: cs.observedPick, builtLeak }));
+        if (!(cs.captions[0] || "").includes("实建为准") || !(cs.captions[1] || "").includes("提案 " + proposalId)) throw new Error("captions: " + JSON.stringify(cs.captions));
+        if (!cs.hud.includes("提案对比") || !cs.counts.includes("实建 " + cartoSnapshotRoadCount + " 段路") || !cs.counts.includes("规划叠加")) throw new Error("hud/counts: " + cs.hud + " | " + cs.counts);
+        console.log("[OK] city: 提案对比左=实建为准（obs " + cs.leftObs + " 段 + 规划余段 " + cs.leftIds.length + "），右无 obs，built 规划线无重叠");
+
+        const pick = await cdp.eval('(() => { const lr = document.querySelector("#city-cmp-left rect"); const split = lr ? Number(lr.getAttribute("width")) : 1600; const obs = window.__cityPickables().observed; const sample = (t) => { const c = t.coords || []; return c.length ? [c[Math.floor(c.length / 2)], c[0]] : []; }; let chosen = null; let viaMenu = false; for (const t of obs) { for (const p of sample(t)) { if (p[0] > split - 4) continue; const hits = window.__cityPick(p[0], p[1]); if (hits.length === 1 && hits[0].kind === "obs-road" && hits[0].id === t.id) { chosen = { t, p }; break; } } if (chosen) break; } if (!chosen) { for (const t of obs) { for (const p of sample(t)) { if (p[0] > split - 4) continue; const hits = window.__cityPick(p[0], p[1]); if (hits.length > 1 && hits[0].kind === "obs-road") { chosen = { t, p }; viaMenu = true; break; } } if (chosen) break; } } if (!chosen) return null; window.__clickMap(chosen.p[0], chosen.p[1]); if (viaMenu) { const b = document.querySelector("#pick-menu .pick-item"); if (!b) return null; b.click(); } return { id: chosen.t.id, viaMenu, sel: window.__citySelection(), url: location.search }; })()');
+        if (!pick || !pick.sel || pick.sel.kind !== "obs-road") throw new Error("observed road click did not select obs-road: " + JSON.stringify(pick));
+        if (!pick.url.includes("sel=") || !pick.url.includes("kind=obsroad")) throw new Error("obs-road selection URL missing: " + pick.url);
+        const detail = await cdp.eval('(() => ({ form: getComputedStyle(document.getElementById("obs-form")).display, insp: getComputedStyle(document.getElementById("insp-form")).display, name: document.getElementById("of-name").value, grade: document.getElementById("of-grade").value, len: document.getElementById("of-length").textContent, id: document.getElementById("of-id").textContent, src: document.getElementById("of-source").value, status: document.getElementById("of-status").value, plan: document.getElementById("of-plan").value, selEls: document.querySelectorAll(".obs-road.is-obs-selected").length, hasObs: document.getElementById("svg-main").classList.contains("has-obs-selection"), observedPick: window.__cityPickables().observed.length }))()');
+        if (detail.form !== "block" || detail.insp !== "none" || detail.id !== pick.sel.id || !detail.name || !detail.grade.includes("road_") || !detail.len.endsWith(" m") || !detail.src.includes("Carto") || !detail.status) throw new Error("obs detail incomplete: " + JSON.stringify(detail));
+        if (!detail.selEls || !detail.hasObs || detail.observedPick !== cartoSnapshotRoadCount) throw new Error("obs selection highlight/pick state wrong: " + JSON.stringify(detail));
+        console.log("[OK] city: 实建道路可点选（" + pick.sel.id + " " + detail.name + " · " + detail.grade + " · " + detail.len + " · " + detail.status + "）");
+
+        await cdp.eval("document.getElementById('btn-exit-proposal').click()");
+        await cdp.waitFor("document.querySelectorAll('#svg-main .compare-scene').length === 0");
+        await cdp.waitFor("document.querySelectorAll('#svg-main .layer-observed .obs-road').length === " + cartoSnapshotRoadCount);
+        const afterExit = await cdp.eval("({ obs: document.querySelectorAll('#svg-main .layer-observed .obs-road').length, observedPick: window.__cityPickables().observed.length, form: getComputedStyle(document.getElementById('obs-form')).display, selKind: (window.__citySelection() || {}).kind || null })");
+        if (afterExit.obs !== cartoSnapshotRoadCount || afterExit.observedPick !== cartoSnapshotRoadCount || afterExit.form !== "block" || afterExit.selKind !== "obs-road") throw new Error("exit proposal regression: " + JSON.stringify(afterExit));
+        await cdp.eval("(() => { const c = document.getElementById('chk-compare'); c.checked = true; c.dispatchEvent(new Event('change')); })()");
+        await cdp.waitFor("document.querySelectorAll('#svg-main .compare-scene').length === 2");
+        const ordinary = await cdp.eval("(() => { const gs = [...document.querySelectorAll('#svg-main .compare-scene')]; return { l: gs[0].querySelectorAll('.obs-road').length, r: gs[1].querySelectorAll('.obs-road').length, observedPick: window.__cityPickables().observed.length, sel: window.__citySelection() }; })()");
+        if (ordinary.l !== cartoSnapshotRoadCount || ordinary.r !== cartoSnapshotRoadCount || ordinary.observedPick !== 0 || ordinary.sel !== null) throw new Error("ordinary compare regression: " + JSON.stringify(ordinary));
+        await cdp.eval("document.getElementById('chk-compare').click()");
+        await cdp.waitFor("document.querySelectorAll('#svg-main .compare-scene').length === 0");
+        if (cdp.errors.length) throw new Error("console errors: " + cdp.errors.join(" | "));
+        console.log("[OK] city: 退出提案 / 普通分屏 / 单视图 回归（observation + 无跨层复用）");
+      }
+    } catch (error) {
+      failed = true;
+      console.error("[FAIL] city proposal compare as-built: " + error.message);
     }
 
     // ---- narrow desktop layout --------------------------------------------

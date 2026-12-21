@@ -42,6 +42,8 @@ import time
 from datetime import datetime
 
 import content_store
+import cs2_scale
+import plan_ai
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
@@ -367,6 +369,26 @@ def cmd_propose(args):
     proposal_id, pdir, content_dir = write_proposal_bundle(proposal, base, result, summary)
     print("[proposal] " + pdir)
     print("[diff]     " + os.path.join(pdir, "diff.md"))
+    try:
+        preview_path = plan_ai.render_preview(
+            base,
+            result,
+            os.path.join(pdir, "preview.png"),
+            proposal_id=proposal_id,
+            title=proposal.get("title") or "",
+        )
+        if preview_path:
+            print("[preview]  " + preview_path)
+    except Exception as exc:
+        print("[warn] preview failed: " + str(exc))
+    try:
+        audit_report = plan_ai.audit_proposal_diff(base, result)
+        with open(os.path.join(pdir, "diff.md"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(plan_ai.format_audit_markdown(audit_report))
+        print("[audit]    introduced=%d resolved=%d" % (
+            audit_report["counts"]["introduced"], audit_report["counts"]["resolved"]))
+    except Exception as exc:
+        print("[warn] soft audit failed: " + str(exc))
     code = validate_dir(content_dir)
     if code != 0:
         print("[FAIL] proposal is invalid; content/ was not touched")
@@ -507,6 +529,147 @@ def cmd_shard_zoning(args):
     return 0
 
 
+def cmd_preview(args):
+    try:
+        proposal, pdir = resolve_proposal(args.proposal)
+    except FileNotFoundError as exc:
+        print("[ERROR] " + str(exc))
+        return 1
+    after_dir = os.path.join(pdir, "content")
+    if not os.path.isdir(after_dir):
+        print("[ERROR] proposal content dir not found: " + after_dir)
+        return 1
+    before = load_content()
+    after = load_content(after_dir)
+    out_path = args.out or os.path.join(pdir, "preview.png")
+    rendered = plan_ai.render_preview(
+        before,
+        after,
+        out_path,
+        proposal_id=proposal.get("id") or os.path.basename(pdir),
+        title=proposal.get("title") or "",
+        pad=args.pad,
+    )
+    if rendered is None:
+        print("[preview] no geometric changes")
+        return 0
+    print("[preview] " + rendered)
+    return 0
+
+
+def cmd_context(args):
+    if not args.id and (args.x is None or args.y is None):
+        print("[ERROR] specify either --id or both --x and --y")
+        return 2
+    content = load_content()
+    try:
+        ctx = plan_ai.query_context(
+            content,
+            x=args.x,
+            y=args.y,
+            radius=args.radius,
+            item_id=args.id,
+            dataset=args.dataset,
+            pad=args.pad,
+            phase=args.phase,
+            crop_path=args.crop,
+            show_terrain=not args.no_terrain,
+        )
+    except KeyError as exc:
+        print("[ERROR] " + str(exc))
+        return 1
+    except ValueError as exc:
+        print("[ERROR] " + str(exc))
+        return 2
+    if args.json:
+        print(json.dumps(ctx, ensure_ascii=False, indent=2))
+    else:
+        print(plan_ai.format_context_text(ctx))
+    return 0
+
+
+def cmd_audit(args):
+    if args.proposal:
+        try:
+            _proposal, pdir = resolve_proposal(args.proposal)
+        except FileNotFoundError as exc:
+            print("[ERROR] " + str(exc))
+            return 1
+        after_dir = os.path.join(pdir, "content")
+        if not os.path.isdir(after_dir):
+            print("[ERROR] proposal content dir not found: " + after_dir)
+            return 1
+        report = plan_ai.audit_proposal_diff(load_content(), load_content(after_dir))
+    else:
+        try:
+            report = plan_ai.audit_active(load_content(), phases_spec=args.phases)
+        except ValueError as exc:
+            print("[ERROR] " + str(exc))
+            return 2
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(plan_ai.format_audit_text(report))
+    return 0
+
+
+def cmd_facility(args):
+    import facility_fit
+    try:
+        return facility_fit.run(args, load_content() if args.command != "assets" else None)
+    except (ValueError, OSError) as exc:
+        print("[ERROR] " + str(exc), file=sys.stderr)
+        return 2
+
+
+def cmd_networks(args):
+    import network_assets
+    try:
+        return network_assets.run(args)
+    except (ValueError, OSError) as exc:
+        print("[ERROR] " + str(exc), file=sys.stderr)
+        return 2
+
+
+def cmd_envelope(args):
+    content = load_content()
+    try:
+        report = cs2_scale.district_envelope_summary(
+            content["strategy"], content["traffic"], content["zoning"],
+            district_id=args.district, phase=args.phase,
+        )
+    except KeyError as exc:
+        print("[ERROR] " + str(exc))
+        return 1
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        d = report["district"]
+        s = report["summary"]
+        print("Envelope %s (%s) | P<=%d | area=%.0f m2" % (d["id"], d["name"], d["phase"], d["areaM2"]))
+        print("roadROW=%.0f m2 | 6-cell envelope=%.0f m2 | blocks=%d (overlap=%d, shallow=%d, uncoveredCore=%d)" % (
+            s["roadRowAreaM2"], s["zoningEnvelope6CellM2"], s["blockCount"],
+            s["overlapBlocks"], s["shallowBlocks"], s["uncoveredCoreBlocks"],
+        ))
+        for b in report["blocks"][:15]:
+            if not b["flags"]:
+                continue
+            print("  %-24s %-10s overlap=%4.1f%% depth=%4.1fu cov=%4.1f%%  [%s]" % (
+                b["id"], b["zoneType"], b["rowOverlapPct"], b["effectiveDepthCells"],
+                b["envelopeCoveredPct"], ",".join(b["flags"]),
+            ))
+    return 0
+
+
+def cmd_construction(args):
+    import construction
+    try:
+        return construction.run(args, load_content, apply_operations)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        print("[construction] " + str(exc), file=sys.stderr)
+        return 2
+
+
 def cmd_map_import(args):
     cmd = [sys.executable, os.path.join(BASE_DIR, "tools", "map_import.py"),
            "--image", args.image,
@@ -567,6 +730,84 @@ def main():
 
     p = sub.add_parser("shard-zoning", help="move zoning blocks/facilities into content shards")
     p.set_defaults(func=cmd_shard_zoning)
+
+    p = sub.add_parser("preview", help="render side-by-side visual diff PNG for a proposal")
+    p.add_argument("--proposal", required=True, help="proposal id or proposal.json path")
+    p.add_argument("--out", help="output PNG path (default .plan/proposals/<id>/preview.png)")
+    p.add_argument("--pad", type=int, default=80, help="padding around changed bbox in px")
+    p.set_defaults(func=cmd_preview)
+
+    p = sub.add_parser("context", help="spatial context lookup by (x, y) or element id")
+    p.add_argument("--x", type=float)
+    p.add_argument("--y", type=float)
+    p.add_argument("--radius", type=float, default=80.0)
+    p.add_argument("--id")
+    p.add_argument("--dataset", choices=list(DATASETS))
+    p.add_argument("--pad", type=float, default=60.0)
+    p.add_argument("--phase", type=int, default=5)
+    p.add_argument("--crop", help="optional path to save annotated local crop PNG")
+    p.add_argument("--no-terrain", dest="no_terrain", action="store_true", help="disable contour/slope overlay on crop PNG")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_context)
+
+    p = sub.add_parser("audit", help="non-blocking soft geometry/engineering audit")
+    p.add_argument("--proposal", help="proposal id or proposal.json path to diff against active content")
+    p.add_argument("--phases", default="1-3", help="phase filter for active audit (default 1-3)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_audit)
+
+    p = sub.add_parser("assets", help="search building reference data (JSON)")
+    p.add_argument("--query", default="")
+    p.add_argument("--sized", action="store_true")
+    p.add_argument("--include-reference", action="store_true", help="also include community guide estimates")
+    p.add_argument("--pack")
+    p.add_argument("--category")
+    p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--offset", type=int, default=0)
+    p.set_defaults(func=cmd_facility)
+
+    p = sub.add_parser("sites", help="screen planned facility proxies at opening phase (JSON)")
+    p.add_argument("--phase", type=int, choices=range(1, 6), default=3)
+    p.set_defaults(func=cmd_facility)
+
+    p = sub.add_parser("networks", help="search road/pathway/track prefab reference data (JSON)")
+    p.add_argument("--query", default="")
+    p.add_argument("--kind", choices=["road", "pathway", "track"])
+    p.add_argument("--min-width", type=float)
+    p.add_argument("--max-width", type=float)
+    p.add_argument("--lanes", type=int, help="exact motor-vehicle car lane count")
+    p.add_argument("--zoning", action="store_true", help="only roads that carry a zone block")
+    p.add_argument("--oneway", choices=["yes", "no"])
+    p.add_argument("--bridge", action="store_true", help="only prefabs with a Bridge component")
+    p.add_argument("--details", action="store_true", help="include the state-0 cross-section")
+    p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--offset", type=int, default=0)
+    p.set_defaults(func=cmd_networks)
+
+    p = sub.add_parser("site", help="screen facility footprints along the access road (JSON)")
+    p.add_argument("--id", required=True)
+    p.add_argument("--asset", required=True)
+    p.add_argument("--phase", type=int, choices=range(1, 6))
+    p.add_argument("--setback", type=float, default=0, help="extra road setback in metres")
+    p.set_defaults(func=cmd_facility)
+
+    p = sub.add_parser("envelope", help="CS2 real road ROW and 6-cell (48m) zoning envelope summary for a district")
+    p.add_argument("--district", required=True, help="district id, e.g. S1..S9")
+    p.add_argument("--phase", type=int, default=5)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_envelope)
+
+    p = sub.add_parser("construction", help="2.1 read-only construction scenario / replay")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--case", help="local metric scenario JSON")
+    source.add_argument("--example", choices=["s2", "s4", "s7"])
+    source.add_argument("--replay", help="existing proposal ID, in-memory only")
+    p.add_argument("--phase", type=int, choices=range(1,6), default=3)
+    p.add_argument("--name", help="report directory under .plan/construction")
+    p.add_argument("--against", help="prior named construction report for same-scope comparison")
+    p.add_argument("--no-plot", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_construction)
 
     p = sub.add_parser("map", help="map ingestion")
     map_sub = p.add_subparsers(dest="map_command", required=True)

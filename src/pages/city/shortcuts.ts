@@ -63,6 +63,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "toggle-compare", group: "layer", keys: "C", label: "阶段对比（分屏）", tokens: ["c"] },
 
   // ── 选中与编辑 ──
+  { id: "copy-ai-context", group: "select", keys: "Y", label: "复制 AI 上下文（选中项或光标坐标）", tokens: ["y"] },
   { id: "cycle-prev", group: "select", keys: "Alt+↑", label: "同址上一个要素", tokens: ["alt+arrowup"], primary: true },
   { id: "cycle-next", group: "select", keys: "Alt+↓", label: "同址下一个要素", tokens: ["alt+arrowdown"], primary: true },
   { id: "draw-commit", group: "select", keys: "Enter", label: "完成画路", tokens: ["enter"] },

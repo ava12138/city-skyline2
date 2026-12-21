@@ -26,7 +26,7 @@ import { buildProposal, downloadProposal } from "../../shared/proposal";
 import { validateTrafficImport, validateZoningImport } from "../../shared/importValidate";
 import { initLayout } from "../../shared/layout";
 import { initShell, setBuildBadge, setCampaign, showFatal, shortPhaseName } from "../../shared/shell";
-import { appendPriorityLabels } from "../../shared/labels";
+import { appendPriorityLabels, appendSelectionTag } from "../../shared/labels";
 import { populatePhaseSelect, renderGuide, renderPhaseButtons } from "../../shared/ui";
 import { showContractWarnings, validateWorkbenchContracts } from "../../shared/contract";
 import { readSharedPhase, writeSharedPhase } from "../../shared/phase";
@@ -38,6 +38,7 @@ import { createMetroStationLayer } from "./metro-stations";
 import { HUB_LAYERS, MODE_ORDER, MODE_PRESETS, SCENE_FILTERS, defaultGroups, siteNetworkSources, trafficGroupOf } from "./layers";
 import { drawScene, emptySpec, ensureCanvasSize, hasBitmap, invalidateSceneCache, paintSceneForExport, sceneCacheStats, warmLayerBitmap } from "./scene-canvas";
 import { isTypingTarget, matchShortcut, shortcutHelpSections } from "./shortcuts";
+import { copyTextToClipboard, findDistrictAt, formatAiContext } from "./ai-context";
 import {
   AREA_TOL_PX,
   DRAG_THRESHOLD_PX,
@@ -152,21 +153,51 @@ const DEFAULT_VIEW_ID = "all";
 
 // ---- state ----------------------------------------------------------------
 
+import { loadCurrent, drawCurrent, inspectCurrent, observationSignature } from "./as-built";
+import {
+  OBSERVED_ROAD_GRADE_LABEL,
+  drawObserved,
+  observedRoadIsDrawn,
+  observedRoadIsOrphan,
+  observedRoadPickTargets,
+  observedRoadPlanLink,
+  planRoadLink,
+  planRoadObservedDrawn,
+  setObservationLinks,
+} from "./observed-layer";
 const params = new URLSearchParams(location.search);
+const observation = await loadCurrent();
+setObservationLinks(observation?.links ?? null);
+/** Carto 观测道路索引 / 导出元数据：实建路拾取、详情、映射共用这一份（与 observed-layer 同一快照）。 */
+const OBS_ROADS = new Map((observation?.roads.features ?? []).map((r) => [r.id, r]));
+const OBS_EXPORTED = (observation?.roads.exported || "").slice(0, 10);
+const OBS_DISTRICT = observation?.roads.district || "";
+/** 与 tools/cs2_scale.py → METERS_PER_PX 同一换算（地图单位 → 米）。 */
+const METERS_PER_PX = 10.05;
+const OBSERVED_SIG = observationSignature(observation);
+let builtView = !!observation && !["phase","sel","shore","proposal"].some(k => params.has(k))
+  && (!params.has("mode") || params.get("built") === "1");
+const BUILT_SCOPE_NAME = observation?.roads.district === "S1" ? "S1 · 彤湾区" : "全城 · 实建";
+const BUILT_TAB_LABEL = observation?.roads.district === "S1" ? "彤湾" : "全城";
+const BUILT_VIEW_ID = observation?.roads.district === "S1" ? "s1" : "all";
 const KIND_BY_PREFIX = [
   ["FAC_", "facility"],
   ["ZB_", "block"],
   ["SH_", "shore"],
+  // Carto 观测道路 id（CR001_0 …）不是规划要素；旧式只带 sel 的链接也能落到实建路上。
+  ["CR", "obs-road"],
 ];
 
 function kindFromQuery(kind, id) {
   if (kind === "fac") return "facility";
+  if (kind === "obsroad" || kind === "obs-road" || kind === "obs") return "obs-road";
   if (kind === "block" || kind === "feature" || kind === "shore" || kind === "facility") return kind;
   for (const [prefix, value] of KIND_BY_PREFIX) if (String(id || "").startsWith(prefix)) return value;
   return id ? "feature" : null;
 }
 
 const initialMode = (() => {
+  if (builtView && !params.has("mode")) return "integrated";
   const raw = params.get("mode");
   if (MODE_ORDER.includes(raw)) return raw;
   try {
@@ -219,12 +250,18 @@ const state = {
   /** Set while building one scene, so every layer reads the same phase. */
   scenePhase: null,
   compare: { on: false, left: 1, right: 5, split: 800 },
+  proposal: null,
   groups: defaultGroups(initialMode),
   siteMode: MODE_PRESETS[initialMode].siteMode,
   /** 收起“场站 / 设施”勾选前的 siteMode，勾回来时复原，不丢筛选预设。 */
   siteModeKeep: MODE_PRESETS[initialMode].siteMode,
   filterId: "all",
 };
+
+type ProposalSummary = { id: string; title?: string; reason?: string; operationCount?: number };
+let proposalList: ProposalSummary[] = [];
+let proposalLoadError = "";
+let proposalRequestSeq = 0;
 
 const camera = new Camera(viewport, stage, {
   size: 1600,
@@ -268,16 +305,31 @@ function scheduleLabelRender() {
 let dataVersion = 0;
 let indexCache = null;
 let indexVersion = -1;
+let inProposalPass = false;
 /** Last URL written by syncSelectionUrl(), so renders do not touch history. */
 let lastSyncedUrl = "";
 
 function bumpDataVersion() {
+  if (inProposalPass) return;
   dataVersion += 1;
   // canvas 位图缓存与数据版本绑定（§12.6）：任何编辑后旧位图立即失效。
   invalidateSceneCache();
 }
 
 function getIndex() {
+  if (inProposalPass && state.proposal) {
+    if (!state.proposal.indexCache) {
+      state.proposal.indexCache = createCityIndex(
+        state.proposal.traffic || store.traffic,
+        state.proposal.zoning || store.zoning,
+        {
+          facilityColor: facilityColorOf,
+          trafficColor: trafficColorOf,
+        }
+      );
+    }
+    return state.proposal.indexCache;
+  }
   if (!indexCache || indexVersion !== dataVersion) {
     indexCache = createCityIndex(store.traffic, store.zoning, {
       facilityColor: facilityColorOf,
@@ -286,6 +338,27 @@ function getIndex() {
     indexVersion = dataVersion;
   }
   return indexCache;
+}
+
+/** Temporarily swap datasets to the loaded proposal for the right-hand compare pass. */
+function withProposalData(fn) {
+  const proposal = state.proposal;
+  if (!proposal) return fn();
+  const prevTraffic = store.traffic;
+  const prevZoning = store.zoning;
+  const prevStrategy = store.strategy;
+  inProposalPass = true;
+  try {
+    if (proposal.traffic) traffic.setData(proposal.traffic);
+    if (proposal.zoning) zoning.setData(proposal.zoning);
+    if (proposal.strategy) store.strategy = proposal.strategy;
+    return fn();
+  } finally {
+    if (proposal.traffic) traffic.setData(prevTraffic);
+    if (proposal.zoning) zoning.setData(prevZoning);
+    if (proposal.strategy) store.strategy = prevStrategy;
+    inProposalPass = false;
+  }
 }
 
 function siteSelection(site) {
@@ -364,15 +437,32 @@ function syncSelectionUrl() {
   try {
     const url = new URL(location.href);
     url.searchParams.set("mode", state.mode);
+    if (builtView) {
+      url.searchParams.set("built", "1");
+      url.searchParams.delete("phase");
+    } else url.searchParams.delete("built");
     if (state.selection) {
       url.searchParams.set("sel", state.selection.id);
       url.searchParams.set(
         "kind",
-        state.selection.kind === "facility" ? "fac" : state.selection.kind === "block" ? "block" : state.selection.kind === "shore" ? "shore" : "feature"
+        state.selection.kind === "facility"
+          ? "fac"
+          : state.selection.kind === "block"
+            ? "block"
+            : state.selection.kind === "shore"
+              ? "shore"
+              : state.selection.kind === "obs-road"
+                ? "obsroad"
+                : "feature"
       );
     } else {
       url.searchParams.delete("sel");
       url.searchParams.delete("kind");
+    }
+    if (state.proposal) {
+      url.searchParams.set("proposal", state.proposal.id);
+    } else {
+      url.searchParams.delete("proposal");
     }
     const next = url.toString();
     // `render()` calls this on every pass; a no-op replaceState still costs a
@@ -383,6 +473,160 @@ function syncSelectionUrl() {
   } catch {
     /* ignore */
   }
+}
+
+function proposalBounds(proposal) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const add = (x, y) => {
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  };
+  const walk = (value) => {
+    if (!Array.isArray(value)) return;
+    if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") { add(value[0], value[1]); return; }
+    for (const child of value) walk(child);
+  };
+  for (const op of proposal.operations || []) {
+    walk(op.fields?.coords);
+    walk(op.item?.coords);
+  }
+  return Number.isFinite(minX) ? [minX, minY, maxX, maxY] : null;
+}
+
+async function refreshProposalList() {
+  try {
+    const response = await fetch("/api/proposals", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const body = await response.json();
+    proposalList = Array.isArray(body?.proposals) ? body.proposals : [];
+  } catch (error) {
+    console.warn("未读取到待审提案列表", error);
+    proposalList = [];
+  }
+  syncProposalChrome();
+}
+
+function syncProposalChrome() {
+  const select = document.getElementById("proposal-select");
+  if (select) {
+    const active = state.proposal?.id || "";
+    const entries = proposalList.slice();
+    if (active && !entries.some((item) => item.id === active)) {
+      entries.unshift({ id: active, title: state.proposal.title || "" });
+    }
+    const options = [new Option("无（仅阶段对比）", "")];
+    for (const item of entries) options.push(new Option(item.title ? item.id + " · " + item.title : item.id, item.id));
+    select.replaceChildren(...options);
+    select.value = active;
+  }
+  const banner = document.getElementById("proposal-banner");
+  const bannerText = document.getElementById("proposal-banner-text");
+  if (!banner || !bannerText) return;
+  if (state.proposal) {
+    banner.hidden = false;
+    bannerText.textContent = "提案 " + state.proposal.id + " · " + (state.proposal.title || "") + "（未应用）";
+  } else if (proposalLoadError) {
+    banner.hidden = false;
+    bannerText.textContent = proposalLoadError;
+  } else {
+    banner.hidden = true;
+    bannerText.textContent = "";
+  }
+}
+
+/**
+ * 提案对比左半只显示 x ≤ split 的当前真值。选中的实建观测路若在 split 右侧，
+ * 把卷帘推到它后面，否则 URL sel / 从单视图带选中切提案会"选中了却看不到"。
+ */
+function ensureObservedSelectionInCompareSplit() {
+  if (state.selection?.kind !== "obs-road") return;
+  const road = OBS_ROADS.get(state.selection.id);
+  if (!road) return;
+  let maxX = -Infinity;
+  for (const p of road.coords) if (p[0] > maxX) maxX = p[0];
+  if (maxX < state.compare.split - 4) return;
+  state.compare.split = clampCompareSplit(Math.min(1600, maxX + 24));
+  const slider = document.getElementById("split-slider");
+  if (slider) slider.value = String(state.compare.split);
+}
+
+async function loadProposal(id) {
+  const seq = ++proposalRequestSeq;
+  proposalLoadError = "";
+  try {
+    const response = await fetch("/api/proposals/" + encodeURIComponent(id), { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (seq !== proposalRequestSeq) return false;
+    if (!data?.proposal || !data.traffic || !data.zoning) throw new Error("响应缺少提案数据");
+    state.proposal = {
+      id: data.proposal.id || id,
+      title: data.proposal.title || id,
+      reason: data.proposal.reason || "",
+      operations: data.proposal.operations || [],
+      traffic: data.traffic,
+      zoning: data.zoning,
+      strategy: data.strategy,
+      cartoRoads: data.cartoRoads || null,
+      indexCache: null,
+    };
+    const box = proposalBounds(state.proposal);
+    if (box) {
+      const pad = Math.max(30, (box[2] - box[0]) * 0.12, (box[3] - box[1]) * 0.12);
+      camera.focusBox(Math.max(0, box[0] - pad), Math.max(0, box[1] - pad), Math.min(1600, box[2] + pad), Math.min(1600, box[3] + pad));
+    }
+    // 卷帘默认 800 是整幅地图的中心；focusBox 聚焦西部提案后，新增街坊全在
+    // 800 左侧，右半屏只剩未改动的主城。把分屏线放到新增对象的横向中心，
+    // 左半屏保住旧规划（如 CO_W_TRUCK）、右半屏能直接看到新块新路。
+    let addMinX = Infinity;
+    let addMaxX = -Infinity;
+    const walkAddX = (value) => {
+      if (!Array.isArray(value)) return;
+      if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+        addMinX = Math.min(addMinX, value[0]);
+        addMaxX = Math.max(addMaxX, value[0]);
+        return;
+      }
+      for (const child of value) walkAddX(child);
+    };
+    for (const op of state.proposal.operations) if (op.op === "add") walkAddX(op.item?.coords ?? op.fields?.coords);
+    state.compare.split = clampCompareSplit(Number.isFinite(addMinX) ? (addMinX + addMaxX) / 2 : box ? (box[0] + box[2]) / 2 : 800);
+    state.compare.left = state.phase;
+    state.compare.right = state.phase;
+    ensureObservedSelectionInCompareSplit();
+    syncProposalChrome();
+    // 带实建路选中切提案：相机以选中路为主角（否则会被提案包围盒带走），左右仍按卷帘对照。
+    // 必须在 setCompare(true) → render() 之前改相机，否则首帧的 caption / 标签按旧取景落点。
+    if (state.selection?.kind === "obs-road") {
+      const road = OBS_ROADS.get(state.selection.id);
+      const c = road ? midpointOfCoords(road.coords) : null;
+      if (c) camera.focusBox(c[0] - 170, c[1] - 130, c[0] + 170, c[1] + 130);
+    }
+    setCompare(true);
+    syncSelectionUrl();
+    return true;
+  } catch (error) {
+    if (seq !== proposalRequestSeq) return false;
+    state.proposal = null;
+    proposalLoadError = "提案 " + id + " 加载失败：" + String(error?.message || error);
+    syncProposalChrome();
+    return false;
+  }
+}
+
+function clearProposalData() {
+  state.proposal = null;
+}
+
+function exitProposalCompare() {
+  clearProposalData();
+  proposalLoadError = "";
+  state.compare.on = false;
+  syncProposalChrome();
+  syncModeChrome();
+  syncSelectionUrl();
+  render();
 }
 
 function clearSelection() {
@@ -396,22 +640,203 @@ function clearSelection() {
 }
 
 function applySelection() {
-  if (state.compare.on) {
-    // Split screen is a read-only comparison; the scene groups ignore pointer events.
-    svg.querySelector(".selection-extra")?.remove();
-    updateInspector();
-    return;
-  }
   svg.querySelector(".selection-extra")?.remove();
   svg.querySelector(".selection-underlay")?.replaceChildren();
   const extra = svgEl("g", { class: "selection-extra", "pointer-events": "none" });
+  if (state.compare.on) {
+    // 普通分屏仍是只读；只有提案对比的左半允许实建观测道路选中（见 pickTargets / decorateObservedSelection）。
+    decorateObservedSelection(extra);
+    if (extra.childNodes.length) svg.appendChild(extra);
+    updateInspector();
+    return;
+  }
   traffic.decorateSelection(extra);
   zoning.decorateSelection(extra);
   sites.decorateSelection(extra);
+  decorateObservedSelection(extra);
   if (extra.childNodes.length) svg.appendChild(extra);
   sites.applySelection();
   zoning.syncZoningDim();
   updateInspector();
+}
+
+// ---- 实建观测道路（Carto）：选中态 / 详情 / 映射 ---------------------------
+
+/** 实建路长度：Carto 原始折点 × 10.05 m/地图单位（同 tools/cs2_scale.py → METERS_PER_PX）。 */
+function observedRoadLengthM(road) {
+  let sum = 0;
+  const coords = road.coords || [];
+  for (let i = 1; i < coords.length; i++) {
+    sum += Math.hypot(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]);
+  }
+  return sum * METERS_PER_PX;
+}
+
+function observedGradeText(subType) {
+  const meta = store.traffic.subTypes.find((s) => s.id === subType);
+  return `${meta?.shortName || OBSERVED_ROAD_GRADE_LABEL[subType] || "道路"} · ${subType}`;
+}
+
+function observedRoadTooltipHtml(road) {
+  const mapped = observedRoadPlanLink(road.id);
+  const plan = mapped ? store.traffic.features.find((f) => f.id === mapped.planId) : null;
+  const mapText = mapped
+    ? `映射规划 ${mapped.planId}${plan ? " · " + plan.name : ""}（${mapped.link ? mapped.link.state : "未建 / 无状态"}）`
+    : "无对应规划路（orphan）";
+  return (
+    `<b>${escapeHtml(road.name || "未命名道路")}</b>` +
+    `<span class="tip-accent">实建 Carto · ${escapeHtml(observedGradeText(road.subType))} · ${escapeHtml(road.id)}</span>` +
+    `<span class="tip-note">${Math.round(observedRoadLengthM(road))} m · ${escapeHtml(OBS_EXPORTED || "—")} 导出 · ${escapeHtml(mapText)}</span>` +
+    `<span class="tip-moss">点击查看实建道路详情（可跳到映射的规划道路）</span>`
+  );
+}
+
+function observedDistrictText() {
+  if (OBS_DISTRICT === "ALL") return "全城（ALL）";
+  if (OBS_DISTRICT === "S1") return "S1 · 彤湾区";
+  return OBS_DISTRICT || "—";
+}
+
+/**
+ * 实建观测道路的选中态（双向映射）：
+ *  - 选中 Carto 实建路（obs-road）→ 点亮它自己的实建几何 + 暖色光晕 + 选中名牌；
+ *  - 选中已建 / 部分已建的规划路（feature）→ 顺 carto-links 的 built 列表点亮对应的实建观测几何，
+ *    让"规划路 → 实建"的映射也在图上可见（规划路的 notes 仍是规划自己的）。
+ * DOM 类在 SVG / canvas 两种渲染器下一致（观测层始终是 SVG DOM）。
+ * 只在观测道路这一帧真的画出（observedRoadIsDrawn）时点亮，图层收起时不会留下"鬼选中"。
+ */
+function decorateObservedSelection(extra) {
+  const selection = state.selection;
+  let roads = [];
+  let tagText = "";
+  if (selection && selection.kind === "obs-road") {
+    const road = OBS_ROADS.get(selection.id);
+    if (road && observedRoadIsDrawn(road.id)) {
+      roads = [road];
+      tagText = `${road.name || road.id} · 实建 Carto`;
+    }
+  } else if (selection && selection.kind === "feature") {
+    const link = planRoadLink(selection.id);
+    if (link && (link.state === "built" || link.state === "partial")) {
+      roads = (link.built || []).map((id) => OBS_ROADS.get(id)).filter((r) => r && observedRoadIsDrawn(r.id));
+    }
+  }
+  const drawn = roads.length > 0;
+  const ids = new Set(roads.map((r) => r.id));
+  svg.classList.toggle("has-obs-selection", drawn);
+  svg.querySelectorAll(".obs-road").forEach((el) => {
+    el.classList.toggle("is-obs-selected", drawn && ids.has(el.getAttribute("data-obs-id")));
+  });
+  if (!drawn) return false;
+  if (!tagText) return true; // 规划路选中：traffic.decorateSelection 已负责规划侧的选中名牌/高亮。
+  const road = roads[0];
+  const anchor = midpointOfCoords(road.coords);
+  if (!anchor) return true;
+  const pts = road.coords.map((p) => p[0] + "," + p[1]).join(" ");
+  extra.appendChild(
+    svgEl("polyline", {
+      points: pts, fill: "none", stroke: "#ff8a5c", "stroke-opacity": ".3",
+      "stroke-width": "9", "stroke-linecap": "round", "stroke-linejoin": "round",
+    })
+  );
+  extra.appendChild(
+    svgEl("polyline", {
+      points: pts, fill: "none", stroke: "#ffb37a", "stroke-width": "2.4",
+      "stroke-linecap": "round", "stroke-linejoin": "round",
+    })
+  );
+  appendSelectionTag(extra, tagText, anchor[0], anchor[1], {
+    bounds: camera.visibleBounds(14),
+    zoom: camera.zoom,
+  });
+  return true;
+}
+
+/** 切换选中到映射的规划道路：对比中会退出提案对比（右侧候选只读），单视图直接高亮 + 定位。 */
+function gotoObservedPlanRoad(planId) {
+  const feature = store.traffic.features.find((f) => f.id === planId);
+  if (!feature) return;
+  if (state.compare.on) exitProposalCompare();
+  traffic.setCorridor(null);
+  tooltip.style.display = "none";
+  setSelection({ kind: "feature", id: planId });
+  traffic.focusSearchFeature(feature);
+  render();
+  syncSelectionUrl();
+}
+
+function renderObservedInspector() {
+  const form = document.getElementById("obs-form");
+  if (!form) return;
+  const selection = state.selection;
+  const road = selection && selection.kind === "obs-road" ? OBS_ROADS.get(selection.id) : null;
+  if (!road) {
+    form.style.display = "none";
+    return;
+  }
+  form.style.display = "block";
+  const setInput = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value;
+  };
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  setInput("of-name", road.name || "未命名道路");
+  setInput("of-grade", observedGradeText(road.subType));
+  setText("of-length", Math.round(observedRoadLengthM(road)).toLocaleString("zh-CN") + " m");
+  setText("of-id", road.id);
+  setInput("of-source", `${observedDistrictText()} · Carto 导出 ${OBS_EXPORTED || "—"}`);
+  const mapped = observedRoadPlanLink(road.id);
+  const orphan = !mapped && observedRoadIsOrphan(road.id);
+  const planInput = document.getElementById("of-plan");
+  const planNote = document.getElementById("of-plan-note");
+  const goto = document.getElementById("btn-obs-goto-plan");
+  if (mapped) {
+    const plan = store.traffic.features.find((f) => f.id === mapped.planId);
+    const planName = plan ? plan.name : "（当前定稿无此规划路）";
+    if (planInput) planInput.value = `${planName} · ${mapped.planId}`;
+    // carto-links.roads.built 是"最佳对应（名称用）"：有对应 id 不代表已建。
+    // 建况只看 roads.plan[planId].state：built / partial / planned（无记录 = 指标重合≈0，未建）。
+    const link = mapped.link;
+    let stateText;
+    let stateNote;
+    if (!link) {
+      stateText = "仅名称对应 · 未建（无 built 状态记录）";
+      stateNote = "roads.built 只给出名称对应；这条 Carto 路没有 built / partial 建况记录，不能当成规划路已建。";
+    } else if (link.state === "built") {
+      stateText = `整条已建 · built（已建占比 ${Math.round((link.share || 0) * 100)}%）`;
+      stateNote = "整条规划路已建，规划层让位给实建几何；";
+    } else if (link.state === "partial") {
+      stateText = `部分建成 · partial（已建占比 ${Math.round((link.share || 0) * 100)}%）`;
+      stateNote = "规划层只保留未建余段；";
+    } else {
+      stateText = `未建 · planned（已建占比 ${Math.round((link.share || 0) * 100)}%）`;
+      stateNote = "对应规划路仍未建（占比 <5%，规划层照常画整条），只是名称 / 走向对应；";
+    }
+    setInput("of-status", `${stateText} · 对应 ${link?.built?.length ?? 0} 段 Carto`);
+    if (planNote)
+      planNote.textContent =
+        `经 carto-links 映射到规划路 ${mapped.planId}（${planName}）。` +
+        stateNote +
+        "实建观测没有规划 notes / 设计文本，需要时用下方按钮查看规划道路。";
+    if (goto) {
+      goto.hidden = !plan;
+      goto.textContent = plan ? (state.compare.on ? "查看规划道路（退出对比并选中）" : "查看规划道路") : "";
+      goto.onclick = plan ? () => gotoObservedPlanRoad(mapped.planId) : null;
+    }
+  } else {
+    if (planInput) planInput.value = "无对应规划路（orphan）";
+    setInput("of-status", orphan ? "orphan · 无映射（Carto 独有）" : "无映射");
+    if (planNote)
+      planNote.textContent =
+        "carto-links 未给出这条 Carto 道路对应的规划路（orphan）：只有实建观测信息，没有规划 notes 可看。";
+    if (goto) {
+      goto.hidden = true;
+      goto.onclick = null;
+    }
+  }
 }
 
 function updateInspector() {
@@ -420,6 +845,7 @@ function updateInspector() {
   if (empty) empty.style.display = selection ? "none" : "block";
   traffic.renderInspector();
   zoning.renderInspector();
+  renderObservedInspector();
   renderPickAlternatives();
   const card = document.getElementById("site-card");
   const wrap = document.getElementById("site-card-wrap");
@@ -469,15 +895,20 @@ function updateInspector() {
 function selectionDrawn(selection) {
   if (!selection) return false;
   // 网络侧的点会并入设施站，由 sites.ts 画那一枚标记——所以两边都要问。
-  if (selection.kind === "feature") return traffic.isDrawn("feature", selection.id) || sites.isSiteDrawn(selection.id);
+  if (selection.kind === "feature") return traffic.isDrawn("feature", selection.id) || sites.isSiteDrawn(selection.id) || planRoadObservedDrawn(selection.id);
   if (selection.kind === "shore") return traffic.isDrawn("shore", selection.id);
   if (selection.kind === "block") return zoning.isBlockDrawn(selection.id);
   if (selection.kind === "facility")
     return sites.isSiteDrawn(selection.id) || (selection.trafficIds || []).some((id) => sites.isSiteDrawn(id));
+  if (selection.kind === "obs-road") return observedRoadIsDrawn(selection.id);
   return false;
 }
 
 function selectionAnchor(selection) {
+  if (selection.kind === "obs-road") {
+    const road = OBS_ROADS.get(selection.id);
+    return road ? midpointOfCoords(road.coords) : null;
+  }
   if (selection.kind === "feature") {
     const merged = getIndex().trafficToSite.get(selection.id);
     if (merged) return merged.coords;
@@ -522,6 +953,14 @@ function revealSelection() {
     if (!block) return;
     zoning.setZoneTypeVisible(block.zoneType, true);
     if (!state.groups.zones) state.groups.zones = true;
+  } else if (selection.kind === "obs-road") {
+    const road = OBS_ROADS.get(selection.id);
+    if (!road) return;
+    // 收起的原因可能是：道路组关了 / 该细类被关 / 仅新增模式把观测层整个隐藏。
+    if (!state.groups.road) state.groups.road = true;
+    if (traffic.state.visSub[road.subType] === false) traffic.setSubtypeVisible(road.subType, true);
+    if (traffic.state.phaseOnly) traffic.setPhaseOnly(false);
+    state.filterId = null;
   } else if (selection.kind === "facility") {
     // 站点被收起有两种原因：整层关掉（groups.sites），或撑起它的线路被关掉。两种都在这里带回来。
     state.groups.sites = true;
@@ -550,6 +989,12 @@ function revealSelection() {
 }
 
 let pickAltHits = [];
+
+/** 拾取菜单 / 同址列表的第二行：实建路不写假 P0，写"实建 · Carto id"。 */
+function pickHitSubline(hit) {
+  if (hit.kind === "obs-road") return (hit.typeLabel || "实建道路") + " · " + hit.id;
+  return (hit.typeLabel || "") + " · P" + hit.phase + " · " + hit.id;
+}
 
 /** 同址候选（不含面状街区）：锚点优先用"最后一次点击的位置"。 */
 function coLocated(selection) {
@@ -586,7 +1031,9 @@ function renderPickAlternatives() {
   const hint = document.getElementById("pick-alts-hint");
   if (!card || !list) return;
   const selection = state.selection;
-  if (!selection || state.compare.on) {
+  // 普通分屏只读；提案对比里只有实建观测道路的选中才给同址列表。
+  const compareObs = state.compare.on && selection && selection.kind === "obs-road" && comparePickContext();
+  if (!selection || (state.compare.on && !compareObs)) {
     card.hidden = true;
     list.replaceChildren();
     pickAltHits = [];
@@ -617,9 +1064,7 @@ function renderPickAlternatives() {
           '"></i><span>' +
           escapeHtml(hit.name) +
           "</span><small>" +
-          escapeHtml(hit.typeLabel || "") +
-          " · P" +
-          hit.phase +
+          escapeHtml(pickHitSubline(hit)) +
           "</small></button>"
       )
       .join("");
@@ -750,7 +1195,7 @@ function placeLabels(container, labels, occupied) {
  * `sink` (canvas mode) is the SceneSpec that #scene-canvas paints instead of
  * receiving shape nodes — the layers make the same decisions in both paths.
  */
-function buildScene(container, phase, collect, sink) {
+function buildScene(container, phase, collect, sink, opts: { planOnly?: boolean } = {}) {
   const mode = state.mode;
   const preset = MODE_PRESETS[mode];
   const groups = state.groups;
@@ -768,6 +1213,20 @@ function buildScene(container, phase, collect, sink) {
     opacity: zoningOpacity,
     sink: sink || null,
   });
+  // 实建观测层：所有阶段都用同一份 Carto 快照、同一套原始折点（只在有校验过的快照时存在）。
+  // planOnly 用于提案对比：两个半屏都是规划稿，不叠加同一份实建，也不再套用
+  // 当前 content 的 Carto 已建链接（否则被提案删掉的旧规划路在左侧也看不见）。
+  const oStats = observation && !opts.planOnly
+    ? drawObserved(container, observation, {
+        mode,
+        showZones: !!groups.zones,
+        showRoad: !!groups.road,
+        showSites: !!groups.sites,
+        visTrafficSub: traffic.state.visSub,
+        phaseOnly: !!traffic.state.phaseOnly,
+        skeleton: traffic.state.readMode === "skeleton",
+      })
+    : null;
   const tStats = traffic.draw(container, {
     phase,
     mode,
@@ -778,6 +1237,7 @@ function buildScene(container, phase, collect, sink) {
     showLabels: state.showLabels,
     showShore: groups.shore,
     sink: sink || null,
+    ignoreCartoLinks: !!opts.planOnly,
   });
   zoning.drawOverlays(container);
   // 地铁站圆环：有设施的站在 sites.ts 里画，没有设施的在这里补；两者共用同一份图层真值。
@@ -799,24 +1259,45 @@ function buildScene(container, phase, collect, sink) {
     labelMode: zoning.labelMode(),
   });
   collect.occupied.push(...strategyOccupied, ...(tStats.occupied || []));
-  return { zStats, tStats, sStats };
+  return { zStats, tStats, sStats, oStats };
 }
 
 function phaseByNumber(value) {
   return store.traffic.phases.find((p) => p.id === value) || store.traffic.phases[0];
 }
 
-function compareCaption(container, x, anchor, phase) {
+/** 分屏线覆盖整幅 1600×1600 逻辑地图（SVG viewBox 与 canvas clip 同一坐标空间）。 */
+const COMPARE_SPLIT_MAX = 1600;
+
+/** 滑杆 / 状态 / clip 的统一钳制入口：0..1600，非数值回退到中位 800。 */
+function clampCompareSplit(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 800;
+  return Math.max(0, Math.min(COMPARE_SPLIT_MAX, n));
+}
+
+function compareCaption(container, x, anchor, phase, prefix, clipId) {
   const text = svgEl("text", { x, y: camera.visibleBounds(14).y0 + 30, class: "compare-label", "text-anchor": anchor });
+  // #svg-main is overflow:visible, so a caption pushed past 0/1600 would spill into the rails.
+  // Reuse the half-scene clip rect: zero-width sides hide the caption, near-edge text clips at the map edge.
+  if (clipId) text.setAttribute("clip-path", `url(#${clipId})`);
   // phase.name 自己带 "P1 " 前缀，标题位只显示一次阶段码（shortPhaseName 会剥掉它）。
-  text.textContent = `${phase.code} ${shortPhaseName(phase.name, 10)}`;
+  text.textContent = prefix ? [prefix, phase.code].filter(Boolean).join(" ") : `${phase.code} ${shortPhaseName(phase.name, 10)}`;
   container.appendChild(text);
 }
 
+function comparisonSource(proposal) {
+  const roads = proposal?.cartoRoads;
+  // 无 cartoRoads 时左半是"实建为准的当前规划"：已建由 Carto 观测层画、未建按当前规划余段。
+  return roads ? `${roads.district} Carto 道路 ${roads.exported.slice(0, 10)}` : "当前规划（实建为准）";
+}
+
 function renderCompare(frag, canvasMode) {
-  const { left, right, split } = state.compare;
-  // The two halves are read-only: clear any single-view selection styling.
-  svg.classList.remove("has-selection", "has-shore-selection", "has-corridor", "highlight-reserve", "highlight-shore");
+  const { left, right } = state.compare;
+  const split = clampCompareSplit(state.compare.split);
+  // Clear single-view selection styling; proposal compare's left half may re-add has-obs-selection
+  // in applySelection() for a selected observed (Carto) road.
+  svg.classList.remove("has-selection", "has-shore-selection", "has-corridor", "highlight-reserve", "highlight-shore", "has-obs-selection");
   svg.classList.toggle("skeleton", traffic.state.readMode === "skeleton");
   const defs = svgEl("defs");
   const clipL = svgEl("clipPath", { id: "city-cmp-left" });
@@ -830,15 +1311,35 @@ function renderCompare(frag, canvasMode) {
   const leftGroup = svgEl("g", { class: "compare-scene", "clip-path": "url(#city-cmp-left)", "pointer-events": "none" });
   const leftCollect = { labels: [], occupied: [] };
   const leftSpec = canvasMode ? emptySpec() : null;
-  const leftStats = buildScene(leftGroup, left, leftCollect, leftSpec);
+  // Carto is a single dated observation. Never mix planned streets, labels or sites into it.
+  const evidence = state.proposal?.cartoRoads;
+  // Proposal compare = current truth ↔ candidate plan (or Carto evidence ↔
+  // candidate plan).  LEFT is the same scene as the single view: Carto observation
+  // + only the unbuilt planning remainder through the current carto-links dedupe
+  // (a built street is drawn once, by its built geometry — never as plan + obs).
+  // RIGHT is the candidate only (planOnly): no shared observation layer and no
+  // current-content links, otherwise removed/re-aligned proposal roads would be
+  // hidden by the old built links.  Ordinary phase compare (no proposal) keeps
+  // observation on both halves unchanged.
+  const rightOpts = state.proposal ? { planOnly: true } : undefined;
+  const leftStats = evidence ? {
+    tStats: traffic.draw(leftGroup, {
+      cartoRoads: evidence.features, mode: "traffic", preset: MODE_PRESETS.traffic,
+      labels: leftCollect.labels, showLabels: state.showLabels, sink: leftSpec,
+    }),
+    zStats: { blocks: 0 },
+  } : buildScene(leftGroup, left, leftCollect, leftSpec);
   placeLabels(leftGroup, leftCollect.labels, leftCollect.occupied);
   frag.appendChild(leftGroup);
 
   const rightGroup = svgEl("g", { class: "compare-scene", "clip-path": "url(#city-cmp-right)", "pointer-events": "none" });
   const rightCollect = { labels: [], occupied: [] };
   const rightSpec = canvasMode ? emptySpec() : null;
-  const rightStats = buildScene(rightGroup, right, rightCollect, rightSpec);
-  placeLabels(rightGroup, rightCollect.labels, rightCollect.occupied);
+  const rightStats = withProposalData(() => {
+    const stats = buildScene(rightGroup, right, rightCollect, rightSpec, rightOpts);
+    placeLabels(rightGroup, rightCollect.labels, rightCollect.occupied);
+    return stats;
+  });
   frag.appendChild(rightGroup);
 
   if (canvasMode) lastScene = { compare: true, left: leftSpec, right: rightSpec, split };
@@ -847,8 +1348,10 @@ function renderCompare(frag, canvasMode) {
   divider.appendChild(
     svgEl("line", { x1: split, y1: 0, x2: split, y2: 1600, stroke: "#f97316", "stroke-width": 2.4, "stroke-dasharray": "10 6", opacity: 0.95 })
   );
-  compareCaption(divider, split - 12, "end", phaseByNumber(left));
-  compareCaption(divider, split + 12, "start", phaseByNumber(right));
+  const leftPrefix = state.proposal ? comparisonSource(state.proposal) : "";
+  const rightPrefix = state.proposal ? `提案 ${state.proposal.id}` : "";
+  compareCaption(divider, split - 12, "end", evidence ? { code: "" } : phaseByNumber(left), leftPrefix, "city-cmp-left");
+  compareCaption(divider, split + 12, "start", phaseByNumber(right), rightPrefix, "city-cmp-right");
   frag.appendChild(divider);
 
   return { left: leftStats, right: rightStats };
@@ -859,7 +1362,8 @@ function renderCompare(frag, canvasMode) {
  * both scenes on every input event (2 × ~20ms) is what made the drag stutter.
  */
 function applyCompareSplit() {
-  const split = state.compare.split;
+  const split = clampCompareSplit(state.compare.split);
+  state.compare.split = split;
   if (ctx.canvasMode() && lastScene && lastScene.compare) {
     // Canvas 版分屏拖动只改裁剪参数并重画（guide §4.3），不碰 SVG 场景。
     lastScene.split = split;
@@ -909,22 +1413,22 @@ function canvasView() {
 }
 
 /** 结构缓存键：凡影响位图内容（不是 blit 参数）的状态都进键。 */
-function sceneCacheKey(phase) {
+function sceneCacheKey(phase, tag = "") {
   const g = state.groups;
   const vz = Object.keys(zoning.state.visZones)
     .filter((k) => zoning.state.visZones[k])
     .join(",");
-  return [dataVersion, state.mode, phase, g.zones ? 1 : 0, vz].join("|");
+  return [dataVersion, tag, state.mode, phase, g.zones ? 1 : 0, vz, OBSERVED_SIG].join("|");
 }
 
 /** 线网位图键：影响 lines/dots trace 的结构状态（选中态走临时层，不进键）。 */
-function trafficCacheKey(phase) {
+function trafficCacheKey(phase, tag = "") {
   const g = state.groups;
   const vs = Object.keys(traffic.state.visSub)
     .filter((k) => traffic.state.visSub[k])
     .join(",");
   return [
-    sceneCacheKey(phase),
+    sceneCacheKey(phase, tag),
     "t",
     g.road ? 1 : 0, g.rail ? 1 : 0, g.transit ? 1 : 0, g.airwater ? 1 : 0, g.shore ? 1 : 0,
     vs,
@@ -938,8 +1442,8 @@ function trafficCacheKey(phase) {
 }
 
 /** 策略层键：与阶段无关。 */
-function strategyCacheKey() {
-  return "strat|" + dataVersion + "|" + state.mode + "|" + (state.showStrat ? 1 : 0);
+function strategyCacheKey(tag = "") {
+  return "strat|" + dataVersion + "|" + tag + "|" + state.mode + "|" + (state.showStrat ? 1 : 0);
 }
 
 function paintCanvasScene() {
@@ -952,6 +1456,13 @@ function paintCanvasScene() {
   const skey = strategyCacheKey();
   if (lastScene.compare) {
     const split = lastScene.split;
+    const proposal = state.proposal;
+    // Left = current truth (Carto observation + unbuilt planning remainder via the
+    // current links) — exactly the single-view scene, so it intentionally shares the
+    // no-tag cache entry with it.  Only the legacy Carto-evidence branch (cartoRoads)
+    // needs its own tag.  Right stays isolated by `prop:<id>`.
+    const leftTag = proposal?.cartoRoads ? `carto:${proposal.id}:${proposal.cartoRoads.sha256}` : "";
+    const rightTag = proposal ? `prop:${proposal.id}` : "";
     // 分屏只读：SVG 路径会剥掉 has-selection/corridor 类，位图侧同步剥掉选中 dim。
     // 且 compare 的 render 提前 return，不会走 applySelection→syncZoningDim 的
     // opacity 改写 —— 分屏块层的真实 alpha 是 drawBlocks 时的 op×0.5。
@@ -963,8 +1474,8 @@ function paintCanvasScene() {
       corridorCode: null,
       canvasOpacity: { ...view.canvasOpacity, zones: zoning.state.op * 0.5 },
     };
-    drawScene(sceneCtx, lastScene.left, view2, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left), trafficCacheKey: trafficCacheKey(state.compare.left), strategyCacheKey: skey });
-    drawScene(sceneCtx, lastScene.right, view2, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right), trafficCacheKey: trafficCacheKey(state.compare.right), strategyCacheKey: skey });
+    drawScene(sceneCtx, lastScene.left, view2, { clip: [0, 0, split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.left, leftTag), trafficCacheKey: trafficCacheKey(state.compare.left, leftTag), strategyCacheKey: skey });
+    drawScene(sceneCtx, lastScene.right, view2, { clip: [split, 0, 1600 - split, 1600], pixelRatio: pr, cacheKey: sceneCacheKey(state.compare.right, rightTag), trafficCacheKey: trafficCacheKey(state.compare.right, rightTag), strategyCacheKey: strategyCacheKey(rightTag) });
   } else {
     drawScene(sceneCtx, lastScene.spec, view, { pixelRatio: pr, cacheKey: sceneCacheKey(state.phase), trafficCacheKey: trafficCacheKey(state.phase), strategyCacheKey: skey });
   }
@@ -1149,6 +1660,16 @@ function render() {
     window.clearTimeout(labelTimer);
     labelTimer = null;
   }
+  app.classList.toggle("is-built", builtView);
+  if (builtView) {
+    lastScene = null;
+    setDetailVisible(false);
+    stage.classList.remove("renderer-canvas");
+    svg.classList.remove("has-selection");
+    drawCurrent(svg, observation, state.mode);
+    setCampaign("实建", BUILT_SCOPE_NAME);
+    return;
+  }
   applyRenderer();
   const canvasMode = ctx.canvasMode();
   const frag = document.createDocumentFragment();
@@ -1163,11 +1684,18 @@ function render() {
     const leftPhase = phaseByNumber(state.compare.left);
     const rightPhase = phaseByNumber(state.compare.right);
     const hud = document.getElementById("phase-hud");
-    if (hud) hud.textContent = `对比：${leftPhase.code} ↔ ${rightPhase.code}`;
-    setCampaign(`${leftPhase.code}↔${rightPhase.code}`, "分屏对比 · 只读");
+    if (state.proposal) {
+      if (hud) hud.textContent = `提案对比：${comparisonSource(state.proposal)}${state.proposal.cartoRoads ? "" : " " + leftPhase.code} ↔ 提案 ${state.proposal.id} ${rightPhase.code}`;
+      setCampaign(`提案 ${rightPhase.code}`, `${state.proposal.id} · 未应用`);
+    } else {
+      if (hud) hud.textContent = `对比：${leftPhase.code} ↔ ${rightPhase.code}`;
+      setCampaign(`${leftPhase.code}↔${rightPhase.code}`, "分屏对比 · 只读");
+    }
     traffic.renderChrome(result.right.tStats);
     updateCounts(result);
-    updateInspector();
+    // 让提案对比左半的实建道路选中态（decorateObservedSelection）在每次重绘后复位/重画；
+    // 普通分屏没有选中（setCompare 已清），这一步只剩 updateInspector 的效果。
+    applySelection();
     syncModeChrome();
     const legend = document.getElementById("hud-shore-legend");
     if (legend) legend.style.display = "none";
@@ -1249,6 +1777,20 @@ function scheduleWarming() {
   }, { timeout: 600 });
 }
 
+function obsReadoutHtml(text) {
+  return text ? '<span class="obs-readout">' + escapeHtml(text) + "</span>" : "";
+}
+
+function observedCountText(o) {
+  if (!o) return "";
+  const parts = [];
+  if (o.roads) parts.push(o.roads + " 段路");
+  if (o.buildings) parts.push(o.buildings + " 栋");
+  if (o.cells) parts.push(o.cells + " 格");
+  if (o.sites) parts.push(o.sites + " 处 POI");
+  return parts.length ? " · 实建 " + parts.join(" / ") : "";
+}
+
 function updateCounts(result) {
   const countEl = document.getElementById("count-readout");
   const mode = state.mode;
@@ -1258,9 +1800,23 @@ function updateCounts(result) {
     const leftPhase = phaseByNumber(state.compare.left);
     const rightPhase = phaseByNumber(state.compare.right);
     if (countEl) {
-      countEl.textContent =
-        `左 ${leftPhase.code}：交通 ${left.tStats.feats.length} 条 · 用地 ${left.zStats.blocks} 块` +
-        `　|　右 ${rightPhase.code}：交通 ${right.tStats.feats.length} 条 · 用地 ${right.zStats.blocks} 块`;
+      const leftLabel = state.proposal?.cartoRoads
+        ? comparisonSource(state.proposal)
+        : state.proposal
+          ? `当前规划（实建为准） ${leftPhase.code}`
+          : leftPhase.code;
+      const rightLabel = state.proposal ? `提案 ${state.proposal.id} ${rightPhase.code}` : rightPhase.code;
+      const leftBase = state.proposal?.cartoRoads
+        ? `左 ${leftLabel} · ${left.tStats.feats.length} 段`
+        : state.proposal
+          ? `左 ${leftLabel}：规划叠加 ${left.tStats.feats.length} 条 · 用地 ${left.zStats.blocks} 块`
+          : `左 ${leftLabel}：交通 ${left.tStats.feats.length} 条 · 用地 ${left.zStats.blocks} 块`;
+      const rightBase = `　|　右 ${rightLabel}：交通 ${right.tStats.feats.length} 条 · 用地 ${right.zStats.blocks} 块`;
+      countEl.innerHTML =
+        escapeHtml(leftBase) +
+        obsReadoutHtml(observedCountText(left.oStats)) +
+        escapeHtml(rightBase) +
+        obsReadoutHtml(observedCountText(right.oStats));
     }
     return;
   }
@@ -1276,7 +1832,9 @@ function updateCounts(result) {
         : mode === "integrated"
           ? `交通 ${trafficShown} 条（骨架）${shorePart}`
           : `交通 ${trafficShown} / ${store.traffic.features.length} 条${shorePart}`;
-    countEl.textContent = `${trafficPart} · 用地 ${single.zStats.blocks} 块 · 设施 ${single.sStats.facilityCount} / ${store.zoning.facilities.length} 处`;
+    countEl.innerHTML =
+      escapeHtml(`${trafficPart} · 用地 ${single.zStats.blocks} 块 · 设施 ${single.sStats.facilityCount} / ${store.zoning.facilities.length} 处`) +
+      obsReadoutHtml(observedCountText(single.oStats));
   }
   const phaseOnly = document.getElementById("btn-phase-only");
   if (phaseOnly) {
@@ -1299,13 +1857,51 @@ function syncViewChrome() {
 
 // ---- phase ----------------------------------------------------------------
 
+function phaseTabs() {
+  const tabs = document.getElementById("phase-group");
+  renderPhaseButtons(tabs, store.traffic.phases, builtView ? 0 : state.phase, setPhase);
+  if (!observation || tabs.querySelector("#built-tab")) return;
+  const button = document.createElement("button");
+  button.id = "built-tab";
+  button.className = "phase-node" + (builtView ? " active" : "");
+  button.setAttribute("role", "tab");
+  button.setAttribute("aria-selected", String(builtView));
+  button.innerHTML = '<span class="code">实建</span><span class="label">' + BUILT_TAB_LABEL + '</span><span class="meta">Carto</span>';
+  button.onclick = () => {
+    if (state.proposal) { clearProposalData(); syncProposalChrome(); }
+    state.compare.on = false;
+    state.selection = null;
+    state.tool = "select";
+    document.getElementById("built-info").textContent = "点选道路、建筑或设施查看导出名称。";
+    traffic.setDrawing(null);
+    traffic.clearSelectionState();
+    closePickMenu();
+    clearHover();
+    builtView = true;
+    app.classList.add("is-built");
+    phaseTabs();
+    syncSelectionUrl();
+    focusView("s1");
+    render();
+  };
+  tabs.prepend(button);
+}
+
 function setPhase(phase) {
+  const fromObservation = builtView;
+  builtView = false;
+  app.classList.remove("is-built");
+  if (fromObservation && phase > 1) focusView("p" + phase);
   state.phase = phase;
   if (state.compare.on) {
     state.compare.on = false;
   }
+  if (state.proposal) {
+    clearProposalData();
+    syncProposalChrome();
+  }
   writeSharedPhase(phase);
-  renderPhaseButtons(document.getElementById("phase-group"), store.traffic.phases, state.phase, setPhase);
+  phaseTabs();
   const selected = state.selection;
   if (selected) {
     if (selected.kind === "block") {
@@ -1426,7 +2022,8 @@ function setCompare(on) {
   if (state.compare.on) {
     traffic.setDrawing(null);
     traffic.clearSelectionState();
-    setSelection(null);
+    // 普通阶段分屏仍是只读；只有提案对比左半（实建为准）可以保留一条实建观测道路的选中。
+    if (!(state.selection?.kind === "obs-road" && comparePickContext())) setSelection(null);
     setTool("select");
   }
   syncModeChrome();
@@ -1482,7 +2079,14 @@ function syncModeChrome() {
   if (compareChk) compareChk.checked = state.compare.on;
   const left = document.getElementById("cmp-left");
   const right = document.getElementById("cmp-right");
-  if (left) left.value = String(state.compare.left);
+  if (left) {
+    left.disabled = !!state.proposal?.cartoRoads;
+    if (left.disabled && !left.querySelector('option[value="carto"]')) {
+      left.add(new Option("Carto 道路", "carto"));
+    }
+    if (!left.disabled) left.querySelector('option[value="carto"]')?.remove();
+    left.value = left.disabled ? "carto" : String(state.compare.left);
+  }
   if (right) right.value = String(state.compare.right);
   const split = document.getElementById("split-slider");
   if (split) {
@@ -1701,7 +2305,9 @@ viewport.oncontextmenu = (e) => e.preventDefault();
  *    这样"从线 / 站点按住拖动"就能平移，不再被 mousedown 抢跑。
  * 2. 点击走几何拾取（pick.ts）：折线 8px、点要素 / 立交 / 站点 / 设施 12px、街区 6px。
  * 3. 唯一候选直接选中；≥2 个候选弹"同址选单"；空白点击清空选中。
- * 4. 分屏对比只读；绘制 / 编辑工具不进入拾取。
+ * 4. 普通分屏 / 提案右半只读；提案对比左半的实建观测（Carto）道路在 select 工具下可拾取，
+ *    走 kind="obs-road"（拾取目标是几何数据，不依赖 DOM，SVG / canvas 同口径）。
+ *    绘制 / 编辑工具不进入拾取。
  */
 const PICK_MENU_LIMIT = 6;
 const PICK_ALT_LIMIT = 12;
@@ -1716,9 +2322,43 @@ let lastPickPoint = null;
 let lastPickKey = "";
 let pickMenuIndex = 0;
 
+/**
+ * 提案对比的"实建为准"左半：左 = 实建观测 + 未建规划余段（无 cartoRoads 证据分支）。
+ * 只有这一种分屏允许点选实建观测道路：右半提案候选、普通阶段分屏都仍只读。
+ */
+function comparePickContext() {
+  return state.compare.on && !!state.proposal && !state.proposal.cartoRoads && !!observation?.links;
+}
+
+/** 实建观测道路的拾取目标：只在单视图或提案对比左半、且观测层这一帧真的画出道路时登记。 */
+function observedPickTargets() {
+  if (!observation || !observation.links) return [];
+  if (traffic.state.phaseOnly) return []; // drawObserved 在仅新增模式整层不画
+  if (MODE_PRESETS[state.mode].contextRoads) return []; // 用地模式：交通是 contextOnly 背景
+  if (!state.groups.road) return [];
+  if (state.compare.on && !comparePickContext()) return [];
+  return observedRoadPickTargets(observation, {
+    showRoad: true,
+    visTrafficSub: traffic.state.visSub,
+    skeleton: traffic.state.readMode === "skeleton",
+  });
+}
+
+/** 当前指针位置是否允许拾取：单视图全部；分屏只有提案对比左半（地图 x ≤ split）。 */
+function pickingAllowedAt(clientX, clientY) {
+  if (!state.compare.on) return true;
+  if (!comparePickContext()) return false;
+  return camera.toMap(clientX, clientY).x <= state.compare.split;
+}
+
 /** 当前场景里所有能点到的对象：只认图层这一帧画出来的东西。 */
 function pickTargets() {
-  return traffic.pickables().concat(zoning.pickables(), sites.pickables());
+  if (state.compare.on) {
+    // 分屏里 traffic.pickables() 装的是右半提案 pass 的要素（withProposalData 之后数组未复原），
+    // 不能当左半的候选；左半只有实建观测道路可点。
+    return comparePickContext() ? observedPickTargets() : [];
+  }
+  return traffic.pickables().concat(zoning.pickables(), sites.pickables(), observedPickTargets());
 }
 
 function pickAt(clientX, clientY, options) {
@@ -1796,7 +2436,7 @@ function openPickMenu(hits, clientX, clientY) {
           `<button type="button" class="pick-item" role="option" data-pick-index="${index}" aria-selected="${index === 0}">` +
           `<i class="pick-dot" style="background:${escapeHtml(hit.color || "#94a3b8")}"></i>` +
           `<span class="pick-name">${escapeHtml(hit.name)}</span>` +
-          `<small>${escapeHtml(hit.typeLabel || "")} · P${hit.phase} · ${escapeHtml(hit.id)}</small></button>`
+          `<small>${escapeHtml(pickHitSubline(hit))}</small></button>`
       )
       .join("");
   pickMenuEl.querySelectorAll(".pick-item").forEach((button) => {
@@ -1873,6 +2513,27 @@ function showGeoHover(hit, clientX, clientY, sameCount) {
     tooltip.style.top = clientY + 12 + "px";
     tooltip.innerHTML = zoning.blockTooltipHtml(block) + samePlaceHint(sameCount);
     geoTooltipOn = true;
+  } else if (hit.kind === "obs-road") {
+    const road = OBS_ROADS.get(hit.id);
+    if (!road) return;
+    let g = svg.querySelector("#hover-geo");
+    if (!g) {
+      g = svgEl("g", { id: "hover-geo", "pointer-events": "none" });
+      svg.appendChild(g);
+    }
+    const color = escapeHtml(hit.color || "#facc15");
+    const pts = road.coords.map((p) => p.join(",")).join(" ");
+    g.innerHTML =
+      `<polyline points="${pts}" fill="none" stroke="${color}" stroke-opacity=".28" stroke-width="9"` +
+      ` stroke-linecap="round" stroke-linejoin="round" class="hover-geo-halo" />` +
+      `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4"` +
+      ` stroke-linecap="round" stroke-linejoin="round" class="hover-geo-edge" />`;
+    geoHoverEl = g;
+    tooltip.style.display = "block";
+    tooltip.style.left = clientX + 12 + "px";
+    tooltip.style.top = clientY + 12 + "px";
+    tooltip.innerHTML = observedRoadTooltipHtml(road) + samePlaceHint(sameCount);
+    geoTooltipOn = true;
   } else if (hit.kind === "feature") {
     const f = traffic.featureOf(hit.id);
     if (!f) return;
@@ -1926,7 +2587,8 @@ function scheduleHover(clientX, clientY) {
 
 function updateHover(clientX, clientY) {
   const blocked =
-    state.compare.on ||
+    // 提案对比左半的实建观测道路可 hover；右半 / 普通分屏 / 非 select 工具都照旧不拾取。
+    (state.compare.on && !pickingAllowedAt(clientX, clientY)) ||
     gesture.panning ||
     pickMenuOpen() ||
     state.tool === "draw_line" ||
@@ -1953,6 +2615,11 @@ function updateHover(clientX, clientY) {
   clearGeoHover();
   viewport.classList.toggle("pick-hover", !!hit);
   if (!hit) return;
+  if (hit.kind === "obs-road") {
+    // 观测层没有 DOM 命中（.layer-observed 是 pointer-events:none），SVG / canvas 都用 #hover-geo。
+    showGeoHover(hit, clientX, clientY, hits.length);
+    return;
+  }
   const el = svg.querySelector(`[${hit.domAttr}="${hit.domValue}"]`);
   if (el) {
     el.classList.add("is-hover-target");
@@ -1982,7 +2649,10 @@ function mapPointAt(clientX, clientY) {
 
 /** 点击落点：绘制 / 落点工具先走，其余走拾取。 */
 function handleMapClick(clientX, clientY) {
-  if (state.compare.on) return; // 分屏是只读对照
+  if (state.compare.on) {
+    // 普通分屏只读；提案对比只有左半的实建观测道路可点（右半候选只读，工具仍走 select）。
+    if (state.tool !== "select" || !pickingAllowedAt(clientX, clientY)) return;
+  }
   const point = mapPointAt(clientX, clientY);
   if (state.tool === "draw_line") {
     const drawing = traffic.drawing() || [];
@@ -2059,7 +2729,7 @@ function trackPan(event) {
 viewport.addEventListener("pointermove", (event) => {
   readouts(event.clientX, event.clientY);
   trackPan(event);
-  scheduleHover(event.clientX, event.clientY);
+  if (!builtView) scheduleHover(event.clientX, event.clientY);
 });
 // 平移中指针可能移出视口（有捕获时也走这里），所以拖动跟到 window。
 window.addEventListener("pointermove", trackPan);
@@ -2073,6 +2743,7 @@ function finishGesture(event) {
   viewport.classList.remove("panning");
   // 只承认左键点击：中键拖动是"临时平移"，松手不该落点或改选中。
   if (panned || event.button !== 0) return;
+  if (builtView) return inspectCurrent(event.clientX, event.clientY);
   handleMapClick(event.clientX, event.clientY);
 }
 window.addEventListener("pointerup", finishGesture);
@@ -2289,6 +2960,10 @@ function handleShortcut(event) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (builtView) {
+    if (/^[1-5]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) setPhase(Number(e.key));
+    return;
+  }
   // 选单开着时按键归选单：先关菜单，再按一次 Esc 才清空选中。
   if (pickMenuOpen()) {
     if (e.key === "Escape") {
@@ -2385,9 +3060,25 @@ bind("chk-compare", "onchange", (e) => setCompare(e.target.checked));
   };
 });
 bind("split-slider", "oninput", (e) => {
-  state.compare.split = Number(e.target.value);
+  const split = clampCompareSplit(e.target.value);
+  if (e.target.value !== String(split)) e.target.value = String(split);
+  state.compare.split = split;
   if (state.compare.on) applyCompareSplit();
 });
+const proposalSelect = document.getElementById("proposal-select");
+if (proposalSelect) {
+  proposalSelect.onchange = async () => {
+    const id = proposalSelect.value;
+    if (!id) { exitProposalCompare(); return; }
+    proposalSelect.disabled = true;
+    await loadProposal(id);
+    proposalSelect.disabled = false;
+    syncProposalChrome();
+    syncModeChrome();
+  };
+  proposalSelect.onfocus = () => { void refreshProposalList(); };
+}
+click("btn-exit-proposal", () => exitProposalCompare());
 
 click("btn-finish", () => traffic.commitDraw());
 click("btn-undo", () => {
@@ -2489,6 +3180,7 @@ function deleteSelectedTarget() {
 }
 click("btn-del", () => deleteSelectedTarget());
 click("btn-close-shore", () => clearSelection());
+click("obs-clear-sel", () => clearSelection());
 
 ["zf-name", "zf-short", "zf-zt", "zf-fl", "zf-phase", "zf-notes"].forEach((id) => {
   const el = document.getElementById(id);
@@ -2686,7 +3378,7 @@ if (zoningTips) {
   zoningTips.innerHTML = (store.zoning.meta.zoningPrinciples || []).map((t) => `<div class="tip-item">${escapeHtml(t)}</div>`).join("");
 }
 
-renderPhaseButtons(document.getElementById("phase-group"), store.traffic.phases, state.phase, setPhase);
+phaseTabs();
 populatePhaseSelect(document.getElementById("f-phase"), store.traffic.phases, false);
 populatePhaseSelect(document.getElementById("zf-phase"), store.zoning.phases, false);
 traffic.buildControls();
@@ -2700,7 +3392,11 @@ const initialId = params.get("sel");
 const initialShore = params.get("shore");
 if (initialShore) state.selection = { kind: "shore", id: initialShore };
 else if (initialId) {
-  const kind = kindFromQuery(params.get("kind"), initialId);
+  let kind = kindFromQuery(params.get("kind"), initialId);
+  // 旧式 kind=feature 链接但 id 是 Carto 观测路（规划要素里没有同 id）→ 落到实建路 kind。
+  if (kind === "feature" && !store.traffic.features.some((f) => f.id === initialId) && OBS_ROADS.has(initialId)) {
+    kind = "obs-road";
+  }
   state.selection = { kind, id: initialId };
 }
 if (state.selection) {
@@ -2709,7 +3405,7 @@ if (state.selection) {
 }
 
 setMode(state.mode, true);
-renderPhaseButtons(document.getElementById("phase-group"), store.traffic.phases, state.phase, setPhase);
+phaseTabs();
 
 if (state.selection) {
   if (state.selection.kind === "facility" || state.selection.kind === "feature") {
@@ -2728,11 +3424,21 @@ if (state.selection) {
   } else if (state.selection.kind === "shore") {
     const shore = (store.traffic.shorelines || []).find((s) => s.id === state.selection.id);
     if (shore) traffic.focusShore(shore);
+  } else if (state.selection.kind === "obs-road") {
+    const road = OBS_ROADS.get(state.selection.id);
+    const c = road ? midpointOfCoords(road.coords) : null;
+    if (c) camera.focusBox(c[0] - 170, c[1] - 130, c[0] + 170, c[1] + 130);
   }
 } else {
-  focusView(DEFAULT_VIEW_ID);
+  app.classList.toggle("is-built", builtView);
+  focusView(builtView ? BUILT_VIEW_ID : DEFAULT_VIEW_ID);
 }
 
+click("built-focus", () => focusView(BUILT_VIEW_ID));
+click("built-plan", () => setPhase(1));
+await refreshProposalList();
+const initialProposalId = params.get("proposal");
+if (initialProposalId) await loadProposal(initialProposalId);
 syncViewChrome();
 render();
 
@@ -2743,8 +3449,22 @@ window.__cityPickables = () => ({
   traffic: traffic.pickables(),
   blocks: zoning.pickables(),
   sites: sites.pickables(),
+  // 单视图 / 提案对比左半真正登记为可点的实建观测道路（不影响原三组调用方）。
+  observed: observedPickTargets(),
 });
+window.__citySelection = () => state.selection;
 window.__cityDrawn = () => traffic.drawnLines();
+/** 提案对比（canvas）的左右 SceneSpec 摘要：验证"左真值 / 右候选"不串层与缓存复用。SVG 模式返回 null。 */
+window.__cityCompare = () => {
+  if (!lastScene || !lastScene.compare) return null;
+  const ids = (spec) => (spec.lines || []).map((l) => l.id).filter(Boolean);
+  return {
+    leftLineIds: ids(lastScene.left),
+    rightLineIds: ids(lastScene.right),
+    leftLines: lastScene.left.lines.length,
+    rightLines: lastScene.right.lines.length,
+  };
+};
 /** 本帧公交 / 电车细点数（canvas 模式下 DOM 无数，smoke 用）。 */
 window.__cityStopDots = () => traffic.stopDots();
 /** 位图缓存命中率（perf / smoke 用）。 */

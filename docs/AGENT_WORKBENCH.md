@@ -65,6 +65,53 @@ python tools/terrain.py audit --phases 1-3
 - 地形是参考层，不是唯一真值：必要的整平、台地、填挖、桥隧可以覆盖自然地形；审计只用于问“能不能更顺地形”，不是否决重点片区的理由。详规则见 [TERRAIN.md](TERRAIN.md)。
 - 当前先优化 **P1–P3**；P4–P5 用 `--phases 4-5` 之后再扩，不要一开始被全城噪声带跑。
 
+### 3.2 Carto 导出更新（触发式技能）
+
+当用户说“我更新了 Carto 导出”时，先读取并遵循项目技能 [`.agents/skills/carto-sync/SKILL.md`](../.agents/skills/carto-sync/SKILL.md)。要点：
+
+- 先运行确定性 CLI `python .agents/skills/carto-sync/scripts/carto_sync.py run --fit-named`，产物落在 `.plan/carto/<YYYYMMDD-HHMMSS>/`（`summary.md`、`matches.json`、`registration.json`、`overlay.png`）。
+- AI 只读 `summary.md` / `matches.json` / `overlay.png` 等摘要产物，不把原始 GeoJSON 读进上下文；脚本只做观测与候选匹配，不做自动写回。
+- 区分玩家新建、默认遗留和干扰层后，对账结果写 `.plan/carto/<时间>/analysis.md`；所有 `content/` 写回仍走 `plan.py propose → diff → apply`，保持现有字段与 P1–P5 阶段模型。
+- 不需要常驻转换器或文件监听；只有高程/水深也更新时才按 §3.1 / [TERRAIN.md](TERRAIN.md) 单独重导入地形。
+
+### 3.2.1 工作台 2.1 施工推演
+
+用 [施工工具与验收记录](CONSTRUCTION_V21.md) 中的局部米制场景运行 `python tools/plan.py construction --case <文件>`。--against 对比同范围结果，--replay 只读检查旧提案。通过模拟不代表可以直接应用。
+
+### 3.3 空间上下文查询、地形选线与工程软审计（2.0 工具链）
+
+改某一片区或要素前，优先用 `plan.py context`、`plan.py envelope` 和 `terrain.py profile/route` 一次性拿到地形态势、真实路幅与 6 格净地包络，避免写临时脚本扫整份 JSON：
+
+```powershell
+# 按坐标查邻域（含 terrainSummary、道路有效 widthM、街区 6 格净地指标；--crop 默认叠等高线与陡坡提示）
+python tools/plan.py context --x 611 --y 834 --radius 80 --crop .plan/tmp/ctx.png --json
+
+# 按要素 ID 查邻域（默认 bbox 外扩 pad=60）
+python tools/plan.py context --id IC_WEST_TURB --json
+
+# 按区查看真实路幅扣除后的 6 格（48 m）可建包络与街区净深指标
+python tools/plan.py envelope --district S1 --phase 3 --json
+
+# 任意折线/道路纵断面分析与挖填基线估算
+python tools/terrain.py profile --id AR_S1_ARC --json
+python tools/terrain.py profile --coords "570,835;620,810;680,760" --sub-type road_collector --json
+
+# 顺等高线、避水与生态红线的候选选线器
+python tools/terrain.py route --from 570,835 --to 680,760 --sub-type road_collector --max-slope 8 --json
+```
+
+用户在 `city.html` 右栏顶部点击「复制 AI 上下文」（或按快捷键 `Y`）时，剪贴板会生成包含当前选中要素 / 光标坐标 / 所在分区 / 深链 URL 以及对应 `plan.py context` 命令的结构化片段，可直接贴入对话作为定位起点。
+
+工程软审计检查急弯、断头端点、超坡度、真实路幅重叠（`block_road_overlap`）、街区净深不足 3 格（`block_too_shallow`）、6 格包络外空心过大（`block_uncovered_core`）与跨引用，**非阻断**（只作复核提示；公园、生态带、大公建与工业自动豁免净深/空心检查）：
+
+```powershell
+# 审当前定稿（默认 P1–P3）
+python tools/plan.py audit --phases 1-3 --json
+
+# 对比指定提案相对当前定稿新增 / 消除的软告警
+python tools/plan.py audit --proposal 20261207-01 --json
+```
+
 ## 4. 导入新的地图截图
 
 先 dry-run 看预览，再 apply：
@@ -119,8 +166,15 @@ python tools/plan.py apply --proposal 20261207-01
 
 1. 在 `.plan/proposals/<id>/content/` 里生成候选数据；
 2. 跑 `tools/validate.py`（结构、命名、引用、水体/ECO/双山）；
-3. 生成 `.plan/proposals/<id>/diff.md`；
-4. 只有校验通过才提示可以 apply。
+3. 生成 `.plan/proposals/<id>/diff.md`，并自动附加 `## Soft Audit`（统计本次提案新增和消除的急弯、断头、坡度等软告警）；
+4. 涉及几何改动时自动渲染 `.plan/proposals/<id>/preview.png`（Before / After 局部并排对比图）；也可随时用 `python tools/plan.py preview --proposal <id> [--pad 80] [--out path.png]` 重绘；
+5. 只有硬校验通过才提示可以 apply。
+
+涉及街坊或设施前先跑 `python tools/plan.py sites --phase 3`（按目标阶段调整）。由 Agent 核对建筑实际占地，优先按道路、站场和升降坡组织预留。具体建筑留给玩家进游戏后确定。参照物、冲突分类、替代尺寸与复核边界见 [建筑数据与设施选址](CS2_FACILITIES.md)。提案后检查 `python tools/plan.py audit --proposal <id> --json` 的 services 和 siteChanges，特别核对原有覆盖转失联、站序、换乘、场站、绿道和失去试排候选的位置。原有提案需重跑 audit 才能看到新检查，不直接改旧 diff.md。
+
+浏览器实时审阅：启动工作台后，访问 `city.html?proposal=<id>`，或在左栏「阶段对比 → 提案对比」下拉中选择该提案，即可用卷帘实时对比左（当前定稿，**实建为准**：已建按 Carto 观测、未建按规划余段）与右（提案候选）。左半的实建观测道路可点选：右栏显示实建道路详情（等级 / 实建长度 / Carto ID / 导出日），并经 `data/carto-links.json` 给出 `built` / `partial` / `planned` 状态与对应规划路（`kind=obsroad` 可深链；`road` 图层的实建路随 `groups.road` / `visSub` 与 `phaseOnly` 同口径隐藏）。
+
+核对游戏已建道路时，先生成提案，再运行 `python .agents/skills/carto-sync/scripts/carto_sync.py run --fit-named --districts S1 --compare-proposal <id>`。配准通过后，脚本将单区道路证据写入提案目录的 `carto-roads.json`。重新打开提案，左侧仅显示该区 Carto 导出当天的道路，含街坊路、小巷、环岛和跨区道路在区内的部分，左侧阶段锁定。右侧仍按阶段显示候选规划。道路颜色按 Carto 类别和资产估算。这个附件仅供浏览器核对，静态预览、差异和 apply 仍以规划为基准。
 
 `apply` 会：
 
@@ -193,8 +247,12 @@ git status
 - [ ] 新地图已 `--apply --build`，并理解旧坐标需要重规划
 - [ ] 涉及道路/用地/设施前，已跑 `python tools/terrain.py audit --phases 1-3`，并记录哪些地形提示属于设计性整平/台地
 - [ ] proposal 的 `operations` 只包含必要改动
-- [ ] `plan.py propose` 0 error，并看过 `diff.md`
+- [ ] `plan.py propose` 0 error，已看过 `diff.md`（含 `## Soft Audit`）；有几何改动时已看 `preview.png`（或 `city.html?proposal=<id>`）
 - [ ] `plan.py apply` 成功，备份路径已记录
 - [ ] `npm run smoke` 通过
 - [ ] `git diff -- content/` 与预期一致
 - [ ] 提交 / tag / push
+
+### 更新当前实建视图
+
+完成 S1 对账并核对导出日期、配准和范围后，运行 `python tools/carto_current.py --review .plan/carto/<本次目录>`。非默认源追加 `--source <导出目录>`。只有配准已验证、源文件哈希和坐标变换均与审阅快照一致才更新 `data/carto-current.json`。刷新 `city.html` 检查实际道路、建筑轮廓及设施点。快照独立于提案，不能用规划线补齐未导出的公交线路。双山以 `data/twin-hills.json` 的 core 和 shoulder 分层复核，保留既有水塔。

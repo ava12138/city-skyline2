@@ -23,7 +23,7 @@ OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
 from enrich_ui_contract import enrich_zoning
-from district_geometry import district_mask
+from district_geometry import district_mask, geometry_mask, load_twin_hills, twin_hills_mask
 import content_store
 
 # ==============================================================================
@@ -68,11 +68,16 @@ for feat in STRATEGY["features"]:
     elif feat["layer"] == "eco":
         ECO_MASK |= poly_to_mask(feat["coords"])
 
-# Protected Twin Lone Hills (AGENTS.md §2: (564,738,r=26) & (675,803,r=28))
-HILL_W_DIST = np.hypot(xx - 564.0, yy - 738.0)
-HILL_E_DIST = np.hypot(xx - 675.0, yy - 803.0)
-TWIN_HILLS_STRICT = (HILL_W_DIST <= 26.0) | (HILL_E_DIST <= 28.0)
-TWIN_HILLS_PAD = (HILL_W_DIST <= 28.0) | (HILL_E_DIST <= 30.0)
+# Twin-hill protection comes from the approved polygon set (data/twin-hills.json).
+# core is the hard boundary; shoulder is the outer cautious-development ring.
+TWIN_HILLS = load_twin_hills()
+HILL_W_MASK = geometry_mask(TWIN_HILLS[0]["core"], (H, W))
+HILL_E_MASK = geometry_mask(TWIN_HILLS[1]["core"], (H, W))
+TWIN_HILLS_CORE = twin_hills_mask("core", (H, W))
+TWIN_HILLS_SHOULDER = twin_hills_mask("shoulder", (H, W)) & ~TWIN_HILLS_CORE
+TWIN_HILLS_STRICT = TWIN_HILLS_CORE
+# Generator keeps new blocks out of the cautious shoulder ring too.
+TWIN_HILLS_PAD = TWIN_HILLS_CORE | TWIN_HILLS_SHOULDER
 
 # P1 Roundabout -> P2 Trumpet Interchange reserve circle at IC_P1_TRUMPET (715, 846)
 IC_P1_RESERVE = np.hypot(xx - 715.0, yy - 846.0) <= 21.0
@@ -298,8 +303,8 @@ BLOCK_SPECS = [
         "shortName": "西宣山公园",
         "zoneType": "park_civic",
         "phase": 1,
-        "notes": "P1 核心地标西宣山 (564,738)，严禁推平！顺山脚等高线保留自然林地做山体公园，P2 在山顶插全城电信信号塔。",
-        "mask": DRY_PARK & (HILL_W_DIST <= 23.0) & (~draw_polylines_mask([("CO_S1_SHORE", 5), ("AR_S1_ARC", 6)])),
+        "notes": "西宣山核心保留自然林地，严禁推平。顺等高线保护山脚教堂。",
+        "mask": DRY_PARK & (HILL_W_MASK) & (~draw_polylines_mask([("CO_S1_SHORE", 5), ("AR_S1_ARC", 6)])),
     },
     {
         "id": "ZB_P1_HILL_E",
@@ -307,8 +312,8 @@ BLOCK_SPECS = [
         "shortName": "东彤山公园",
         "zoneType": "park_civic",
         "phase": 1,
-        "notes": "P1 核心地标东彤山 (675,803)，严禁推平！环山铺设步行栈道，给老城东侧排屋与南麓别墅提供绝佳负氧离子与海景背景。",
-        "mask": DRY_PARK & (HILL_E_DIST <= 25.0) & (~draw_polylines_mask([("AR_S1_RAD", 6), ("CO_S1_SOUTH", 6)])),
+        "notes": "东彤山保留山脊、林地和既有水塔，严禁推平。步道沿山肩绕行。",
+        "mask": DRY_PARK & (HILL_E_MASK) & (~draw_polylines_mask([("AR_S1_RAD", 6), ("CO_S1_SOUTH", 6)])),
     },
     {
         "id": "ZB_P1_COM_BAY",
@@ -649,15 +654,18 @@ for spec in BLOCK_SPECS:
     tot_px = max(1, int(pm.sum()))
     water_pct = float((pm & WATER).sum()) / tot_px * 100.0
     hill_pct = float((pm & TWIN_HILLS_STRICT).sum()) / tot_px * 100.0
+    shoulder_pct = float((pm & TWIN_HILLS_SHOULDER).sum()) / tot_px * 100.0
     eco_pct = float((pm & ECO_MASK).sum()) / tot_px * 100.0
     flag = ""
     if water_pct >= 2.0:
         flag += " [WATER!]"
     if spec["zoneType"] != "park_civic" and hill_pct > 0.5:
         flag += " [HILL!]"
+    if spec["zoneType"] != "park_civic" and shoulder_pct > 0.5:
+        flag += " [SHOULDER?]"
     if eco_pct > 0.5:
         flag += " [ECO!]"
-    print(f"  {spec['id']:18s} P{spec['phase']} {spec['zoneType']:10s} pts={len(ring):2d} px={tot_px:5d} water={water_pct:4.2f}% hill={hill_pct:4.2f}% eco={eco_pct:4.2f}%{flag}")
+    print(f"  {spec['id']:18s} P{spec['phase']} {spec['zoneType']:10s} pts={len(ring):2d} px={tot_px:5d} water={water_pct:4.2f}% hill={hill_pct:4.2f}% shoulder={shoulder_pct:4.2f}% eco={eco_pct:4.2f}%{flag}")
     blk = {
         "id": spec["id"],
         "name": spec["name"],
@@ -768,9 +776,7 @@ facilities_out = [
     {"id": "FAC_UT6", "name": "西北垃圾回收与焚烧发电厂 (P2)", "shortName": "垃圾焚烧", "layer": "fac_utility", "phase": 2, "color": "#64748b",
      "notes": "摆在西北重工北区，垃圾车走西翼高速外环不进城，黑烟吹向无人北山出界。",
      "coords": [[174, 492]]},
-    {"id": "FAC_UT7", "name": "双山电信塔", "shortName": "双山电信塔", "layer": "fac_utility", "phase": 2, "color": "#14b8a6",
-     "notes": "插在西宣山 (564,738) 山顶公园最高点，无线信号全覆盖主CBD与老城，写字楼网速满格税收暴涨！",
-     "coords": [[564, 738]]},
+    {"id": "FAC_UT7", "name": "双山电信塔", "shortName": "双山电信塔", "layer": "fac_utility", "phase": 1, "color": "#14b8a6", "notes": "现实：保留东彤山北麓现有无线电塔，撤回西宣山顶新建假设。\n建造：先核对维护通道和实际覆盖，再决定宣中是否另设补点。", "coords": [[667.2113809056282, 771.5277128844822]], "roadAccessRef": "S1_ORG_R4", "accessRef": "S1_ORG_R4", "accessStatus": "实建通信点，维护入口待核"},
     {"id": "FAC_UT8", "name": "西门户邮政总局 & 公交电车库 (P2)", "shortName": "邮政电车库", "layer": "fac_utility", "phase": 2, "color": "#8b5cf6",
      "notes": "紧挨 TN_PR_W 与西门户大货车环路，邮车、公交车与 T1 有轨电车出门直上主干道 AR_S2_ARC。",
      "coords": [[312, 796]]},
@@ -802,7 +808,7 @@ zoning_obj = {
         "zoningPrinciples": [
             "【弧形顺岸贴路涂色 · 拒绝豆腐块】所有街坊严格沿着 v3.0 弧形滨海大道、放射支路与半山等高线涂色，主干道两侧 P1 记得各空 1 格种树留给 P2 升 6 车道电车！",
             "【办公楼做隔音墙 + 海边永远留公园】临海第一排永远留公园绿带拉满地价；高/低密办公楼夹在高速/货车环/大商场与住宅之间，后面的社区零噪音投诉！",
-            "【双山禁推平 + 立交预留圈不盖房】西宣山 (564,738) 与东彤山 (675,803) 保留为山体公园；IC_P1_TRUMPET (715,846) 外圈 200m 种树不涂房，P2 原位升立交零拆迁！",
+            "【双山禁推平 + 立交预留圈不盖房】西宣山与东彤山 保留为山体公园；IC_P1_TRUMPET (715,846) 外圈 200m 种树不涂房，P2 原位升立交零拆迁！",
             "【P2 拆旧工业洗白 + 补齐东湾半岛 S3】P2 买下西北走廊后立刻拆掉 P1 东北角临时工业洗白成低密办公，同时向东顺岸展开北欧风东湾半岛 S3。",
         ],
     },

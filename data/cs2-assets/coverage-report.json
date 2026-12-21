@@ -1,0 +1,2228 @@
+{
+  "schemaVersion": 1,
+  "scope": "Local official CS2 building prefabs only: Cities2_Data/Content/**/Prefabs*.cok and the nine installed author='Cities: Skylines Official' Region Pack .cok archives under the local mod cache. resources.assets is excluded.",
+  "sourceRoots": {
+    "contentBase": "E:\\SteamLibrary\\steamapps\\common\\Cities Skylines II\\Cities2_Data",
+    "contentRoot": "E:\\SteamLibrary\\steamapps\\common\\Cities Skylines II\\Cities2_Data\\Content",
+    "modCacheRoot": "C:\\Users\\lzx29\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II\\.cache\\mods"
+  },
+  "sourceResolution": {
+    "Content/...": "contentBase",
+    "pdx_mods/...": "modCacheRoot"
+  },
+  "totals": {
+    "archivesDiscovered": 20,
+    "archivesSearched": 19,
+    "emptyArchives": 1,
+    "prefabEntries": 15400,
+    "buildingEntries": 5360,
+    "byCategory": {
+      "building": 5082,
+      "extension": 278
+    },
+    "byStatus": {
+      "verified": 5082,
+      "reference": 278
+    },
+    "dimensionsConfirmed": 5082,
+    "dimensionsNull": 278,
+    "nameZhPresent": 562,
+    "nameZhMissing": 4798,
+    "nameZhByLocale": {
+      "zh-HANS": 562
+    },
+    "widthCellsMin": 1,
+    "widthCellsMax": 74,
+    "depthCellsMin": 1,
+    "depthCellsMax": 90
+  },
+  "sources": [
+    {
+      "key": "content:CityStations",
+      "kind": "content",
+      "pack": "CityStations",
+      "archive": "Content/CityStations/Prefabs.cok",
+      "archiveBytes": 5388208,
+      "status": "ok",
+      "prefabEntries": 274,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 48,
+        "BuildingPrefab": 21,
+        "ContentPrefab": 1,
+        "RenderPrefab": 198,
+        "StaticObjectPrefab": 5
+      },
+      "buildingEntries": 69,
+      "byCategory": {
+        "building": 21,
+        "extension": 48
+      },
+      "dimensionPairs": {
+        "confirmed": 21,
+        "null": 48
+      },
+      "statusCounts": {
+        "reference": 48,
+        "verified": 21
+      },
+      "nameZhPresent": 49,
+      "nameZhMissing": 20,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:DragonGate",
+      "kind": "content",
+      "pack": "DragonGate",
+      "archive": "Content/DragonGate/Prefabs.cok",
+      "archiveBytes": 5454924,
+      "status": "ok",
+      "prefabEntries": 207,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 1,
+        "BuildingPrefab": 50,
+        "ContentPrefab": 1,
+        "RenderPrefab": 153,
+        "ZonePrefab": 1
+      },
+      "buildingEntries": 51,
+      "byCategory": {
+        "building": 50,
+        "extension": 1
+      },
+      "dimensionPairs": {
+        "confirmed": 50,
+        "null": 1
+      },
+      "statusCounts": {
+        "reference": 1,
+        "verified": 50
+      },
+      "nameZhPresent": 5,
+      "nameZhMissing": 46,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:Game",
+      "kind": "content",
+      "pack": "Game",
+      "archive": "Content/Game/Prefabs_FreeUpdate02.cok",
+      "archiveBytes": 764852,
+      "status": "ok",
+      "prefabEntries": 13,
+      "rootTypes": {
+        "BuildingPrefab": 10,
+        "RenderPrefab": 3
+      },
+      "buildingEntries": 10,
+      "byCategory": {
+        "building": 10
+      },
+      "dimensionPairs": {
+        "confirmed": 10,
+        "null": 0
+      },
+      "statusCounts": {
+        "verified": 10
+      },
+      "nameZhPresent": 10,
+      "nameZhMissing": 0,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:LeisureVenues",
+      "kind": "content",
+      "pack": "LeisureVenues",
+      "archive": "Content/LeisureVenues/Prefabs.cok",
+      "archiveBytes": 3739767,
+      "status": "ok",
+      "prefabEntries": 122,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingPrefab": 30,
+        "ContentPrefab": 1,
+        "RenderPrefab": 90
+      },
+      "buildingEntries": 30,
+      "byCategory": {
+        "building": 30
+      },
+      "dimensionPairs": {
+        "confirmed": 30,
+        "null": 0
+      },
+      "statusCounts": {
+        "verified": 30
+      },
+      "nameZhPresent": 30,
+      "nameZhMissing": 0,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:MediterraneanHeritage",
+      "kind": "content",
+      "pack": "MediterraneanHeritage",
+      "archive": "Content/MediterraneanHeritage/Prefabs.cok",
+      "archiveBytes": 4346175,
+      "status": "ok",
+      "prefabEntries": 289,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 5,
+        "BuildingPrefab": 80,
+        "ContentPrefab": 1,
+        "RenderPrefab": 201,
+        "ZonePrefab": 1
+      },
+      "buildingEntries": 85,
+      "byCategory": {
+        "building": 80,
+        "extension": 5
+      },
+      "dimensionPairs": {
+        "confirmed": 80,
+        "null": 5
+      },
+      "statusCounts": {
+        "reference": 5,
+        "verified": 80
+      },
+      "nameZhPresent": 8,
+      "nameZhMissing": 77,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:ModernArchitecture",
+      "kind": "content",
+      "pack": "ModernArchitecture",
+      "archive": "Content/ModernArchitecture/Prefabs.cok",
+      "archiveBytes": 5970671,
+      "status": "ok",
+      "prefabEntries": 257,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 24,
+        "BuildingPrefab": 40,
+        "ContentPrefab": 1,
+        "RenderPrefab": 191
+      },
+      "buildingEntries": 64,
+      "byCategory": {
+        "building": 40,
+        "extension": 24
+      },
+      "dimensionPairs": {
+        "confirmed": 40,
+        "null": 24
+      },
+      "statusCounts": {
+        "reference": 24,
+        "verified": 40
+      },
+      "nameZhPresent": 64,
+      "nameZhMissing": 0,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:OfficeEvolution",
+      "kind": "content",
+      "pack": "OfficeEvolution",
+      "archive": "Content/OfficeEvolution/Prefabs.cok",
+      "archiveBytes": 4671338,
+      "status": "ok",
+      "prefabEntries": 199,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 1,
+        "BuildingPrefab": 48,
+        "ContentPrefab": 1,
+        "RenderPrefab": 147,
+        "ZonePrefab": 1
+      },
+      "buildingEntries": 49,
+      "byCategory": {
+        "building": 48,
+        "extension": 1
+      },
+      "dimensionPairs": {
+        "confirmed": 48,
+        "null": 1
+      },
+      "statusCounts": {
+        "reference": 1,
+        "verified": 48
+      },
+      "nameZhPresent": 3,
+      "nameZhMissing": 46,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:ParkAdventures",
+      "kind": "content",
+      "pack": "ParkAdventures",
+      "archive": "Content/ParkAdventures/Prefabs.cok",
+      "archiveBytes": 0,
+      "status": "empty",
+      "prefabEntries": 0,
+      "rootTypes": {},
+      "buildingEntries": 0,
+      "byCategory": {},
+      "dimensionPairs": {
+        "confirmed": 0,
+        "null": 0
+      },
+      "statusCounts": {},
+      "nameZhPresent": 0,
+      "nameZhMissing": 0,
+      "locFilesRead": 0,
+      "zhHansLocFiles": 0,
+      "zhHantLocFiles": 0
+    },
+    {
+      "key": "content:Skyscrapers",
+      "kind": "content",
+      "pack": "Skyscrapers",
+      "archive": "Content/Skyscrapers/Prefabs.cok",
+      "archiveBytes": 9861970,
+      "status": "ok",
+      "prefabEntries": 175,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 18,
+        "BuildingPrefab": 22,
+        "ContentPrefab": 1,
+        "RenderPrefab": 128,
+        "StaticObjectPrefab": 4,
+        "StrictObjectBuiltRequirementPrefab": 1
+      },
+      "buildingEntries": 40,
+      "byCategory": {
+        "building": 22,
+        "extension": 18
+      },
+      "dimensionPairs": {
+        "confirmed": 22,
+        "null": 18
+      },
+      "statusCounts": {
+        "reference": 18,
+        "verified": 22
+      },
+      "nameZhPresent": 17,
+      "nameZhMissing": 23,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:SupplyChains",
+      "kind": "content",
+      "pack": "SupplyChains",
+      "archive": "Content/SupplyChains/Prefabs.cok",
+      "archiveBytes": 10107659,
+      "status": "ok",
+      "prefabEntries": 186,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 9,
+        "BuildingPrefab": 27,
+        "ContentPrefab": 1,
+        "EffectPrefab": 1,
+        "ProcessingRequirementPrefab": 36,
+        "RenderPrefab": 110,
+        "StaticObjectPrefab": 1
+      },
+      "buildingEntries": 36,
+      "byCategory": {
+        "building": 27,
+        "extension": 9
+      },
+      "dimensionPairs": {
+        "confirmed": 27,
+        "null": 9
+      },
+      "statusCounts": {
+        "reference": 9,
+        "verified": 27
+      },
+      "nameZhPresent": 27,
+      "nameZhMissing": 9,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "content:UrbanPromenades",
+      "kind": "content",
+      "pack": "UrbanPromenades",
+      "archive": "Content/UrbanPromenades/Prefabs.cok",
+      "archiveBytes": 6447585,
+      "status": "ok",
+      "prefabEntries": 204,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 10,
+        "BuildingPrefab": 65,
+        "ContentPrefab": 1,
+        "RenderPrefab": 126,
+        "ZonePrefab": 1
+      },
+      "buildingEntries": 75,
+      "byCategory": {
+        "building": 65,
+        "extension": 10
+      },
+      "dimensionPairs": {
+        "confirmed": 65,
+        "null": 10
+      },
+      "statusCounts": {
+        "reference": 10,
+        "verified": 65
+      },
+      "nameZhPresent": 15,
+      "nameZhMissing": 60,
+      "locFilesRead": 12,
+      "zhHansLocFiles": 1,
+      "zhHantLocFiles": 1
+    },
+    {
+      "key": "region:91930",
+      "kind": "region",
+      "pack": "French Pack",
+      "archive": "pdx_mods/91930_4/French Pack.cok",
+      "archiveBytes": 3981813767,
+      "status": "ok",
+      "prefabEntries": 1442,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 22,
+        "BuildingPrefab": 559,
+        "RenderPrefab": 820,
+        "StaticObjectPrefab": 30,
+        "ZoneBuiltRequirementPrefab": 5,
+        "ZonePrefab": 5
+      },
+      "buildingEntries": 581,
+      "byCategory": {
+        "building": 559,
+        "extension": 22
+      },
+      "dimensionPairs": {
+        "confirmed": 559,
+        "null": 22
+      },
+      "statusCounts": {
+        "reference": 22,
+        "verified": 559
+      },
+      "nameZhPresent": 39,
+      "nameZhMissing": 542,
+      "modId": "91930",
+      "cacheVersion": "4",
+      "cacheLatestVersion": "4",
+      "cacheDir": "91930_4",
+      "locFilesRead": 582,
+      "zhHansLocFiles": 45,
+      "zhHantLocFiles": 45
+    },
+    {
+      "key": "region:91931",
+      "kind": "region",
+      "pack": "German Pack",
+      "archive": "pdx_mods/91931_4/German Pack.cok",
+      "archiveBytes": 1264668973,
+      "status": "ok",
+      "prefabEntries": 1060,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 15,
+        "BuildingPrefab": 375,
+        "CitizenRequirementPrefab": 1,
+        "RenderPrefab": 641,
+        "StaticObjectPrefab": 22,
+        "ZoneBuiltRequirementPrefab": 3,
+        "ZonePrefab": 2
+      },
+      "buildingEntries": 390,
+      "byCategory": {
+        "building": 375,
+        "extension": 15
+      },
+      "dimensionPairs": {
+        "confirmed": 375,
+        "null": 15
+      },
+      "statusCounts": {
+        "reference": 15,
+        "verified": 375
+      },
+      "nameZhPresent": 25,
+      "nameZhMissing": 365,
+      "modId": "91931",
+      "cacheVersion": "4",
+      "cacheLatestVersion": "4",
+      "cacheDir": "91931_4",
+      "locFilesRead": 361,
+      "zhHansLocFiles": 28,
+      "zhHantLocFiles": 28
+    },
+    {
+      "key": "region:92859",
+      "kind": "region",
+      "pack": "UK Pack",
+      "archive": "pdx_mods/92859_4/UK Pack.cok",
+      "archiveBytes": 7596160802,
+      "status": "ok",
+      "prefabEntries": 2041,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 30,
+        "BuildingPrefab": 590,
+        "CitizenRequirementPrefab": 1,
+        "ProcessingRequirementPrefab": 6,
+        "RenderPrefab": 1272,
+        "StaticObjectPrefab": 131,
+        "ZoneBuiltRequirementPrefab": 4,
+        "ZonePrefab": 6
+      },
+      "buildingEntries": 620,
+      "byCategory": {
+        "building": 590,
+        "extension": 30
+      },
+      "dimensionPairs": {
+        "confirmed": 590,
+        "null": 30
+      },
+      "statusCounts": {
+        "reference": 30,
+        "verified": 590
+      },
+      "nameZhPresent": 46,
+      "nameZhMissing": 574,
+      "modId": "92859",
+      "cacheVersion": "4",
+      "cacheLatestVersion": "4",
+      "cacheDir": "92859_4",
+      "locFilesRead": 1995,
+      "zhHansLocFiles": 131,
+      "zhHantLocFiles": 131
+    },
+    {
+      "key": "region:94094",
+      "kind": "region",
+      "pack": "Japan Pack",
+      "archive": "pdx_mods/94094_4/Japan Pack.cok",
+      "archiveBytes": 4915205131,
+      "status": "ok",
+      "prefabEntries": 1309,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 22,
+        "BuildingPrefab": 404,
+        "RenderPrefab": 828,
+        "StaticObjectPrefab": 46,
+        "ZoneBuiltRequirementPrefab": 4,
+        "ZonePrefab": 4
+      },
+      "buildingEntries": 426,
+      "byCategory": {
+        "building": 404,
+        "extension": 22
+      },
+      "dimensionPairs": {
+        "confirmed": 404,
+        "null": 22
+      },
+      "statusCounts": {
+        "reference": 22,
+        "verified": 404
+      },
+      "nameZhPresent": 35,
+      "nameZhMissing": 391,
+      "modId": "94094",
+      "cacheVersion": "4",
+      "cacheLatestVersion": "4",
+      "cacheDir": "94094_4",
+      "locFilesRead": 765,
+      "zhHansLocFiles": 46,
+      "zhHantLocFiles": 46
+    },
+    {
+      "key": "region:98960",
+      "kind": "region",
+      "pack": "Eastern Europe Pack",
+      "archive": "pdx_mods/98960_3/Eastern Europe Pack.cok",
+      "archiveBytes": 4266041008,
+      "status": "ok",
+      "prefabEntries": 2126,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 24,
+        "BuildingPrefab": 665,
+        "ProcessingRequirementPrefab": 9,
+        "RenderPrefab": 1368,
+        "StaticObjectPrefab": 48,
+        "ZoneBuiltRequirementPrefab": 5,
+        "ZonePrefab": 6
+      },
+      "buildingEntries": 689,
+      "byCategory": {
+        "building": 665,
+        "extension": 24
+      },
+      "dimensionPairs": {
+        "confirmed": 665,
+        "null": 24
+      },
+      "statusCounts": {
+        "reference": 24,
+        "verified": 665
+      },
+      "nameZhPresent": 42,
+      "nameZhMissing": 647,
+      "modId": "98960",
+      "cacheVersion": "3",
+      "cacheLatestVersion": "3",
+      "cacheDir": "98960_3",
+      "locFilesRead": 771,
+      "zhHansLocFiles": 49,
+      "zhHantLocFiles": 49
+    },
+    {
+      "key": "region:100454",
+      "kind": "region",
+      "pack": "China Pack",
+      "archive": "pdx_mods/100454_1/China Pack.cok",
+      "archiveBytes": 2169926519,
+      "status": "ok",
+      "prefabEntries": 1166,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 10,
+        "BuildingPrefab": 389,
+        "ProcessingRequirementPrefab": 1,
+        "RenderPrefab": 748,
+        "StaticObjectPrefab": 4,
+        "ZoneBuiltRequirementPrefab": 7,
+        "ZonePrefab": 6
+      },
+      "buildingEntries": 399,
+      "byCategory": {
+        "building": 389,
+        "extension": 10
+      },
+      "dimensionPairs": {
+        "confirmed": 389,
+        "null": 10
+      },
+      "statusCounts": {
+        "reference": 10,
+        "verified": 389
+      },
+      "nameZhPresent": 36,
+      "nameZhMissing": 363,
+      "modId": "100454",
+      "cacheVersion": "1",
+      "cacheLatestVersion": "1",
+      "cacheDir": "100454_1",
+      "locFilesRead": 572,
+      "zhHansLocFiles": 47,
+      "zhHantLocFiles": 47
+    },
+    {
+      "key": "region:101898",
+      "kind": "region",
+      "pack": "USA Southwest Pack",
+      "archive": "pdx_mods/101898_2/USA Southwest Pack.cok",
+      "archiveBytes": 6306244900,
+      "status": "ok",
+      "prefabEntries": 1393,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 13,
+        "BuildingPrefab": 634,
+        "ProcessingRequirementPrefab": 1,
+        "RenderPrefab": 731,
+        "ZoneBuiltRequirementPrefab": 6,
+        "ZonePrefab": 7
+      },
+      "buildingEntries": 647,
+      "byCategory": {
+        "building": 634,
+        "extension": 13
+      },
+      "dimensionPairs": {
+        "confirmed": 634,
+        "null": 13
+      },
+      "statusCounts": {
+        "reference": 13,
+        "verified": 634
+      },
+      "nameZhPresent": 32,
+      "nameZhMissing": 615,
+      "modId": "101898",
+      "cacheVersion": "2",
+      "cacheLatestVersion": "2",
+      "cacheDir": "101898_2",
+      "locFilesRead": 491,
+      "zhHansLocFiles": 40,
+      "zhHantLocFiles": 40
+    },
+    {
+      "key": "region:101948",
+      "kind": "region",
+      "pack": "USA Northeast Pack",
+      "archive": "pdx_mods/101948_1/USA Northeast Pack.cok",
+      "archiveBytes": 4775016439,
+      "status": "ok",
+      "prefabEntries": 1131,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 12,
+        "BuildingPrefab": 389,
+        "CitizenRequirementPrefab": 1,
+        "ProcessingRequirementPrefab": 2,
+        "RenderPrefab": 717,
+        "StaticObjectPrefab": 1,
+        "ZoneBuiltRequirementPrefab": 2,
+        "ZonePrefab": 6
+      },
+      "buildingEntries": 401,
+      "byCategory": {
+        "building": 389,
+        "extension": 12
+      },
+      "dimensionPairs": {
+        "confirmed": 389,
+        "null": 12
+      },
+      "statusCounts": {
+        "reference": 12,
+        "verified": 389
+      },
+      "nameZhPresent": 26,
+      "nameZhMissing": 375,
+      "modId": "101948",
+      "cacheVersion": "1",
+      "cacheLatestVersion": "1",
+      "cacheDir": "101948_1",
+      "locFilesRead": 442,
+      "zhHansLocFiles": 33,
+      "zhHantLocFiles": 33
+    },
+    {
+      "key": "region:121130",
+      "kind": "region",
+      "pack": "Netherlands Pack",
+      "archive": "pdx_mods/121130_1/Netherlands Pack.cok",
+      "archiveBytes": 1912895965,
+      "status": "ok",
+      "prefabEntries": 1806,
+      "rootTypes": {
+        "AssetPackPrefab": 1,
+        "BuildingExtensionPrefab": 14,
+        "BuildingPrefab": 684,
+        "EffectPrefab": 7,
+        "RenderPrefab": 1059,
+        "StaticObjectPrefab": 35,
+        "StrictObjectBuiltRequirementPrefab": 1,
+        "ZonePrefab": 5
+      },
+      "buildingEntries": 698,
+      "byCategory": {
+        "building": 684,
+        "extension": 14
+      },
+      "dimensionPairs": {
+        "confirmed": 684,
+        "null": 14
+      },
+      "statusCounts": {
+        "reference": 14,
+        "verified": 684
+      },
+      "nameZhPresent": 53,
+      "nameZhMissing": 645,
+      "modId": "121130",
+      "cacheVersion": "1",
+      "cacheLatestVersion": "1",
+      "cacheDir": "121130_1",
+      "locFilesRead": 1506,
+      "zhHansLocFiles": 69,
+      "zhHantLocFiles": 69
+    }
+  ],
+  "rootTypeCounts": {
+    "AssetPackPrefab": 18,
+    "BuildingExtensionPrefab": 278,
+    "BuildingPrefab": 5082,
+    "CitizenRequirementPrefab": 3,
+    "ContentPrefab": 9,
+    "EffectPrefab": 8,
+    "ProcessingRequirementPrefab": 55,
+    "RenderPrefab": 9531,
+    "StaticObjectPrefab": 327,
+    "StrictObjectBuiltRequirementPrefab": 2,
+    "ZoneBuiltRequirementPrefab": 36,
+    "ZonePrefab": 51
+  },
+  "localizationSources": [
+    {
+      "pack": "CityStations",
+      "archive": "Content/CityStations/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "DragonGate",
+      "archive": "Content/DragonGate/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "Game",
+      "archive": "Content/Game/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "LeisureVenues",
+      "archive": "Content/LeisureVenues/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "MediterraneanHeritage",
+      "archive": "Content/MediterraneanHeritage/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "ModernArchitecture",
+      "archive": "Content/ModernArchitecture/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "OfficeEvolution",
+      "archive": "Content/OfficeEvolution/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "Skyscrapers",
+      "archive": "Content/Skyscrapers/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "SupplyChains",
+      "archive": "Content/SupplyChains/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    },
+    {
+      "pack": "UrbanPromenades",
+      "archive": "Content/UrbanPromenades/Locale.cok",
+      "status": "ok",
+      "locFilesRead": 12
+    }
+  ],
+  "contentDirectoriesWithoutPrefabCok": [
+    "AtmosphericPianoRadio",
+    "BridgesAndPorts",
+    "CloudLoungeFMRadio",
+    "ColdWaveRadio",
+    "DeluxeRelaxRadio",
+    "DowntownMarketSet",
+    "FeelgoodFunkRadio",
+    "JadeRoadRadio",
+    "SkyrailRadio",
+    "SmoothVibeFMRadio",
+    "SoftRockRadio",
+    "SynthAndSteelRadio"
+  ],
+  "excludedFromScope": [
+    "Cities2_Data/resources.assets",
+    "Content directories lacking Prefabs*.cok",
+    "non-.Prefab members; no original blob or raw localization is copied"
+  ],
+  "anomalies": {
+    "archiveIssues": [
+      {
+        "archive": "Content/ParkAdventures/Prefabs.cok",
+        "archiveBytes": 0,
+        "error": "zero-byte file is not a readable ZIP; skipped, no prefab entries"
+      }
+    ],
+    "unexpectedLotField": [],
+    "unparsedPrefabHeaders": [],
+    "fallbackNames": [],
+    "nullDimensions": {
+      "count": 278,
+      "reason": "BuildingExtensionPrefab blobs contain no m_LotWidth/m_LotDepth occurrence; both fields kept null rather than borrowed from a parent building."
+    },
+    "internalNameVsFileStemMismatches": [
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft01_L1_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L1_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L1_3x3/CCP5_ResidentialMediumCorner01_L1_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft01_L2_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L2_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L2_3x3/CCP5_ResidentialMediumCorner01_L2_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft01_L3_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L3_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L3_3x3/CCP5_ResidentialMediumCorner01_L3_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft01_L4_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L4_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L4_3x3/CCP5_ResidentialMediumCorner01_L4_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft01_L5_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L5_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L5_3x3/CCP5_ResidentialMediumCorner01_L5_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumLeft02_L5_3x3",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L5_3x3",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L5_3x3/CCP5_ResidentialMediumCorner02_L5_3x3.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight01_L1_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L1_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L1_2x2/CCP5_ResidentialMediumCorner01_L1_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight01_L2_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L2_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L2_2x2/CCP5_ResidentialMediumCorner01_L2_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight01_L3_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L3_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L3_2x2/CCP5_ResidentialMediumCorner01_L3_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight01_L4_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L4_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L4_2x2/CCP5_ResidentialMediumCorner01_L4_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight01_L5_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner01_L5_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner01_L5_2x2/CCP5_ResidentialMediumCorner01_L5_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight02_L1_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L1_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L1_2x2/CCP5_ResidentialMediumCorner02_L1_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight02_L2_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L2_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L2_2x2/CCP5_ResidentialMediumCorner02_L2_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight02_L3_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L3_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L3_2x2/CCP5_ResidentialMediumCorner02_L3_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight02_L4_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L4_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L4_2x2/CCP5_ResidentialMediumCorner02_L4_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight02_L5_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner02_L5_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner02_L5_2x2/CCP5_ResidentialMediumCorner02_L5_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight03_L5_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner03_L5_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner03_L5_2x2/CCP5_ResidentialMediumCorner03_L5_2x2.Prefab"
+      },
+      {
+        "pack": "MediterraneanHeritage",
+        "name": "CCP5_ResidentialMediumRight04_L5_2x2",
+        "fileStem": "CCP5_ResidentialMediumCorner04_L5_2x2",
+        "source": "Content/MediterraneanHeritage/Prefabs.cok#CCP5_ResidentialMediumCorner04_L5_2x2/CCP5_ResidentialMediumCorner04_L5_2x2.Prefab"
+      },
+      {
+        "pack": "Skyscrapers",
+        "name": "Pack10-PostOffice01_Ext01",
+        "fileStem": "Pack10-PostOffice01_ext01",
+        "source": "Content/Skyscrapers/Prefabs.cok#Pack10-PostOffice01_ext01/Pack10-PostOffice01_ext01.Prefab"
+      },
+      {
+        "pack": "Skyscrapers",
+        "name": "Pack10-PostOffice01_Ext02",
+        "fileStem": "Pack10-PostOffice01_ext02",
+        "source": "Content/Skyscrapers/Prefabs.cok#Pack10-PostOffice01_ext02/Pack10-PostOffice01_ext02.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner01L_L1_2x2",
+        "fileStem": "FR_MixedCorner01_L1_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner01_L1_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner01L_L3_2x2",
+        "fileStem": "FR_MixedCorner01_L3_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner01_L3_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner01L_L5_2x2",
+        "fileStem": "FR_MixedCorner01_L5_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner01_L5_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner02L_L1_2x2",
+        "fileStem": "FR_MixedCorner02_L1_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner02_L1_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner02L_L3_2x2",
+        "fileStem": "FR_MixedCorner02_L3_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner02_L3_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_MixedCorner02L_L5_2x2",
+        "fileStem": "FR_MixedCorner02_L5_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_MixedCorner02_L5_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_OfficeHighCorner01L_L1_2x2",
+        "fileStem": "FR_OfficeHighCorner01_L1_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_OfficeHighCorner01_L1_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_OfficeHighCorner01L_L3_2x2",
+        "fileStem": "FR_OfficeHighCorner01_L3_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_OfficeHighCorner01_L3_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_OfficeHighCorner01L_L5_2x2",
+        "fileStem": "FR_OfficeHighCorner01_L5_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_OfficeHighCorner01_L5_2x2.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_ResidentialMedium03_L4_2x3",
+        "fileStem": "FR_ResidentialMedium04_L3_2x3",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_ResidentialMedium04_L3_2x3.Prefab"
+      },
+      {
+        "pack": "French Pack",
+        "name": "FR_ResidentialMediumCorner02_L4_2x2",
+        "fileStem": "FR_ResidentialMediumCorner02_LR_2x2",
+        "source": "pdx_mods/91930_4/French Pack.cok#FR_ResidentialMediumCorner02_LR_2x2.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Ambulance Station",
+        "fileStem": "UK Medical Practice 01 - Extension 02",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medical Practice 01 - Extension 02.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Cell Extension",
+        "fileStem": "UK Police Station 01 Extension 01",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Police Station 01 Extension 01.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Extra Garages",
+        "fileStem": "UK Fire Station 01 - Extension 01",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Fire Station 01 - Extension 01.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Garage Extension",
+        "fileStem": "UK Police Station 01 Extension 02",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Police Station 01 Extension 02.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Training Facility",
+        "fileStem": "UK Fire Station 01 - Extension 02",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Fire Station 01 - Extension 02.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Executive Mansion",
+        "fileStem": "UK Large Executive House",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Large Executive House.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Hospital Cancer Care",
+        "fileStem": "UK Hospital Cancer Centre",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Hospital Cancer Centre.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L1) (3x2)",
+        "fileStem": "UK Medium Flats 10 (L1) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L1) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L1) (4x4)",
+        "fileStem": "UK Medium Flats 10 (L1) (4x5)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L1) (4x5).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L2) (3x2)",
+        "fileStem": "UK Medium Flats 10 (L2) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L2) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L2) (4x4)",
+        "fileStem": "UK Medium Flats 10 (L2) (4x5)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L2) (4x5).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L3) (3x2)",
+        "fileStem": "UK Medium Flats 10 (L3) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L3) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L3) (4x4)",
+        "fileStem": "UK Medium Flats 10 (L3) (4x5)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L3) (4x5).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L4) (3x2)",
+        "fileStem": "UK Medium Flats 10 (L4) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L4) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L4) (4x4)",
+        "fileStem": "UK Medium Flats 10 (L4) (4x5)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L4) (4x5).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L5) (3x2)",
+        "fileStem": "UK Medium Flats 10 (L5) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L5) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 10 (L5) (4x4)",
+        "fileStem": "UK Medium Flats 10 (L5) (4x5)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 10 (L5) (4x5).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 11 (L1) (4x2)",
+        "fileStem": "UK Medium Flats 11 (L1) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 11 (L1) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 11 (L2) (4x2)",
+        "fileStem": "UK Medium Flats 11 (L2) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 11 (L2) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 11 (L3) (4x2)",
+        "fileStem": "UK Medium Flats 11 (L3) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 11 (L3) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 11 (L4) (4x2)",
+        "fileStem": "UK Medium Flats 11 (L4) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 11 (L4) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Medium Flats 11 (L5) (4x2)",
+        "fileStem": "UK Medium Flats 11 (L5) (4x3)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medium Flats 11 (L5) (4x3).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 01 v2 (Generic)",
+        "fileStem": "UK Storefront 01v2 (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 01v2 (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 01 v3 (Generic)",
+        "fileStem": "UK Storefront 01v3 (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 01v3 (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 03 v2 - (Generic)",
+        "fileStem": "UK Storefront 03v2 - (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 03v2 - (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 03 v3 - (Generic)",
+        "fileStem": "UK Storefront 03v3 - (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 03v3 - (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 06 v2 (Generic)",
+        "fileStem": "UK Storefront 06v2 (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 06v2 (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 06 v3 (Generic)",
+        "fileStem": "UK Storefront 06v3 (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 06v3 (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 08 v2 - (Generic)",
+        "fileStem": "UK Storefront 08v2 - (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 08v2 - (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Storefront 08 v3 - (Generic)",
+        "fileStem": "UK Storefront 08v3 - (Generic)",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Storefront 08v3 - (Generic).Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 01 R - L1",
+        "fileStem": "UK Terraced House Corner 01 - L1",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 01 - L1.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 01 R - L2",
+        "fileStem": "UK Terraced House Corner 01 - L2",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 01 - L2.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 01 R - L3",
+        "fileStem": "UK Terraced House Corner 01 - L3",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 01 - L3.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 01 R - L4",
+        "fileStem": "UK Terraced House Corner 01 - L4",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 01 - L4.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 01 R - L5",
+        "fileStem": "UK Terraced House Corner 01 - L5",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 01 - L5.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 02 R - L1",
+        "fileStem": "UK Terraced House Corner 02 - L1",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 02 - L1.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 02 R - L2",
+        "fileStem": "UK Terraced House Corner 02 - L2",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 02 - L2.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 02 R - L3",
+        "fileStem": "UK Terraced House Corner 02 - L3",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 02 - L3.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 02 R - L4",
+        "fileStem": "UK Terraced House Corner 02 - L4",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 02 - L4.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "UK Terraced House Corner 02 R - L5",
+        "fileStem": "UK Terraced House Corner 02 - L5",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Terraced House Corner 02 - L5.Prefab"
+      },
+      {
+        "pack": "UK Pack",
+        "name": "Ward Extension",
+        "fileStem": "UK Medical Practice 01 - Extension 01",
+        "source": "pdx_mods/92859_4/UK Pack.cok#UK Medical Practice 01 - Extension 01.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow05_L2_3x2",
+        "fileStem": "EE_CommercialLow05_L2_2x3",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_2x3.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_2x2",
+        "fileStem": "EE_CommercialLow05_L1_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L1_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_2x4",
+        "fileStem": "EE_CommercialLow05_L1_2x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L1_2x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_3x2",
+        "fileStem": "EE_CommercialLow_L1_2x3",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow_L1_2x3.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_3x4",
+        "fileStem": "EE_CommercialLow05_L1_3x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L1_3x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_3x5",
+        "fileStem": "EE_CommercialLow05_L1_3x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L1_3x5.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L1_3x6",
+        "fileStem": "EE_CommercialLow05_L1_3x6",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L1_3x6.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L2_2x2",
+        "fileStem": "EE_CommercialLow05_L2_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L2_2x4",
+        "fileStem": "EE_CommercialLow05_L2_2x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_2x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L2_3x4",
+        "fileStem": "EE_CommercialLow05_L2_3x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_3x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L2_3x5",
+        "fileStem": "EE_CommercialLow05_L2_3x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_3x5.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L2_3x6",
+        "fileStem": "EE_CommercialLow05_L2_3x6",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L2_3x6.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_2x2",
+        "fileStem": "EE_CommercialLow05_L3_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L3_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_2x4",
+        "fileStem": "EE_CommercialLow05_L3_2x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L3_2x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_3x2",
+        "fileStem": "EE_CommercialLow_L3_2x3",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow_L3_2x3.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_3x4",
+        "fileStem": "EE_CommercialLow05_L3_3x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L3_3x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_3x5",
+        "fileStem": "EE_CommercialLow05_L3_3x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L3_3x5.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L3_3x6",
+        "fileStem": "EE_CommercialLow05_L3_3x6",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L3_3x6.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_2x2",
+        "fileStem": "EE_CommercialLow05_L4_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L4_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_2x4",
+        "fileStem": "EE_CommercialLow05_L4_2x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L4_2x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_3x2",
+        "fileStem": "EE_CommercialLow_L4_2x3",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow_L4_2x3.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_3x4",
+        "fileStem": "EE_CommercialLow05_L4_3x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L4_3x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_3x5",
+        "fileStem": "EE_CommercialLow05_L4_3x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L4_3x5.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L4_3x6",
+        "fileStem": "EE_CommercialLow05_L4_3x6",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L4_3x6.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_2x2",
+        "fileStem": "EE_CommercialLow05_L5_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L5_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_2x4",
+        "fileStem": "EE_CommercialLow05_L5_2x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L5_2x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_3x2",
+        "fileStem": "EE_CommercialLow_L5_2x3",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow_L5_2x3.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_3x4",
+        "fileStem": "EE_CommercialLow05_L5_3x4",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L5_3x4.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_3x5",
+        "fileStem": "EE_CommercialLow05_L5_3x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L5_3x5.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLow_L5_3x6",
+        "fileStem": "EE_CommercialLow05_L5_3x6",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05_L5_3x6.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L1_2x2",
+        "fileStem": "EE_CommercialLow05Left_L1_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L1_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L1_3x2",
+        "fileStem": "EE_CommercialLow05Left_L1_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L1_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L1_4x2",
+        "fileStem": "EE_CommercialLow05Left_L1_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L1_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L2_2x2",
+        "fileStem": "EE_CommercialLow05Left_L2_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L2_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L2_3x2",
+        "fileStem": "EE_CommercialLow05Left_L2_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L2_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L2_4x2",
+        "fileStem": "EE_CommercialLow05Left_L2_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L2_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L3_2x2",
+        "fileStem": "EE_CommercialLow05Left_L3_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L3_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L3_3x2",
+        "fileStem": "EE_CommercialLow05Left_L3_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L3_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L3_4x2",
+        "fileStem": "EE_CommercialLow05Left_L3_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L3_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L4_2x2",
+        "fileStem": "EE_CommercialLow05Left_L4_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L4_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L4_3x2",
+        "fileStem": "EE_CommercialLow05Left_L4_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L4_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L4_4x2",
+        "fileStem": "EE_CommercialLow05Left_L4_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L4_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L5_2x2",
+        "fileStem": "EE_CommercialLow05Left_L5_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L5_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L5_3x2",
+        "fileStem": "EE_CommercialLow05Left_L5_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L5_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowLeft_L5_4x2",
+        "fileStem": "EE_CommercialLow05Left_L5_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Left_L5_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L1_2x2",
+        "fileStem": "EE_CommercialLow05Right_L1_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L1_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L1_3x2",
+        "fileStem": "EE_CommercialLow05Right_L1_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L1_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L1_4x2",
+        "fileStem": "EE_CommercialLow05Right_L1_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L1_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L2_2x2",
+        "fileStem": "EE_CommercialLow05Right_L2_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L2_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L2_3x2",
+        "fileStem": "EE_CommercialLow05Right_L2_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L2_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L2_4x2",
+        "fileStem": "EE_CommercialLow05Right_L2_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L2_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L3_2x2",
+        "fileStem": "EE_CommercialLow05Right_L3_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L3_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L3_3x2",
+        "fileStem": "EE_CommercialLow05Right_L3_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L3_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L3_4x2",
+        "fileStem": "EE_CommercialLow05Right_L3_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L3_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L4_2x2",
+        "fileStem": "EE_CommercialLow05Right_L4_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L4_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L4_3x2",
+        "fileStem": "EE_CommercialLow05Right_L4_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L4_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L4_4x2",
+        "fileStem": "EE_CommercialLow05Right_L4_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L4_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L5_2x2",
+        "fileStem": "EE_CommercialLow05Right_L5_2x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L5_2x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L5_3x2",
+        "fileStem": "EE_CommercialLow05Right_L5_3x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L5_3x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_CommercialLowRight_L5_4x2",
+        "fileStem": "EE_CommercialLow05Right_L5_4x2",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_CommercialLow05Right_L5_4x2.Prefab"
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_HotelSignature01_5x5",
+        "fileStem": "EE_HotelSignature01_4x5",
+        "source": "pdx_mods/98960_3/Eastern Europe Pack.cok#EE_HotelSignature01_4x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_CommercialLow03_L4_3x6 ",
+        "fileStem": "USSW_CommercialLow03_L4_3x6",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_CommercialLow03_L4_3x6.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_CommercialLowSignature02_2x3",
+        "fileStem": "USSW_CommercialLowSignature02_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_CommercialLowSignature02_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ElementarySchool01_Ext01",
+        "fileStem": "USSW_ElementarySchool01_Sub02",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ElementarySchool01_Sub02.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ElementarySchool01_Ext02",
+        "fileStem": "USSW_ElementarySchool01_Sub01",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ElementarySchool01_Sub01.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ElementarySchool01_Sub01",
+        "fileStem": "USSW_ElementarySchool01_Ext02",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ElementarySchool01_Ext02.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Hospital_16x14",
+        "fileStem": "USSW_Hospital_2x8",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_Hospital_2x8.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_HospitalExt1",
+        "fileStem": "USSW_HospitalExt1_2x8",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_HospitalExt1_2x8.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_HospitalExt2",
+        "fileStem": "USSW_HospitalExt2_2x8",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_HospitalExt2_2x8.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed01_L1_5x4",
+        "fileStem": "USSW_MixedLeft01_L1_5x4",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_MixedLeft01_L1_5x4.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed01_L2_5x4",
+        "fileStem": "USSW_MixedLeft01_L2_5x4",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_MixedLeft01_L2_5x4.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed01_L3_5x4",
+        "fileStem": "USSW_MixedLeft01_L3_5x4",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_MixedLeft01_L3_5x4.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed01_L4_5x4",
+        "fileStem": "USSW_MixedLeft01_L4_5x4",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_MixedLeft01_L4_5x4.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed01_L5_5x4",
+        "fileStem": "USSW_MixedLeft01_L5_5x4",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_MixedLeft01_L5_5x4.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed_L1_2x4",
+        "fileStem": "USSW_Mixed_L1_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_Mixed_L1_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed_L3_2x4",
+        "fileStem": "USSW_Mixed_L3_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_Mixed_L3_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Mixed_L5_2x4",
+        "fileStem": "USSW_Mixed_L5_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_Mixed_L5_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialLow102_L5_2x4",
+        "fileStem": "USSW_ResidentialLow102_L5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialLow102_L5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMedium_L1_2x4",
+        "fileStem": "USSW_ResidentialMedium_L1_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium_L1_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMedium_L3_2x4",
+        "fileStem": "USSW_ResidentialMedium_L3_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium_L3_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMedium_L5_2x4",
+        "fileStem": "USSW_ResidentialMedium_L5_2x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium_L5_2x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumLeft02_L5_5x5",
+        "fileStem": "USSW_ResidentialMedium02Left_L5_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium02Left_L5_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight01_L1_5x5",
+        "fileStem": "USSW_ResidentialMedium01_L1_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium01_L1_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight01_L2_5x5",
+        "fileStem": "USSW_ResidentialMedium01_L2_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium01_L2_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight01_L3_5x5",
+        "fileStem": "USSW_ResidentialMedium01_L3_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium01_L3_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight01_L4_5x5",
+        "fileStem": "USSW_ResidentialMedium01_L4_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium01_L4_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight01_L5_5x5",
+        "fileStem": "USSW_ResidentialMedium01_L5_5x5",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMedium01_L5_5x5.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight60_L3_3x3",
+        "fileStem": "USSW_ResidentialMediumRight60_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumRight60_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight_L1_3x3",
+        "fileStem": "USSW_ResidentialMediumCorner_L1_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumCorner_L1_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight_L2_3x3",
+        "fileStem": "USSW_ResidentialMediumCorner_L2_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumCorner_L2_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight_L3_3x3",
+        "fileStem": "USSW_ResidentialMediumCorner_L3_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumCorner_L3_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight_L4_3x3",
+        "fileStem": "USSW_ResidentialMediumCorner_L4_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumCorner_L4_3x3.Prefab"
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_ResidentialMediumRight_L5_3x3",
+        "fileStem": "USSW_ResidentialMediumCorner_L5_3x3",
+        "source": "pdx_mods/101898_2/USA Southwest Pack.cok#USSW_ResidentialMediumCorner_L5_3x3.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_BonusMixed01_L2_2x2 ",
+        "fileStem": "USNE_BonusMixed01_L2_2x2",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_BonusMixed01_L2_2x2.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_BonusResidentialHigh01_L4_2x2 ",
+        "fileStem": "USNE_BonusResidentialHigh01_L4_2x2",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_BonusResidentialHigh01_L4_2x2.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_CommercialSignatureHotel01_L5_4x4",
+        "fileStem": "USNE_CommercialHotel01_L5_4x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHotel01_L5_4x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_FireHouse01",
+        "fileStem": "USNE_FireStation01",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_FireStation01.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_FireStation01_5x5",
+        "fileStem": "USNE_FireHQ01_4x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_FireHQ01_4x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_FireStation01_Ext01",
+        "fileStem": "USNE_FireHQ01_Ext01",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_FireHQ01_Ext01.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh02_L1_4x4",
+        "fileStem": "USNE_OfficeHigh_L1_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L1_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh02_L2_4x4",
+        "fileStem": "USNE_OfficeHigh_L2_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L2_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh02_L3_4x4",
+        "fileStem": "USNE_OfficeHigh_L3_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L3_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh02_L4_4x4",
+        "fileStem": "USNE_OfficeHigh_L4_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L4_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh02_L5_4x4",
+        "fileStem": "USNE_OfficeHigh02_L5_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh02_L5_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh_L2_6x6",
+        "fileStem": "USNE_OfficeHigh_L2_5x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L2_5x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHigh_L4_6x6",
+        "fileStem": "USNE_OfficeHigh_L4_5x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_OfficeHigh_L4_5x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_PoliceHQ01_7x6",
+        "fileStem": "USNE_PoliceHQ01_7x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_PoliceHQ01_7x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialHigh_L1_6x4",
+        "fileStem": "USNE_ResidentialHigh_L1_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialHigh_L1_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialHigh_L3_6x4",
+        "fileStem": "USNE_ResidentialHigh_L3_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialHigh_L3_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialHigh_L5_6x4",
+        "fileStem": "USNE_ResidentialHigh_L5_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialHigh_L5_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialMedium_L1_3x3",
+        "fileStem": "USNE_ResidentialMedium_L1_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialMedium_L1_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialMedium_L3_3x3",
+        "fileStem": "USNE_ResidentialMedium_L3_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialMedium_L3_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialMedium_L4_4x5",
+        "fileStem": "USNE_ResidentialMedium_L3_4x5 (copy)",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialMedium_L3_4x5 (copy).Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_ResidentialMedium_L5_3x3",
+        "fileStem": "USNE_ResidentialMedium_L5_3x4",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_ResidentialMedium_L5_3x4.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RP-OfficeHigh_L1_6x6",
+        "fileStem": "USNE_CommercialHigh_L1_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh_L1_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RP-OfficeHigh_L2_6x6",
+        "fileStem": "USNE_CommercialHigh_L2_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh_L2_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RP-OfficeHigh_L3_6x6",
+        "fileStem": "USNE_CommercialHigh_L3_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh_L3_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RP-OfficeHigh_L4_6x6",
+        "fileStem": "USNE_CommercialHigh_L4_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh_L4_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RP-OfficeHigh_L5_6x6",
+        "fileStem": "USNE_CommercialHigh_L5_4x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh_L5_4x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh02_L1_6x6",
+        "fileStem": "USNE_CommercialHigh02_L1_5x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh02_L1_5x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh02_L2_6x6",
+        "fileStem": "USNE_CommercialHigh02_L2_5x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh02_L2_5x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh02_L3_6x6",
+        "fileStem": "USNE_CommercialHigh02_L3_5x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh02_L3_5x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh02_L4_6x6",
+        "fileStem": "USNE_CommercialHigh02_L4_5x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh02_L4_5x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh02_L5_6x6",
+        "fileStem": "USNE_CommercialHigh02_L5_5x5",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh02_L5_5x5.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh03_L1_6x6",
+        "fileStem": "USNE_CommercialHigh03_L1_6x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh03_L1_6x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh03_L2_6x6",
+        "fileStem": "USNE_CommercialHigh03_L2_6x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh03_L2_6x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh03_L3_6x6",
+        "fileStem": "USNE_CommercialHigh03_L3_6x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh03_L3_6x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh03_L4_6x6",
+        "fileStem": "USNE_CommercialHigh03_L4_6x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh03_L4_6x6.Prefab"
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_RPOfficeHigh03_L5_6x6",
+        "fileStem": "USNE_CommercialHigh03_L5_6x6",
+        "source": "pdx_mods/101948_1/USA Northeast Pack.cok#USNE_CommercialHigh03_L5_6x6.Prefab"
+      }
+    ],
+    "nameSuffixVsLotFieldMismatches": [
+      {
+        "pack": "German Pack",
+        "name": "GER_ElementarySchool01_7x7",
+        "suffix": "7x7",
+        "widthCells": 9,
+        "depthCells": 9
+      },
+      {
+        "pack": "German Pack",
+        "name": "GER_FireHouse01_2x3",
+        "suffix": "2x3",
+        "widthCells": 3,
+        "depthCells": 4
+      },
+      {
+        "pack": "German Pack",
+        "name": "GER_PoliceHQ01_9x4",
+        "suffix": "9x4",
+        "widthCells": 9,
+        "depthCells": 7
+      },
+      {
+        "pack": "Eastern Europe Pack",
+        "name": "EE_LowRent02_L5_4x2",
+        "suffix": "4x2",
+        "widthCells": 4,
+        "depthCells": 3
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_CommercialHighSignature_3x4",
+        "suffix": "3x4",
+        "widthCells": 5,
+        "depthCells": 7
+      },
+      {
+        "pack": "USA Southwest Pack",
+        "name": "USSW_Hospital_16x14",
+        "suffix": "16x14",
+        "widthCells": 15,
+        "depthCells": 16
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_CommercialHighSignature_L3_2x4",
+        "suffix": "2x4",
+        "widthCells": 4,
+        "depthCells": 2
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_FireStation01_5x5",
+        "suffix": "5x5",
+        "widthCells": 6,
+        "depthCells": 5
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHighB_L1_6x4",
+        "suffix": "6x4",
+        "widthCells": 4,
+        "depthCells": 6
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHighB_L2_6x4",
+        "suffix": "6x4",
+        "widthCells": 4,
+        "depthCells": 6
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHighB_L3_6x4",
+        "suffix": "6x4",
+        "widthCells": 4,
+        "depthCells": 6
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHighB_L4_6x4",
+        "suffix": "6x4",
+        "widthCells": 4,
+        "depthCells": 6
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_OfficeHighB_L5_6x4",
+        "suffix": "6x4",
+        "widthCells": 4,
+        "depthCells": 6
+      },
+      {
+        "pack": "USA Northeast Pack",
+        "name": "USNE_PoliceHQ01_7x6",
+        "suffix": "7x6",
+        "widthCells": 8,
+        "depthCells": 7
+      }
+    ],
+    "localizationParseErrors": [],
+    "localizationConflicts": [],
+    "duplicateIds": [],
+    "duplicateInternalNames": [],
+    "schemaIssues": []
+  },
+  "fieldSemantics": {
+    "id": "kind:scope:rootType:internal-name; unique in this file",
+    "name": "root prefab name field (not the archive member filename)",
+    "pack": "Content directory name, or the region pack displayName from pdx_mods_cache.json",
+    "category": "root type only: building (BuildingPrefab) or extension (BuildingExtensionPrefab); not a functional taxonomy",
+    "widthCells": "int32 after UTF16LE m_LotWidth; null when not structurally confirmed",
+    "depthCells": "int32 after UTF16LE m_LotDepth; null when not structurally confirmed",
+    "source": "relative archive#ZIP-member path; resolve by sourceResolution",
+    "status": "verified = confirmed root-tail building lot pair; reference = extension/no confirmed lot fields",
+    "nameZh": "official zh-HANS Assets.NAME[<name>] value (stripped), else zh-HANT; omitted when absent"
+  },
+  "checks": {
+    "requiredFieldsPresent": true,
+    "idsUnique": true,
+    "internalNamesUnique": true,
+    "verifiedRowsHaveDimensions": true,
+    "referenceRowsHaveNullDimensions": true,
+    "dimensionsPaired": true,
+    "unexpectedLotFieldCount": 0,
+    "locWhitespaceTrimmed": 13
+  },
+  "outputs": {
+    "buildings.json": {
+      "sha256": "1c57ff8f473fff0dde6b8c280b75dcd04c6cd6dea50f668640ca5f142d9a3388",
+      "bytes": 1845593,
+      "entries": 5360
+    },
+    "extract_buildings.py": {
+      "sha256": "781c75ffd06d740f87d21b35bd8042008f5be63dfde84685601cf305c52293a8"
+    }
+  }
+}

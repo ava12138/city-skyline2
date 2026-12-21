@@ -1,0 +1,8058 @@
+[
+ {
+  "id": "core:NetLaneGeometryPrefab:Bicycle Drive Lane 1.5",
+  "name": "Bicycle Drive Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 1.5,
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122865",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Bicycle Path Lane 1.5",
+  "name": "Bicycle Path Lane 1.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 1.5,
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122869",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Bicycle Twoway Lane 1.5",
+  "name": "Invisible Bicycle Twoway Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 1.5,
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": true,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122870",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Alley Drive Lane 3",
+  "name": "Alley Drive Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125045",
+  "nameZh": "小巷行驶道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Car Drive Lane 3",
+  "name": "Car Drive Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125057",
+  "nameZh": "车辆行驶道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Gravel Drive Lane 3",
+  "name": "Gravel Drive Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125065",
+  "nameZh": "碎石行驶道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Harbor Drive Lane 4",
+  "name": "Harbor Drive Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Undefined",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#123093",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Harbor Drive Lane 4 - Gate",
+  "name": "Harbor Drive Lane 4 - Gate",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#123091",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Harbor Drive Lane 4 - Transport",
+  "name": "Harbor Drive Lane 4 - Transport",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Undefined",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": true,
+    "notTrackLane": 0,
+    "notBusLane": 123093
+   }
+  },
+  "source": "Cities2_Data/resources.assets#123092",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Car Bay Lane 3",
+  "name": "Invisible Car Bay Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": true,
+    "endingLane": true,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124798",
+  "nameZh": "隐形海湾车道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Car Oneway Lane 3",
+  "name": "Invisible Car Oneway Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124801",
+  "nameZh": "隐形单向车道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Car Twoway Lane 3",
+  "name": "Invisible Car Twoway Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": true,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124802",
+  "nameZh": "隐形双向车道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Public Transport Lane 3",
+  "name": "Public Transport Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": true,
+    "notTrackLane": 0,
+    "notBusLane": 125057
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125000",
+  "nameZh": "公共交通专用道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Drive Lane 3",
+  "name": "Tiled Drive Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125092",
+  "nameZh": "地砖行驶道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Car Drive Lane 3 - Tram",
+  "name": "Car Drive Lane 3 - Tram",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane",
+   "TrackLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car",
+   "track"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 125057,
+    "notBusLane": 0
+   },
+   "TrackLane": {
+    "trackTypeMask": 2,
+    "trackTypes": [
+     "Tram"
+    ],
+    "widthM": 3.0,
+    "maxCurviness": 10.0,
+    "twoway": false,
+    "fallbackLane": 125720,
+    "endObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125056",
+  "nameZh": "车辆行驶道 3 - 有轨电车",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Public Transport Lane 3 - Tram",
+  "name": "Public Transport Lane 3 - Tram",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane",
+   "TrackLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car",
+   "track"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": true,
+    "notTrackLane": 125000,
+    "notBusLane": 125056
+   },
+   "TrackLane": {
+    "trackTypeMask": 2,
+    "trackTypes": [
+     "Tram"
+    ],
+    "widthM": 3.0,
+    "maxCurviness": 10.0,
+    "twoway": false,
+    "fallbackLane": 125720,
+    "endObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124998",
+  "nameZh": "公共交通专用道 3 - 有轨电车",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Tiled Drive Lane 3 - Tram",
+  "name": "Tiled Drive Lane 3 - Tram",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane",
+   "TrackLane"
+  ],
+  "kinds": [
+   "bicycle",
+   "car",
+   "track"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 17,
+    "roadTypes": [
+     "Car",
+     "Bicycle"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 125092,
+    "notBusLane": 0
+   },
+   "TrackLane": {
+    "trackTypeMask": 2,
+    "trackTypes": [
+     "Tram"
+    ],
+    "widthM": 3.0,
+    "maxCurviness": 10.0,
+    "twoway": false,
+    "fallbackLane": 125720,
+    "endObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125091",
+  "nameZh": "地砖行驶道 3 - 有轨电车",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Boat Drive Lane 15",
+  "name": "Boat Drive Lane 15",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 15.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Medium",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#81128",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Boat Drive Lane 20",
+  "name": "Boat Drive Lane 20",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 20.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Medium",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#81129",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Boat Stop Lane 13",
+  "name": "Boat Stop Lane 13",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 13.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Medium",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": true,
+    "endingLane": true,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#81130",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Car Bay Lane 3",
+  "name": "Car Bay Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": true,
+    "endingLane": true,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125055",
+  "nameZh": "海湾车道 3",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Highway Drive Lane 3",
+  "name": "Highway Drive Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125071",
+  "nameZh": "公路行驶道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Highway Drive Lane 4",
+  "name": "Highway Drive Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125073",
+  "nameZh": "公路行驶道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Highway Drive Lane 4 - Transport",
+  "name": "Highway Drive Lane 4 - Transport",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": true,
+    "notTrackLane": 0,
+    "notBusLane": 125073
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125072",
+  "nameZh": "公路行驶道 4 - 运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Airplane Oneway Lane 60",
+  "name": "Invisible Airplane Oneway Lane 60",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 60.0,
+    "roadTypeMask": 8,
+    "roadTypes": [
+     "Airplane"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125639",
+  "nameZh": "隐形机场单向道 60",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Airplane Runway Lane 75",
+  "name": "Invisible Airplane Runway Lane 75",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 75.0,
+    "roadTypeMask": 8,
+    "roadTypes": [
+     "Airplane"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125640",
+  "nameZh": "隐形机场跑道 75",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Airplane Twoway Lane 60",
+  "name": "Invisible Airplane Twoway Lane 60",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 60.0,
+    "roadTypeMask": 8,
+    "roadTypes": [
+     "Airplane"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": true,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125641",
+  "nameZh": "隐形机场双向道 60",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Harbor Oneway Lane 4",
+  "name": "Invisible Harbor Oneway Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 4.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Undefined",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#123094",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Helicopter Twoway Lane 12",
+  "name": "Invisible Helicopter Twoway Lane 12",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 12.0,
+    "roadTypeMask": 4,
+    "roadTypes": [
+     "Helicopter"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": true,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125642",
+  "nameZh": "隐形直升机双向道 12",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Park Car Twoway Lane 3",
+  "name": "Park Car Twoway Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": true,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122256",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Service Road Drive Lane 3",
+  "name": "Service Road Drive Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 3.0,
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 15,
+    "restrictedCarTypes": [
+     "PersonalCar",
+     "Taxi",
+     "PublicTransport",
+     "WorkCar"
+    ],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122616",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Ship Drive Lane 50",
+  "name": "Ship Drive Lane 50",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 50.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": false,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125743",
+  "nameZh": "船只行驶道 50",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Ship Stop Lane 40",
+  "name": "Ship Stop Lane 40",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 40.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": true,
+    "endingLane": true,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#81132",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Ship Stop Lane 50",
+  "name": "Ship Stop Lane 50",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "CarLane"
+  ],
+  "kinds": [
+   "car"
+  ],
+  "components": {
+   "CarLane": {
+    "widthM": 50.0,
+    "roadTypeMask": 2,
+    "roadTypes": [
+     "Watercraft"
+    ],
+    "maxSize": "Large",
+    "restrictedCarTypesMask": 0,
+    "restrictedCarTypes": [],
+    "startingLane": false,
+    "endingLane": true,
+    "twoway": false,
+    "busLane": false,
+    "notTrackLane": 0,
+    "notBusLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125744",
+  "nameZh": "停船线 50",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Car Lane Line",
+  "name": "Bike Car Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122872",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Car Lane Line - Cut",
+  "name": "Bike Car Lane Line - Cut",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122871",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Intersection Lane Line",
+  "name": "Bike Intersection Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122873",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Lane Line",
+  "name": "Bike Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122874",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Pedestrian Lane Line",
+  "name": "Bike Pedestrian Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122875",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Roundabout Lane Line",
+  "name": "Bike Roundabout Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122877",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Bike Roundabout Lane Line 2",
+  "name": "Bike Roundabout Lane Line 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122876",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Connection Lane",
+  "name": "Connection Lane",
+  "prefabType": "NetLanePrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#124612",
+  "nameZh": "连接车道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Bay Line",
+  "name": "EU Car Bay Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125104",
+  "nameZh": "欧洲停车位划线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Center Line - Multi Lane",
+  "name": "EU Car Center Line - Multi Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125105",
+  "nameZh": "欧洲车道中线 - 多车道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Center Line - Single Lane",
+  "name": "EU Car Center Line - Single Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125106",
+  "nameZh": "欧洲车道中线 - 单车道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Lane Line",
+  "name": "EU Car Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125109",
+  "nameZh": "欧洲车道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Lane Line - Transport Both",
+  "name": "EU Car Lane Line - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125107",
+  "nameZh": "欧洲车道线 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Lane Line - Transport One",
+  "name": "EU Car Lane Line - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125108",
+  "nameZh": "欧洲车道线 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Merge Line",
+  "name": "EU Car Merge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125110",
+  "nameZh": "欧洲匝道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Stop Line",
+  "name": "EU Car Stop Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125111",
+  "nameZh": "欧洲停车线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Car Yield Line",
+  "name": "EU Car Yield Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125112",
+  "nameZh": "欧洲让行线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Center Line",
+  "name": "EU Highway Center Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125115",
+  "nameZh": "欧洲公路中线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Center Line - Passing Both",
+  "name": "EU Highway Center Line - Passing Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125113",
+  "nameZh": "欧洲公路中线 - 双向通行",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Center Line - Passing One",
+  "name": "EU Highway Center Line - Passing One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125114",
+  "nameZh": "欧洲公路中线 - 单向通行",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Edge Line",
+  "name": "EU Highway Edge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125116",
+  "nameZh": "欧洲公路边线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Lane Line",
+  "name": "EU Highway Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125119",
+  "nameZh": "欧洲公路车道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Lane Line - Transport Both",
+  "name": "EU Highway Lane Line - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125117",
+  "nameZh": "欧洲公路车道线 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Lane Line - Transport One",
+  "name": "EU Highway Lane Line - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125118",
+  "nameZh": "欧洲公路车道线 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Merge Line",
+  "name": "EU Highway Merge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125123",
+  "nameZh": "欧洲公路匝道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Merge Line - Both",
+  "name": "EU Highway Merge Line - Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125122",
+  "nameZh": "欧洲公路匝道线 - 双向",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Merge Line - Both - Transport Both",
+  "name": "EU Highway Merge Line - Both - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125120",
+  "nameZh": "欧洲公路匝道线 - 双向 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Merge Line - Both - Transport One",
+  "name": "EU Highway Merge Line - Both - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125121",
+  "nameZh": "欧洲公路匝道线 - 双向 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Parking Cross Line",
+  "name": "EU Parking Cross Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125124",
+  "nameZh": "欧洲停车位网格线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Parking Edge Line",
+  "name": "EU Parking Edge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125125",
+  "nameZh": "欧洲停车位边线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Gravel Pavement Transition",
+  "name": "Gravel Pavement Transition",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125127",
+  "nameZh": "碎石过渡路面",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Bay Line",
+  "name": "NA Car Bay Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125128",
+  "nameZh": "北美停车位划线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Center Line - Multi Lane",
+  "name": "NA Car Center Line - Multi Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125129",
+  "nameZh": "北美车道中线 - 多车道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Center Line - Single Lane",
+  "name": "NA Car Center Line - Single Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125130",
+  "nameZh": "北美车道中线 - 单车道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Lane Line",
+  "name": "NA Car Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125133",
+  "nameZh": "北美车道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Lane Line - Transport Both",
+  "name": "NA Car Lane Line - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125131",
+  "nameZh": "北美车道线 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Lane Line - Transport One",
+  "name": "NA Car Lane Line - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125132",
+  "nameZh": "北美车道线 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Merge Line",
+  "name": "NA Car Merge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125134",
+  "nameZh": "北美匝道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Stop Line",
+  "name": "NA Car Stop Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125135",
+  "nameZh": "北美停车线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Car Yield Line",
+  "name": "NA Car Yield Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125136",
+  "nameZh": "北美让行线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Center Line",
+  "name": "NA Highway Center Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125139",
+  "nameZh": "北美公路中线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Center Line - Passing Both",
+  "name": "NA Highway Center Line - Passing Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125137",
+  "nameZh": "北美公路中线 - 双向通行",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Center Line - Passing One",
+  "name": "NA Highway Center Line - Passing One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125138",
+  "nameZh": "北美公路中线 - 单向通行",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Edge Line",
+  "name": "NA Highway Edge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125140",
+  "nameZh": "北美公路边线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Lane Line",
+  "name": "NA Highway Lane Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125143",
+  "nameZh": "北美公路车道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Lane Line - Transport Both",
+  "name": "NA Highway Lane Line - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125141",
+  "nameZh": "北美公路车道线 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Lane Line - Transport One",
+  "name": "NA Highway Lane Line - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125142",
+  "nameZh": "北美公路车道线 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Merge Line",
+  "name": "NA Highway Merge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125147",
+  "nameZh": "北美公路匝道线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Merge Line - Both",
+  "name": "NA Highway Merge Line - Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125146",
+  "nameZh": "北美公路匝道线 - 双向",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Merge Line - Both - Transport Both",
+  "name": "NA Highway Merge Line - Both - Transport Both",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125144",
+  "nameZh": "北美公路匝道线 - 双向 - 双向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Merge Line - Both - Transport One",
+  "name": "NA Highway Merge Line - Both - Transport One",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125145",
+  "nameZh": "北美公路匝道线 - 双向 - 单向运输",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Parking Cross Line",
+  "name": "NA Parking Cross Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125148",
+  "nameZh": "北美停车位网格线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Parking Edge Line",
+  "name": "NA Parking Edge Line",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125149",
+  "nameZh": "北美停车位边线",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Park Lane 3 Seams",
+  "name": "Park Lane 3 Seams",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122257",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Park Lane 4 Seams",
+  "name": "Park Lane 4 Seams",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122258",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Park Lane 6 Seams",
+  "name": "Park Lane 6 Seams",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#122259",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Subway Third Rail Edge",
+  "name": "Subway Third Rail Edge",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125561",
+  "nameZh": "地铁第三轨 单边",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Subway Third Rail Opposite",
+  "name": "Subway Third Rail Opposite",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125563",
+  "nameZh": "地铁第三轨 对称",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Tiled Transition",
+  "name": "Tiled Transition",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [],
+  "kinds": [
+   "other"
+  ],
+  "components": {},
+  "source": "Cities2_Data/resources.assets#125151",
+  "nameZh": "地砖过渡路面",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Boarding Lane 0",
+  "name": "Alley Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125043",
+  "nameZh": "小巷乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Parking Lane - Angled67 2.9x5.5",
+  "name": "Alley Parking Lane - Angled67 2.9x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.5
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125047",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Parking Lane - Angled67 2.9x6.5",
+  "name": "Alley Parking Lane - Angled67 2.9x6.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     6.5
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125048",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Parking Lane - Perpendicular 3x5.5",
+  "name": "Alley Parking Lane - Perpendicular 3x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     5.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125049",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Parking Lane - Perpendicular 3x6.5",
+  "name": "Alley Parking Lane - Perpendicular 3x6.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     6.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125050",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Parking Lane 2",
+  "name": "Alley Parking Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125051",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Bicycle Parking Lane - 0.25x2",
+  "name": "Bicycle Parking Lane - 0.25x2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "slotSize": [
+     0.25,
+     2.0
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122866",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Bicycle Parking Lane - 0.375x2",
+  "name": "Bicycle Parking Lane - 0.375x2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "slotSize": [
+     0.375,
+     2.0
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122867",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Bicycle Parking Lane - 0.45x2",
+  "name": "Bicycle Parking Lane - 0.45x2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 16,
+    "roadTypes": [
+     "Bicycle"
+    ],
+    "slotSize": [
+     0.44999998807907104,
+     2.0
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122868",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Boarding Lane 0",
+  "name": "Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125054",
+  "nameZh": "上客道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Gravel Boarding Lane 0",
+  "name": "Gravel Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125063",
+  "nameZh": "碎石乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Gravel Parking Lane 2",
+  "name": "Gravel Parking Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125066",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Highway Boarding Lane 0",
+  "name": "Highway Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125069",
+  "nameZh": "公路乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Boarding Lane 0",
+  "name": "Invisible Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124797",
+  "nameZh": "隐形乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Angled67 2.9x5.9",
+  "name": "Invisible Parking Lane - Angled67 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124803",
+  "nameZh": "隐形停车道 - 斜向 67 2.9x5.9",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Parallel 2.9x5.9",
+  "name": "Invisible Parking Lane - Parallel 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124804",
+  "nameZh": "隐形停车道 - 并列 2.9x5.9",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Parallel 3x7.7",
+  "name": "Invisible Parking Lane - Parallel 3x7.7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     7.699999809265137
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124805",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Parallel 4x10.5",
+  "name": "Invisible Parking Lane - Parallel 4x10.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     10.5
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124806",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 1.3x3.9",
+  "name": "Invisible Parking Lane - Perpendicular 1.3x3.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     1.2999999523162842,
+     3.9000000953674316
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124807",
+  "nameZh": "隐形停车道 - 垂直 1.3x3.9",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 2.9x5.9",
+  "name": "Invisible Parking Lane - Perpendicular 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124808",
+  "nameZh": "隐形停车道 - 垂直 2.9x5.9",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 3x7.7",
+  "name": "Invisible Parking Lane - Perpendicular 3x7.7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     7.699999809265137
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124809",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 4.7x5.9",
+  "name": "Invisible Parking Lane - Perpendicular 4.7x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.699999809265137,
+     5.900000095367432
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124810",
+  "nameZh": "隐形停车道 - 垂直 4.7x5.9",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 4x10.5",
+  "name": "Invisible Parking Lane - Perpendicular 4x10.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     10.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124811",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible Parking Lane - Perpendicular 4x13",
+  "name": "Invisible Parking Lane - Perpendicular 4x13",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     13.800000190734863
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124812",
+  "nameZh": "隐形停车道 - 垂直 4x13",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Angled67 2.9x5.9",
+  "name": "Invisible SpecialParking Lane - Angled67 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124816",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Parallel 2.9x5.9",
+  "name": "Invisible SpecialParking Lane - Parallel 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124817",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Parallel 3x7.7",
+  "name": "Invisible SpecialParking Lane - Parallel 3x7.7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     7.699999809265137
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124818",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Parallel 4x10.5",
+  "name": "Invisible SpecialParking Lane - Parallel 4x10.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     10.5
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124819",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Perpendicular 2.9x5.9",
+  "name": "Invisible SpecialParking Lane - Perpendicular 2.9x5.9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.900000095367432
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124820",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Perpendicular 3x7.7",
+  "name": "Invisible SpecialParking Lane - Perpendicular 3x7.7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     7.699999809265137
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124821",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Perpendicular 4x10.5",
+  "name": "Invisible SpecialParking Lane - Perpendicular 4x10.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     10.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124822",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Invisible SpecialParking Lane - Perpendicular 4x13",
+  "name": "Invisible SpecialParking Lane - Perpendicular 4x13",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     4.0,
+     13.800000190734863
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": true
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124823",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Parking Lane - Angled67 2.9x5.5",
+  "name": "Parking Lane - Angled67 2.9x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.5
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125079",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Parking Lane - Perpendicular 3x5.5",
+  "name": "Parking Lane - Perpendicular 3x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     5.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125080",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Parking Lane 2",
+  "name": "Parking Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125081",
+  "nameZh": "停车道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pathway Parking Lane - Angled67 2.9x5.5",
+  "name": "Pathway Parking Lane - Angled67 2.9x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     2.9000000953674316,
+     5.5
+    ],
+    "slotAngle": 67.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124824",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Pathway Parking Lane - Perpendicular 3x5.5",
+  "name": "Pathway Parking Lane - Perpendicular 3x5.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     3.0,
+     5.5
+    ],
+    "slotAngle": 90.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124825",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Public Transport Boarding Lane 0",
+  "name": "Public Transport Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124997",
+  "nameZh": "公共交通乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Boarding Lane 0",
+  "name": "Tiled Boarding Lane 0",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "ParkingLane"
+  ],
+  "kinds": [
+   "parking"
+  ],
+  "components": {
+   "ParkingLane": {
+    "roadTypeMask": 1,
+    "roadTypes": [
+     "Car"
+    ],
+    "slotSize": [
+     0.0,
+     0.0
+    ],
+    "slotAngle": 0.0,
+    "specialVehicles": false
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125088",
+  "nameZh": "地砖乘降专用道 0",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Alley Crosswalk Lane 2",
+  "name": "Alley Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125044",
+  "nameZh": "小巷斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Pedestrian Lane 0.5",
+  "name": "Alley Pedestrian Lane 0.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 0.5,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125052",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Alley Pedestrian Lane 1",
+  "name": "Alley Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125053",
+  "nameZh": "小巷人行道 1",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Boatway Edge Lane 3",
+  "name": "Boatway Edge Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 3.0,
+    "onWater": true,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#81131",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Crosswalk Lane 2",
+  "name": "Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125059",
+  "nameZh": "斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Alley Crosswalk Lane 2",
+  "name": "EU Alley Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125060",
+  "nameZh": "欧洲小巷斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Crosswalk Lane 2",
+  "name": "EU Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125061",
+  "nameZh": "欧洲斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU Highway Crosswalk Lane 2",
+  "name": "EU Highway Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125062",
+  "nameZh": "欧洲公路斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Gravel Crosswalk Lane 2",
+  "name": "Gravel Crosswalk Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125064",
+  "nameZh": "碎石斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Gravel Pedestrian Lane 0.5",
+  "name": "Gravel Pedestrian Lane 0.5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 0.5,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125067",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Gravel Pedestrian Lane 1",
+  "name": "Gravel Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125068",
+  "nameZh": "碎石人行道 1",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Highway Crosswalk Lane 2",
+  "name": "Highway Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125070",
+  "nameZh": "公路斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Highway Pedestrian Lane 2",
+  "name": "Highway Pedestrian Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125075",
+  "nameZh": "公路人行道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Pedestrian Lane 0.5",
+  "name": "Invisible Pedestrian Lane 0.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 0.5,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 122870
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124813",
+  "nameZh": "隐形步行道 0.5",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Invisible Pedestrian Lane 2",
+  "name": "Invisible Pedestrian Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 122870
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124814",
+  "nameZh": "隐形步行道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Alley Crosswalk Lane 2",
+  "name": "NA Alley Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125076",
+  "nameZh": "北美小巷斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Crosswalk Lane 2",
+  "name": "NA Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125077",
+  "nameZh": "北美斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA Highway Crosswalk Lane 2",
+  "name": "NA Highway Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125078",
+  "nameZh": "北美公路斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Park Pedestrian Lane 4",
+  "name": "Park Pedestrian Lane 4",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 4.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122260",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Park Pedestrian Lane 7",
+  "name": "Park Pedestrian Lane 7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 7.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122261",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Fishing Lane 3",
+  "name": "Pedestrian Fishing Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 3.0,
+    "onWater": false,
+    "activities": [
+     1,
+     24
+    ],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124826",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Fishing Lane 7",
+  "name": "Pedestrian Fishing Lane 7",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 7.0,
+    "onWater": false,
+    "activities": [
+     1,
+     24
+    ],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124827",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Fishing Lane 9",
+  "name": "Pedestrian Fishing Lane 9",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 9.0,
+    "onWater": false,
+    "activities": [
+     1,
+     24
+    ],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124828",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 1",
+  "name": "Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125082",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 2",
+  "name": "Pedestrian Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125083",
+  "nameZh": "人行道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 3",
+  "name": "Pedestrian Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 3.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125084",
+  "nameZh": "人行道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 4",
+  "name": "Pedestrian Lane 4",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 4.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125085",
+  "nameZh": "人行道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 5",
+  "name": "Pedestrian Lane 5",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 5.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125086",
+  "nameZh": "人行道 5",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Lane 6",
+  "name": "Pedestrian Lane 6",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 6.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125087",
+  "nameZh": "人行道 6",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Pedestrian Pavement Lane 3",
+  "name": "Pedestrian Pavement Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 3.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124829",
+  "nameZh": "人行道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Public Transport Pedestrian Lane 1",
+  "name": "Public Transport Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125002",
+  "nameZh": "公共交通人行道 1",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Seaway Edge Lane 5",
+  "name": "Seaway Edge Lane 5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 5.0,
+    "onWater": true,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125741",
+  "nameZh": "航道边缘线 5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Subway Pedestrian Lane 1",
+  "name": "Subway Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125553",
+  "nameZh": "地铁人行道 1",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Subway Pedestrian Lane 2",
+  "name": "Subway Pedestrian Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125554",
+  "nameZh": "地铁人行道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Subway Platform Lane 2",
+  "name": "Subway Platform Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125555",
+  "nameZh": "地铁站台道 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Subway Platform Lane 8",
+  "name": "Subway Platform Lane 8",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 8.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125556",
+  "nameZh": "地铁站台道 8",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Tiled Crosswalk Lane 2",
+  "name": "Tiled Crosswalk Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125090",
+  "nameZh": "地砖斑马线 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Pedestrian Lane 2",
+  "name": "Tiled Pedestrian Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125094",
+  "nameZh": "地砖人行道 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Pedestrian Lane 3",
+  "name": "Tiled Pedestrian Lane 3",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 3.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125095",
+  "nameZh": "地砖人行道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Pedestrian Lane 8",
+  "name": "Tiled Pedestrian Lane 8",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 8.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125096",
+  "nameZh": "地砖人行道 8",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Train Pedestrian Lane 1",
+  "name": "Train Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125671",
+  "nameZh": "火车人行道 1",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Train Pedestrian Lane 2",
+  "name": "Train Pedestrian Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125672",
+  "nameZh": "火车人行道 2",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLanePrefab:Train Platform Lane 2",
+  "name": "Train Platform Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 2.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125673",
+  "nameZh": "火车站台道 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Tram Pedestrian Lane 1",
+  "name": "Tram Pedestrian Lane 1",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "PedestrianLane"
+  ],
+  "kinds": [
+   "pedestrian"
+  ],
+  "components": {
+   "PedestrianLane": {
+    "widthM": 1.0,
+    "onWater": false,
+    "activities": [],
+    "notWalkLane": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125725",
+  "nameZh": "有轨电车人行道 1",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:LiftBridge02 Train Lane 4",
+  "name": "LiftBridge02 Train Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 1,
+    "trackTypes": [
+     "Train"
+    ],
+    "widthM": 4.0,
+    "maxCurviness": 1.7999999523162842,
+    "twoway": false,
+    "fallbackLane": 0,
+    "endObject": 119906
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122977",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Oneway Subway Lane 4",
+  "name": "Oneway Subway Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 4,
+    "trackTypes": [
+     "Subway"
+    ],
+    "widthM": 4.0,
+    "maxCurviness": 2.5,
+    "twoway": false,
+    "fallbackLane": 0,
+    "endObject": 119906
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125552",
+  "nameZh": "单向地铁道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Oneway Train Lane 4",
+  "name": "Oneway Train Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 1,
+    "trackTypes": [
+     "Train"
+    ],
+    "widthM": 4.0,
+    "maxCurviness": 1.7999999523162842,
+    "twoway": false,
+    "fallbackLane": 0,
+    "endObject": 119906
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125664",
+  "nameZh": "单向火车道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Oneway Tram Lane 3",
+  "name": "Oneway Tram Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 2,
+    "trackTypes": [
+     "Tram"
+    ],
+    "widthM": 3.0,
+    "maxCurviness": 10.0,
+    "twoway": false,
+    "fallbackLane": 0,
+    "endObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125720",
+  "nameZh": "单向有轨电车道 3",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Twoway Subway Lane 4",
+  "name": "Twoway Subway Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 4,
+    "trackTypes": [
+     "Subway"
+    ],
+    "widthM": 4.0,
+    "maxCurviness": 2.5,
+    "twoway": true,
+    "fallbackLane": 0,
+    "endObject": 119906
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125564",
+  "nameZh": "双向地铁道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Twoway Train Lane 4",
+  "name": "Twoway Train Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 1,
+    "trackTypes": [
+     "Train"
+    ],
+    "widthM": 4.0,
+    "maxCurviness": 1.7999999523162842,
+    "twoway": true,
+    "fallbackLane": 0,
+    "endObject": 119906
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125678",
+  "nameZh": "双向火车道 4",
+  "inDefaultState0": true
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Twoway Tram Lane 3",
+  "name": "Twoway Tram Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "TrackLane"
+  ],
+  "kinds": [
+   "track"
+  ],
+  "components": {
+   "TrackLane": {
+    "trackTypeMask": 2,
+    "trackTypes": [
+     "Tram"
+    ],
+    "widthM": 3.0,
+    "maxCurviness": 10.0,
+    "twoway": true,
+    "fallbackLane": 0,
+    "endObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125728",
+  "nameZh": "双向有轨电车道 3",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh Placeholder",
+  "name": "EU_FenceResidentialHigh Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86525",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh01",
+  "name": "EU_FenceResidentialHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86527",
+  "nameZh": "欧式混凝土砖石围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh02",
+  "name": "EU_FenceResidentialHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86531",
+  "nameZh": "欧式石头混凝土围栏与装饰支柱（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh03",
+  "name": "EU_FenceResidentialHigh03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86535",
+  "nameZh": "欧式波浪混凝土围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh04",
+  "name": "EU_FenceResidentialHigh04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86539",
+  "nameZh": "欧式混凝土砖石围栏与装饰镂空（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh05",
+  "name": "EU_FenceResidentialHigh05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86543",
+  "nameZh": "欧式混凝土围栏与装饰金属扶手（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHigh06",
+  "name": "EU_FenceResidentialHigh06",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86547",
+  "nameZh": "欧式石头围栏与瓦片屋顶（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane01",
+  "name": "EU_FenceResidentialHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124655",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane02",
+  "name": "EU_FenceResidentialHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124656",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane03",
+  "name": "EU_FenceResidentialHighLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124657",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane04",
+  "name": "EU_FenceResidentialHighLane04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124658",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane05",
+  "name": "EU_FenceResidentialHighLane05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124659",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialHighLane06",
+  "name": "EU_FenceResidentialHighLane06",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124660",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow Placeholder",
+  "name": "EU_FenceResidentialLow Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86550",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow01",
+  "name": "EU_FenceResidentialLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86552",
+  "nameZh": "欧式混凝土围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow02",
+  "name": "EU_FenceResidentialLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86556",
+  "nameZh": "欧式石头围栏与装饰支柱（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow03",
+  "name": "EU_FenceResidentialLow03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86560",
+  "nameZh": "欧式波浪混凝土围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow04",
+  "name": "EU_FenceResidentialLow04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86564",
+  "nameZh": "欧式混凝土围栏与装饰镂空（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow05",
+  "name": "EU_FenceResidentialLow05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86568",
+  "nameZh": "欧式混凝土围栏与装饰金属扶手（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLow06",
+  "name": "EU_FenceResidentialLow06",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#86572",
+  "nameZh": "欧式石头围栏与瓦片屋顶（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane01",
+  "name": "EU_FenceResidentialLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124661",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane02",
+  "name": "EU_FenceResidentialLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124662",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane03",
+  "name": "EU_FenceResidentialLowLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124663",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane04",
+  "name": "EU_FenceResidentialLowLane04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124664",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane05",
+  "name": "EU_FenceResidentialLowLane05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124665",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:EU_FenceResidentialLowLane06",
+  "name": "EU_FenceResidentialLowLane06",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124666",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh01",
+  "name": "FenceAmusementHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.44999998807907104,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122204",
+  "nameZh": "游乐园砖石围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh01 Placeholder",
+  "name": "FenceAmusementHigh01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.44999998807907104,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122228",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh02",
+  "name": "FenceAmusementHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.6000000238418579,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122205",
+  "nameZh": "游乐园压合板围栏",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh02 Placeholder",
+  "name": "FenceAmusementHigh02 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.6000000238418579,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122229",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh03",
+  "name": "FenceAmusementHigh03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.38999998569488525,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122206",
+  "nameZh": "游乐园砖石围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHigh03 Placeholder",
+  "name": "FenceAmusementHigh03 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.38999998569488525,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122230",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHighLane01",
+  "name": "FenceAmusementHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.44999998807907104,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122207",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHighLane02",
+  "name": "FenceAmusementHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.6000000238418579,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122208",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceAmusementHighLane03",
+  "name": "FenceAmusementHighLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.38999998569488525,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122209",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkHigh01",
+  "name": "FenceCityParkHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.699999988079071,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122210",
+  "nameZh": "城市公园石头围栏与金属扶手（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkHigh01 Placeholder",
+  "name": "FenceCityParkHigh01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.699999988079071,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122231",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkHighLane01",
+  "name": "FenceCityParkHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.699999988079071,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122211",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkLow01",
+  "name": "FenceCityParkLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5400000214576721,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122212",
+  "nameZh": "城市公园石头围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkLow01 Placeholder",
+  "name": "FenceCityParkLow01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5400000214576721,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122232",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceCityParkLowLane01",
+  "name": "FenceCityParkLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5400000214576721,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122213",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialHigh Placeholder",
+  "name": "FenceIndustrialHigh Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124734",
+  "nameZh": "高工业围栏占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialHigh01",
+  "name": "FenceIndustrialHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124643",
+  "nameZh": "工业链条围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialHigh02",
+  "name": "FenceIndustrialHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124644",
+  "nameZh": "工业钢铁围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialHighLane01",
+  "name": "FenceIndustrialHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124667",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialHighLane02",
+  "name": "FenceIndustrialHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124668",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialLow Placeholder",
+  "name": "FenceIndustrialLow Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124736",
+  "nameZh": "低工业围栏占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialLow01",
+  "name": "FenceIndustrialLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124645",
+  "nameZh": "工业木围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialLow02",
+  "name": "FenceIndustrialLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124646",
+  "nameZh": "工业金属围栏",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialLowLane01",
+  "name": "FenceIndustrialLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124669",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceIndustrialLowLane02",
+  "name": "FenceIndustrialLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124670",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLow01",
+  "name": "FenceNatureLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122214",
+  "nameZh": "自然保护区木桩围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLow01 Placeholder",
+  "name": "FenceNatureLow01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122233",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLow02",
+  "name": "FenceNatureLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122215",
+  "nameZh": "自然保护区木头动物围栏",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLow02 Placeholder",
+  "name": "FenceNatureLow02 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122234",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLowLane01",
+  "name": "FenceNatureLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122216",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceNatureLowLane02",
+  "name": "FenceNatureLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122217",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialHigh Placeholder",
+  "name": "FenceResidentialHigh Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124738",
+  "nameZh": "高住宅围栏占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialHigh01",
+  "name": "FenceResidentialHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124647",
+  "nameZh": "木围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialHigh02",
+  "name": "FenceResidentialHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124648",
+  "nameZh": "金属围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialHighLane01",
+  "name": "FenceResidentialHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124671",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialHighLane02",
+  "name": "FenceResidentialHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124672",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialLow Placeholder",
+  "name": "FenceResidentialLow Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124740",
+  "nameZh": "低住宅围栏占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialLow01",
+  "name": "FenceResidentialLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124649",
+  "nameZh": "木尖桩围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialLow02",
+  "name": "FenceResidentialLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124650",
+  "nameZh": "金属围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialLowLane01",
+  "name": "FenceResidentialLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.20000000298023224,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124673",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceResidentialLowLane02",
+  "name": "FenceResidentialLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124674",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceWaterfrontLow01",
+  "name": "FenceWaterfrontLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#82450",
+  "nameZh": "篱笆滨水 矮 01",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceWaterfrontLow02",
+  "name": "FenceWaterfrontLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#82454",
+  "nameZh": "篱笆滨水 矮 02",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceWaterfrontLow03",
+  "name": "FenceWaterfrontLow03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#82458",
+  "nameZh": "篱笆滨水 矮 03",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh01",
+  "name": "FenceZooHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.46000000834465027,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122218",
+  "nameZh": "动物园动物围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh01 Placeholder",
+  "name": "FenceZooHigh01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.46000000834465027,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122235",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh02",
+  "name": "FenceZooHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122219",
+  "nameZh": "动物园石头围栏与金属扶手（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh02 Placeholder",
+  "name": "FenceZooHigh02 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122236",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh03",
+  "name": "FenceZooHigh03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122220",
+  "nameZh": "动物园石头围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHigh03 Placeholder",
+  "name": "FenceZooHigh03 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122237",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHighLane01",
+  "name": "FenceZooHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.46000000834465027,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122221",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHighLane02",
+  "name": "FenceZooHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122222",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooHighLane03",
+  "name": "FenceZooHighLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5199999809265137,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122223",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLow01",
+  "name": "FenceZooLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122224",
+  "nameZh": "动物园动物围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLow01 Placeholder",
+  "name": "FenceZooLow01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122238",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLow02",
+  "name": "FenceZooLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.6100000143051147,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122225",
+  "nameZh": "动物园石头围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLow02 Placeholder",
+  "name": "FenceZooLow02 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.6100000143051147,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122239",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLowLane01",
+  "name": "FenceZooLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.20999999344348907,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122226",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:FenceZooLowLane02",
+  "name": "FenceZooLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.6100000143051147,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122227",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Ground Cable Lane 0.5",
+  "name": "Ground Cable Lane 0.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 3.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124974
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124953",
+  "nameZh": "地下电缆线路 0.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Ground Cable Lane 1",
+  "name": "Ground Cable Lane 1",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 15.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 124956,
+    "localConnectionLane2": 124953,
+    "nodeObject": 124973
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124957",
+  "nameZh": "地下电缆线路 1",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Ground Cable Lane 1.5",
+  "name": "Ground Cable Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 20.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124978
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124956",
+  "nameZh": "地下电缆线路 1.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Ground Cable Lane 8",
+  "name": "Ground Cable Lane 8",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 64,
+    "widthM": 0.0,
+    "visualCapacity": 30.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 124959,
+    "localConnectionLane2": 0,
+    "nodeObject": 124976
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124961",
+  "nameZh": "地下电缆线路 8",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Ground Cable Lane 8 - Vertical",
+  "name": "Ground Cable Lane 8 - Vertical",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 64,
+    "widthM": 0.0,
+    "visualCapacity": 30.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124976
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124959",
+  "nameZh": "地下电缆线路 8 - 垂直",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeHigh Placeholder",
+  "name": "HedgeHigh Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124742",
+  "nameZh": "高篱笆占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeHigh01",
+  "name": "HedgeHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124651",
+  "nameZh": "天然树篱（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeHigh02",
+  "name": "HedgeHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124652",
+  "nameZh": "修剪树篱（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeHighLane01",
+  "name": "HedgeHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124675",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeHighLane02",
+  "name": "HedgeHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124676",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeLow Placeholder",
+  "name": "HedgeLow Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124743",
+  "nameZh": "低篱笆占位符",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeLow01",
+  "name": "HedgeLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124653",
+  "nameZh": "天然树篱（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeLow02",
+  "name": "HedgeLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124654",
+  "nameZh": "修剪树篱（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeLowLane01",
+  "name": "HedgeLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124677",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:HedgeLowLane02",
+  "name": "HedgeLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 1.399999976158142,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124678",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:High-voltage Cable Lane",
+  "name": "High-voltage Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 64,
+    "widthM": 0.0,
+    "visualCapacity": 30.0,
+    "hanging": 0.029999999329447746,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124963",
+  "nameZh": "高压电缆线路",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Low-voltage Cable Lane",
+  "name": "Low-voltage Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 20.0,
+    "hanging": 0.029999999329447746,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124966",
+  "nameZh": "低压电缆线路",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Low-voltage Cable Lane - Small",
+  "name": "Low-voltage Cable Lane - Small",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 3.0,
+    "hanging": 0.029999999329447746,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124964",
+  "nameZh": "低压电缆线路 - 小",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh Placeholder",
+  "name": "NA_FenceResidentialHigh Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87882",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh01",
+  "name": "NA_FenceResidentialHigh01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87884",
+  "nameZh": "美式混凝土围栏与装饰镂空（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh02",
+  "name": "NA_FenceResidentialHigh02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87888",
+  "nameZh": "美式砖石围栏与装饰金属格栅（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh03",
+  "name": "NA_FenceResidentialHigh03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87892",
+  "nameZh": "美式板条木围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh04",
+  "name": "NA_FenceResidentialHigh04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87896",
+  "nameZh": "美式实心木围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHigh05",
+  "name": "NA_FenceResidentialHigh05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87900",
+  "nameZh": "美式铝制围栏（高）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHighLane01",
+  "name": "NA_FenceResidentialHighLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124679",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHighLane02",
+  "name": "NA_FenceResidentialHighLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124680",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHighLane03",
+  "name": "NA_FenceResidentialHighLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124681",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHighLane04",
+  "name": "NA_FenceResidentialHighLane04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124682",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialHighLane05",
+  "name": "NA_FenceResidentialHighLane05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5,
+    "visualCapacity": 2.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124683",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow Placeholder",
+  "name": "NA_FenceResidentialLow Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87903",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow01",
+  "name": "NA_FenceResidentialLow01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87905",
+  "nameZh": "美式混凝土围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow02",
+  "name": "NA_FenceResidentialLow02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87909",
+  "nameZh": "美式砖石围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow03",
+  "name": "NA_FenceResidentialLow03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87913",
+  "nameZh": "美式板条木围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow04",
+  "name": "NA_FenceResidentialLow04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87917",
+  "nameZh": "美式实心木围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLow05",
+  "name": "NA_FenceResidentialLow05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#87921",
+  "nameZh": "美式铝制围栏（低）",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLowLane01",
+  "name": "NA_FenceResidentialLowLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124684",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLowLane02",
+  "name": "NA_FenceResidentialLowLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.4000000059604645,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124685",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLowLane03",
+  "name": "NA_FenceResidentialLowLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124686",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLowLane04",
+  "name": "NA_FenceResidentialLowLane04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.30000001192092896,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124687",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:NA_FenceResidentialLowLane05",
+  "name": "NA_FenceResidentialLowLane05",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.5,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124688",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Oil Pipe Lane",
+  "name": "Oil Pipe Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 128,
+    "widthM": 0.0,
+    "visualCapacity": 25.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 123066
+   }
+  },
+  "source": "Cities2_Data/resources.assets#123061",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Sewage Pipe Lane 1",
+  "name": "Sewage Pipe Lane 1",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 2,
+    "widthM": 0.0,
+    "visualCapacity": 3.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124907
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124889",
+  "nameZh": "污水管道 1",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Sewage Pipe Lane 1.5",
+  "name": "Sewage Pipe Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 2,
+    "widthM": 0.0,
+    "visualCapacity": 15.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 124891,
+    "localConnectionLane2": 124889,
+    "nodeObject": 124909
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124888",
+  "nameZh": "污水管道 1.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Sewage Pipe Lane 2",
+  "name": "Sewage Pipe Lane 2",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 2,
+    "widthM": 0.0,
+    "visualCapacity": 20.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124911
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124891",
+  "nameZh": "污水管道 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Sewage Pipe Lane 4",
+  "name": "Sewage Pipe Lane 4",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 2,
+    "widthM": 0.0,
+    "visualCapacity": 25.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124913
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124893",
+  "nameZh": "污水管道 4",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining01",
+  "name": "StoneLining01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122244",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining01 Placeholder",
+  "name": "StoneLining01 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122240",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining02",
+  "name": "StoneLining02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122245",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining02 Placeholder",
+  "name": "StoneLining02 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122241",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining03",
+  "name": "StoneLining03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122246",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining03 Placeholder",
+  "name": "StoneLining03 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122242",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining04",
+  "name": "StoneLining04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.23999999463558197,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122247",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLining04 Placeholder",
+  "name": "StoneLining04 Placeholder",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.23999999463558197,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122243",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLiningLane01",
+  "name": "StoneLiningLane01",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122248",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLiningLane02",
+  "name": "StoneLiningLane02",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.25,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122249",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLiningLane03",
+  "name": "StoneLiningLane03",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122250",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:StoneLiningLane04",
+  "name": "StoneLiningLane04",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 0.23999999463558197,
+    "visualCapacity": 1.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#122251",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Stormwater Pipe Lane 1.5",
+  "name": "Stormwater Pipe Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 4,
+    "widthM": 0.0,
+    "visualCapacity": 0.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124895",
+  "nameZh": "暴雨排水管道 1.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Test Fence",
+  "name": "Test Fence",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 16,
+    "widthM": 0.10000000149011612,
+    "visualCapacity": 0.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124779",
+  "nameZh": "测试用围栏",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLanePrefab:Tiled Dummy Lane 2",
+  "name": "Tiled Dummy Lane 2",
+  "prefabType": "NetLanePrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 0,
+    "widthM": 2.0,
+    "visualCapacity": 0.0,
+    "hanging": 0.0,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125093",
+  "nameZh": "地砖虚线道 2",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Train Catenary Cable Lane",
+  "name": "Train Catenary Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 32,
+    "widthM": 0.0,
+    "visualCapacity": 10.0,
+    "hanging": 0.012000000104308128,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125666",
+  "nameZh": "火车悬链电缆道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Train Contact Cable Lane",
+  "name": "Train Contact Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 8,
+    "widthM": 0.0,
+    "visualCapacity": 15.0,
+    "hanging": 0.0010000000474974513,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125668",
+  "nameZh": "火车接触电缆道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Train Dropper Cable Lane",
+  "name": "Train Dropper Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 32,
+    "widthM": 0.0,
+    "visualCapacity": 0.0,
+    "hanging": 0.0020000000949949026,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125670",
+  "nameZh": "火车吊挂电缆道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Tram Catenary Cable Lane",
+  "name": "Tram Catenary Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 32,
+    "widthM": 0.0,
+    "visualCapacity": 10.0,
+    "hanging": 0.012000000104308128,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125722",
+  "nameZh": "有轨电车悬链电缆道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Tram Contact Cable Lane",
+  "name": "Tram Contact Cable Lane",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 32,
+    "widthM": 0.0,
+    "visualCapacity": 15.0,
+    "hanging": 0.006000000052154064,
+    "underground": false,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 0
+   }
+  },
+  "source": "Cities2_Data/resources.assets#125724",
+  "nameZh": "有轨电车接触电缆道",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Water Pipe Lane 0.5",
+  "name": "Water Pipe Lane 0.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 1,
+    "widthM": 0.0,
+    "visualCapacity": 3.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124917
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124897",
+  "nameZh": "供水管道 0.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Water Pipe Lane 1",
+  "name": "Water Pipe Lane 1",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 1,
+    "widthM": 0.0,
+    "visualCapacity": 15.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 124900,
+    "localConnectionLane2": 124897,
+    "nodeObject": 124916
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124901",
+  "nameZh": "供水管道 1",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Water Pipe Lane 1.5",
+  "name": "Water Pipe Lane 1.5",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 1,
+    "widthM": 0.0,
+    "visualCapacity": 20.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124919
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124900",
+  "nameZh": "供水管道 1.5",
+  "inDefaultState0": false
+ },
+ {
+  "id": "core:NetLaneGeometryPrefab:Water Pipe Lane 3",
+  "name": "Water Pipe Lane 3",
+  "prefabType": "NetLaneGeometryPrefab",
+  "classes": [
+   "UtilityLane"
+  ],
+  "kinds": [
+   "utility"
+  ],
+  "components": {
+   "UtilityLane": {
+    "utilityTypeMask": 1,
+    "widthM": 0.0,
+    "visualCapacity": 25.0,
+    "hanging": 0.0,
+    "underground": true,
+    "localConnectionLane": 0,
+    "localConnectionLane2": 0,
+    "nodeObject": 124921
+   }
+  },
+  "source": "Cities2_Data/resources.assets#124903",
+  "nameZh": "供水管道 3",
+  "inDefaultState0": false
+ }
+]

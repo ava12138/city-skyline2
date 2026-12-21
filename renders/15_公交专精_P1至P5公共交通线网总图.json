@@ -1,8 +1,8 @@
 {
   "file": "15_公交专精_P1至P5公共交通线网总图.png",
-  "sha256": "8f9029698926d64ed58349d0adbac680ba4f9af50727d16c087e102e71ffe0b6",
+  "sha256": "1d035a8269840b9ac6b420cd6cb9abef6af7f400db8799b25465f13be8a6d0a7",
   "title": "15｜宣彤市公交专精 v4.0 · P1–P5 全域公共交通线网",
-  "subtitle": "全网 8 BRT + 31 常规公交 + 20 微循环 + 6 电车段 + 7 地铁段 + 3 水巴 · 18 停保场 · 798 站点",
+  "subtitle": "全网 8 BRT + 33 常规公交 + 20 微循环 + 6 电车段 + 7 地铁段 + 3 水巴 · 18 停保场 · 823 站点",
   "sideHeading": "公共交通四级体系 (v4.0)",
   "renderer": "scripts/render_maps.py",
   "schemaVersion": 1,
@@ -11,6 +11,6 @@
     "traffic": "4.0",
     "zoning": "3.4"
   },
-  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
-  "buildId": "d7546a393b5c"
+  "contentHash": "de66beb82c03c6b5f06ef16757186bc705aaf94c2d2f232f3b8de58e6809367c",
+  "buildId": "de66beb82c03"
 }

@@ -13,8 +13,8 @@
         844
       ]
     ],
-    "roadAccessRef": "S2_ORG_L11",
-    "accessRef": "S2_ORG_L11"
+    "roadAccessRef": "S2_CORE_HJ6_E",
+    "accessRef": "S2_CORE_HJ6_E"
   },
   {
     "id": "FAC_GOV2",
@@ -30,8 +30,8 @@
         846
       ]
     ],
-    "roadAccessRef": "S2_ORG_L11",
-    "accessRef": "S2_ORG_L11"
+    "roadAccessRef": "S2_CORE_JE_4S",
+    "accessRef": "S2_CORE_JE_4S"
   },
   {
     "id": "FAC_EDU1",
@@ -40,15 +40,15 @@
     "layer": "fac_edu",
     "phase": 1,
     "color": "#38bdf8",
-    "notes": "现实：小学噪音小但怕堵车，藏在老城西南排屋坊的安静支路旁。\n建造：P1 把校门接望霞麓路北侧支路，家长接送在侧街短停，具体入口随街坊道路放样复核。",
+    "notes": "现实：保留已建红岩小学，按导出点定位。\n建造：从双山坊路（西坡段 30）一侧核对现有入口，不移动建筑。",
     "coords": [
       [
-        598,
-        814
+        617.1352513635975,
+        823.8725754667337
       ]
     ],
-    "roadAccessRef": "CO_S1_SOUTH",
-    "accessRef": "CO_S1_SOUTH"
+    "roadAccessRef": "S1_BUILT_029",
+    "accessRef": "S1_BUILT_029"
   },
   {
     "id": "FAC_EDU2",
@@ -64,8 +64,8 @@
         766
       ]
     ],
-    "roadAccessRef": "S1_ORG_R2",
-    "accessRef": "S1_ORG_R2"
+    "roadAccessRef": "S1_BUILT_015",
+    "accessRef": "S1_BUILT_015"
   },
   {
     "id": "FAC_EDU3",
@@ -91,15 +91,15 @@
     "layer": "fac_edu",
     "phase": 2,
     "color": "#38bdf8",
-    "notes": "现实：摆在西门户南侧产业工人花园社区内，完全在工业区上风侧，空气洁净。\n建造：P2 先留校区用地，校门接汇金街安静侧，运动场远离主干道。",
+    "notes": "现实：从原山脊退至西城生活街旁，诊所与小学共享社区步行路。\n建造：校门朝校园路，先试排主楼、操场与接送车位，复核工业污染范围。 主楼尺寸参考 core:BuildingPrefab:ElementarySchool03（6×8 格）。",
     "coords": [
       [
-        186,
-        856
+        134,
+        848
       ]
     ],
-    "roadAccessRef": "S2_ORG_L13",
-    "accessRef": "S2_ORG_L13"
+    "roadAccessRef": "S2_V09_R64",
+    "accessRef": "S2_V09_R64"
   },
   {
     "id": "FAC_EDU5",
@@ -115,8 +115,8 @@
         824
       ]
     ],
-    "roadAccessRef": "S2_ORG_L10",
-    "accessRef": "S2_ORG_L10"
+    "roadAccessRef": "S2_REST_HJX_01",
+    "accessRef": "S2_REST_HJX_01"
   },
   {
     "id": "FAC_EDU6",
@@ -137,20 +137,20 @@
   },
   {
     "id": "FAC_MED1",
-    "name": "老城社区小诊所 (P1)",
-    "shortName": "老城诊所",
+    "name": "彤湾社区诊所",
+    "shortName": "彤湾诊所",
     "layer": "fac_health",
     "phase": 1,
     "color": "#f43f5e",
-    "notes": "现实：P1 先放一间小诊所，控制维护费，服务老城中轴东段。\n建造：P1 放在商住坊沿街地块，入口接支路，救护车能到门口。",
+    "notes": "现实：保留已建美国西南医疗诊所，按导出点定位。\n建造：从朝晖街（东麓段 28）一侧核对现有入口，不移动建筑。",
     "coords": [
       [
-        678,
-        768
+        609.7092032847358,
+        728.6129246915797
       ]
     ],
-    "roadAccessRef": "S1_ORG_L4",
-    "accessRef": "S1_ORG_L4"
+    "roadAccessRef": "S1_BUILT_027",
+    "accessRef": "S1_BUILT_027"
   },
   {
     "id": "FAC_MED2",
@@ -166,8 +166,8 @@
         816
       ]
     ],
-    "roadAccessRef": "S1_ORG_L4",
-    "accessRef": "S1_ORG_L4"
+    "roadAccessRef": "S1_BUILT_020",
+    "accessRef": "S1_BUILT_020"
   },
   {
     "id": "FAC_MED3",
@@ -176,15 +176,15 @@
     "layer": "fac_health",
     "phase": 2,
     "color": "#e11d48",
-    "notes": "现实：中心医院放在站前大道和山脚高速交汇旁，急救上高速快，又不吵住宅。\n建造：P2 急诊口接站前大道，门诊和后勤分开，救护车不穿步行区。",
+    "notes": "现实：市中心医院由站前大道匝道边迁至学院南路与学院路之间，主入口朝东面向学院医务街；急救从学院南路进入，后勤从学院路进入，不直开站前大道。\n建造：P2 主楼按 core:BuildingPrefab:Hospital01 主矩形的 23 格×10 格（184×80 米，长边南北向朝街）放置；仅主体，不含扩建。四周预留 8 米院区带，东入口接 3 米 Pavement Path 步行接驳；四角点与坡差见 hospital-audit.json。",
     "coords": [
       [
-        448,
-        856
+        432.427861,
+        834.954229
       ]
     ],
-    "roadAccessRef": "AR_S2_STA",
-    "accessRef": "AR_S2_STA"
+    "roadAccessRef": "S2_V11_MED",
+    "accessRef": "S2_V11_MED"
   },
   {
     "id": "FAC_MED4",
@@ -193,15 +193,15 @@
     "layer": "fac_health",
     "phase": 2,
     "color": "#f43f5e",
-    "notes": "现实：服务西门户花园社区与货运物流工人。\n建造：P2 把门诊入口接汇金街，急救和转诊路线单独留出，后勤不穿步行区。",
+    "notes": "现实：社区诊所在校园路以北，与校门分侧开口。\n建造：从西城街北侧进出，先按救护车转向试排。",
     "coords": [
       [
         134,
-        844
+        838
       ]
     ],
-    "roadAccessRef": "S2_ORG_L9",
-    "accessRef": "S2_ORG_L9"
+    "roadAccessRef": "S2_V09_R52",
+    "accessRef": "S2_V09_R52"
   },
   {
     "id": "FAC_MED5",
@@ -222,20 +222,20 @@
   },
   {
     "id": "FAC_SAF1",
-    "name": "老城小型消防站 & 派出所 (P1)",
-    "shortName": "老城消警",
+    "name": "彤湾消防站",
+    "shortName": "彤湾消防",
     "layer": "fac_safety",
     "phase": 1,
     "color": "#fb923c",
-    "notes": "现实：摆在老城双山湾海滨商业与鞍部干道旁，P1 快速覆盖老城全部弧形街坊。\n建造：P1 消防/警务站设独立出动口接朝晖街，门前不设停车。",
+    "notes": "现实：保留已建美国东北消防站，按导出点定位。\n建造：从双山坊路（北岸段 02）一侧核对现有入口，不移动建筑。",
     "coords": [
       [
-        604,
-        728
+        595.6032980568525,
+        675.9400161790214
       ]
     ],
-    "roadAccessRef": "S1_ORG_L3",
-    "accessRef": "S1_ORG_L3"
+    "roadAccessRef": "S1_ORG_L1",
+    "accessRef": "S1_ORG_L1"
   },
   {
     "id": "FAC_SAF2",
@@ -251,8 +251,8 @@
         818
       ]
     ],
-    "roadAccessRef": "S2_ORG_R8",
-    "accessRef": "S2_ORG_R8"
+    "roadAccessRef": "S2_V09_R43",
+    "accessRef": "S2_V09_R43"
   },
   {
     "id": "FAC_SAF3",
@@ -268,8 +268,8 @@
         548
       ]
     ],
-    "roadAccessRef": "S2_ORG_R2",
-    "accessRef": "S2_ORG_R2"
+    "roadAccessRef": "S2_V09_R51",
+    "accessRef": "S2_V09_R51"
   },
   {
     "id": "FAC_SAF4",
@@ -339,8 +339,8 @@
       ]
     ],
     "retirePhase": 4,
-    "roadAccessRef": "S2_ORG_L5",
-    "accessRef": "S2_ORG_L5"
+    "roadAccessRef": "S2_V09_R50",
+    "accessRef": "S2_V09_R50"
   },
   {
     "id": "FAC_UT4",
@@ -375,8 +375,8 @@
       ]
     ],
     "retirePhase": 4,
-    "roadAccessRef": "S2_ORG_L10",
-    "accessRef": "S2_ORG_L10"
+    "roadAccessRef": "S2_V09_R14",
+    "accessRef": "S2_V09_R14"
   },
   {
     "id": "FAC_UT6",
@@ -393,26 +393,26 @@
       ]
     ],
     "retirePhase": 4,
-    "roadAccessRef": "S2_ORG_L1",
-    "accessRef": "S2_ORG_L1"
+    "roadAccessRef": "S2_V09_R50",
+    "accessRef": "S2_V09_R50"
   },
   {
     "id": "FAC_UT7",
     "name": "双山电信塔",
     "shortName": "双山电信塔",
     "layer": "fac_utility",
-    "phase": 2,
+    "phase": 1,
     "color": "#14b8a6",
-    "notes": "现实：西宣山山顶是信号制高点，能覆盖主 CBD 和老城。\n建造：P2 把电信塔放在山顶公园边缘，塔基不压山脊步道。",
+    "notes": "现实：保留东彤山北麓现有无线电塔，撤回西宣山顶新建假设。\n建造：先核对维护通道和实际覆盖，再决定宣中是否另设补点。",
     "coords": [
       [
-        564,
-        738
+        667.2113809056282,
+        771.5277128844822
       ]
     ],
-    "roadAccessRef": "S1_ORG_L5",
-    "accessRef": "S1_ORG_L5",
-    "accessStatus": "双山既有塔址参考，保护区内限既有运维"
+    "roadAccessRef": "S1_ORG_R4",
+    "accessRef": "S1_ORG_R4",
+    "accessStatus": "实建通信点，维护入口待核"
   },
   {
     "id": "FAC_UT8",
@@ -428,8 +428,8 @@
         796
       ]
     ],
-    "roadAccessRef": "S2_ORG_R6",
-    "accessRef": "S2_ORG_R6"
+    "roadAccessRef": "S2_V09_R53",
+    "accessRef": "S2_V09_R53"
   },
   {
     "id": "FAC_UT9",
@@ -455,15 +455,15 @@
     "layer": "fac_stop",
     "phase": 1,
     "color": "#2dd4bf",
-    "notes": "现实：东麓住宅先预留微循环停靠位，随入住接回 101路起步环。走朝晖街侧路，不接双山东立交匝道。\n建造：P1 站台沿双山坊路布置，候车区不占车行道，过街接人行道。",
+    "notes": "现实：东麓换乘与彤湾场站分开，衔接东坡花园里和北岸住区。\n建造：沿连接路布站，留连续人行通道去停保场和站前路，勿接高速匝道。",
     "coords": [
       [
-        722,
-        781
+        738,
+        783
       ]
     ],
-    "accessRef": "S1_ORG_R4",
-    "roadAccessRef": "S1_ORG_R4",
+    "accessRef": "CO_S1_EAST",
+    "roadAccessRef": "CO_S1_EAST",
     "accessStatus": "设施联调或需求通过后启用"
   },
   {
@@ -473,7 +473,7 @@
     "layer": "fac_hub",
     "phase": 2,
     "color": "#60a5fa",
-    "notes": "现实：西津门户东侧为宣铁 S1 线预留客站。先行公交接至宣彤站，货运总站独立进出。通勤客流达到需求后投用。\n建造：P2 先摆站房和换乘广场，再接宣铁 S1 线落客和公交折返。",
+    "notes": "现实：西津门户东侧为宣铁 S1 线预留客站。先行公交接至宣彤站，货运总站独立进出。通勤客流达到需求后投用。\n建造：P2 先摆站房和换乘广场，再接宣铁 S1 线落客和公交折返。\n重构（2026-12-19 v02）：原指向已退场的西津集疏环路，现改接 CO_S2_NW_LINK。",
     "coords": [
       [
         243,
@@ -481,7 +481,7 @@
       ]
     ],
     "accessRef": "RL_S1",
-    "roadAccessRef": "S2_ORG_R5",
+    "roadAccessRef": "CO_S2_NW_LINK",
     "accessStatus": "设施联调或需求通过后启用"
   },
   {
@@ -511,12 +511,12 @@
     "notes": "现实：P1 开 101路。站台放双山坊环岛外侧街段，预留 P2 接电车 T1 线。过街口设在车站与水街之间，站台退出环岛车流。\n建造：P1 站台沿101路布置，候车区不占车行道，过街接人行道。",
     "coords": [
       [
-        617,
-        754
+        626.3709671772428,
+        755.3234223194747
       ]
     ],
     "accessRef": "TR_BUS_P1",
-    "roadAccessRef": "S1_ORG_R1"
+    "roadAccessRef": "AR_S1_ARC"
   },
   {
     "id": "FAC_S1_BUS_S",
@@ -528,8 +528,8 @@
     "notes": "现实：服务南麓住宅和彤湾第一小学。校门一侧走连续人行道，家长接送在学校侧街短停。\n建造：P1 站台沿101路布置，候车区不占车行道，过街接人行道。",
     "coords": [
       [
-        604,
-        834.5
+        605.3921825813221,
+        838.3052990556138
       ]
     ],
     "accessRef": "TR_BUS_P1",
@@ -545,8 +545,8 @@
     "notes": "现实：服务西宣山南侧与老城商住区，步道从山脚接公园，沿线保留 P2 站台扩建空间。\n建造：P1 站台沿101路布置，候车区不占车行道，过街接人行道。",
     "coords": [
       [
-        575,
-        818
+        575.0,
+        818.0
       ]
     ],
     "accessRef": "TR_BUS_P1",
@@ -576,7 +576,7 @@
     "layer": "fac_hub",
     "phase": 2,
     "color": "#60a5fa",
-    "notes": "现实：先通西津门户至宣彤站与站前公交、电车 T1 线。站前步行空间直通站厅，出租车、网约车和送货从侧街分开进入。为 P3 的 2号线和宣铁 S2 线、P4 的 1号线、P5 的 3号线预留换乘。\n建造：P2 先摆站房和换乘广场，再接宣铁 S1 线落客和公交折返。",
+    "notes": "现实：先通西津门户至宣彤站与站前公交、电车 T1 线。站前步行空间直通站厅，出租车、网约车和送货从侧街分开进入。为 P3 的 2号线和宣铁 S2 线、P4 的 1号线、P5 的 3号线预留换乘。\n建造：P2 先摆站房和换乘广场，再接宣铁 S1 线落客和公交折返。 设施点保留换乘中心，站房试排在站前大道西侧，跨街轨道须单独架设。",
     "coords": [
       [
         455,
@@ -593,15 +593,15 @@
     "layer": "fac_hub",
     "phase": 2,
     "color": "#60a5fa",
-    "notes": "现实：沿既有交通场站放公交回车、T1 折返和外围停车换乘。公交先行，车库回场和乘客过街分开。\n建造：P2 先摆站房和换乘广场，再接电车 T1 线落客和公交折返。",
+    "notes": "现实：沿既有交通场站放公交回车、T1 折返和外围停车换乘。公交先行，车库回场和乘客过街分开。\n建造：P2 先摆站房和换乘广场，再接电车 T1 线落客和公交折返。\nAR拉直重贴（west-restructure-v02）：宣彤大道拉直后，原换乘中心 [358,808] 距新线 25.0px（>20px 换乘半径）、而南侧 旧占位路（v06b 已换新街） 站台仍在原处；换乘中心北移 7.0px 至 [359.1, 801.2]，仍位于 ZB_P2_COLLEGE_PK 内，与全部 9 个引用站台（7 条线路）距离 18.47–19.58px（≤20px）。",
     "coords": [
       [
-        358,
-        808
+        359.1,
+        801.2
       ]
     ],
     "accessRef": "TR_T1",
-    "roadAccessRef": "S2_ORG_L10"
+    "roadAccessRef": "S2_V09_R26"
   },
   {
     "id": "FAC_S2_WEST_DEPOT",
@@ -627,7 +627,7 @@
     "layer": "fac_freight",
     "phase": 2,
     "color": "#f59e0b",
-    "notes": "现实：客货分线后才投运。社会车辆禁止穿过装卸区，卡车在西津集疏环路内排队，铁路保留列车完整待避长度。\n建造：P2 货运设施接西津门户货铁接入与宣中微仓支线，卡车在内部排队，不占主路。",
+    "notes": "现实：客货分线后才投运。社会车辆禁止穿过装卸区，卡车在西津集疏环路内排队，铁路保留列车完整待避长度。\n建造：P2 货运设施接西津门户货铁接入与宣中微仓支线，卡车在内部排队，不占主路。\n重构（2026-12-19 v02）：原指向已退场的西津集疏环路，现改接 CO_S2_WG_03。",
     "coords": [
       [
         175,
@@ -635,7 +635,7 @@
       ]
     ],
     "accessRef": "RL_FRT_W_IN",
-    "roadAccessRef": "CO_W_TRUCK"
+    "roadAccessRef": "CO_S2_WG_03"
   },
   {
     "id": "FAC_S2_NW_PORT",
@@ -682,8 +682,8 @@
     "notes": "现实：电车 T1 线与半山接驳公交换乘，站台退出东湾咀立交范围，先开东湾段，再向镜湾延长。\n建造：P2 站台沿电车 T1 线布置，候车区不占车行道，过街接人行道。",
     "coords": [
       [
-        825,
-        833
+        825.0,
+        838.3
       ]
     ],
     "accessRef": "TR_T1",
@@ -2429,15 +2429,15 @@
     "phase": 3,
     "layer": "fac_utility",
     "color": "#fde047",
-    "notes": "现实：电网容量和备用电源完成联调后，接替北涧燃气机组。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。",
+    "notes": "现实：电网容量和备用电源完成联调后，接替北涧燃气机组。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。\n重构（2026-12-19 v02）：原指向已退场的西津集疏环路，现改接 AR_S2_ARC。",
     "coords": [
       [
         201,
         803
       ]
     ],
-    "accessRef": "CO_W_TRUCK",
-    "roadAccessRef": "CO_W_TRUCK",
+    "accessRef": "AR_S2_ARC",
+    "roadAccessRef": "AR_S2_ARC",
     "accessStatus": "设施联调或需求通过后启用"
   },
   {
@@ -2447,15 +2447,15 @@
     "phase": 3,
     "layer": "fac_utility",
     "color": "#fde047",
-    "notes": "现实：区域接纳与封闭转运验收后接替焚烧。环卫车辆走西津集疏环路。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。",
+    "notes": "现实：区域接纳与封闭转运验收后接替焚烧。环卫车辆走西津集疏环路。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。\n重构（2026-12-19 v02）：原指向已退场的西津集疏环路，现改接 CO_S2_NW_LINK。",
     "coords": [
       [
         244,
         777
       ]
     ],
-    "accessRef": "CO_W_TRUCK",
-    "roadAccessRef": "CO_W_TRUCK",
+    "accessRef": "CO_S2_NW_LINK",
+    "roadAccessRef": "CO_S2_NW_LINK",
     "accessStatus": "设施联调或需求通过后启用"
   },
   {
@@ -2465,15 +2465,15 @@
     "phase": 3,
     "layer": "fac_utility",
     "color": "#fde047",
-    "notes": "现实：外输管线、接纳能力及应急储存验收后，关闭北涧旧厂。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。",
+    "notes": "现实：外输管线、接纳能力及应急储存验收后，关闭北涧旧厂。\n建造：P3 按服务半径放西津集疏环路旁，留检修侧院和安全间距。\n重构（2026-12-19 v02）：原指向已退场的西津集疏环路，现改接 CO_S2_NW_LINK。",
     "coords": [
       [
         242,
         816
       ]
     ],
-    "accessRef": "CO_W_TRUCK",
-    "roadAccessRef": "CO_W_TRUCK",
+    "accessRef": "CO_S2_NW_LINK",
+    "roadAccessRef": "CO_S2_NW_LINK",
     "accessStatus": "设施联调或需求通过后启用"
   },
   {
@@ -2493,5 +2493,39 @@
     "roadAccessRef": "CO_S1_CAPE",
     "notes": "现实：从彤湾岬角路转步行进入老港湾滨海公园北端，保持透水步道，岬尖和两侧自然岸坡保留。\n建造：P1 入口接彤湾岬角路人行道，园内步道透水，岸线留退界。",
     "accessStatus": "P1 核对岸坡安全及入口步行衔接"
+  },
+  {
+    "id": "FAC_S1_POLICE",
+    "name": "彤湾派出所",
+    "shortName": "彤湾警务",
+    "layer": "fac_safety",
+    "phase": 1,
+    "color": "#fb923c",
+    "notes": "现实：保留已建中式派出所，按导出点定位。\n建造：从双山坊路（北岸段 02）一侧核对现有入口，不移动建筑。",
+    "coords": [
+      [
+        592.8624017328439,
+        672.4367904433159
+      ]
+    ],
+    "roadAccessRef": "S1_ORG_L1",
+    "accessRef": "S1_ORG_L1"
+  },
+  {
+    "id": "FAC_S2_V11_MED_STOP",
+    "name": "中心医院公交站",
+    "shortName": "中心医院",
+    "layer": "fac_stop",
+    "phase": 2,
+    "color": "#2dd4bf",
+    "coords": [
+      [
+        448.6524,
+        841.3904
+      ]
+    ],
+    "notes": "现实：微3路中心医院站沿用原站位，服务迁建后的市中心医院。\n建造：P2 原站牌不动，补作设施参照；通过东侧3米铺装步道接医院东入口，不穿院区。",
+    "accessRef": "TR_MB03",
+    "roadAccessRef": "AR_S2_STA"
   }
 ]

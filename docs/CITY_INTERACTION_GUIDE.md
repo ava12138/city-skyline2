@@ -43,13 +43,13 @@
 
 ### P0-1 从线/站点上拖动不能平移
 
-- 现状：所有要素在 `mousedown` 就选中并 `stopPropagation`（[traffic-layer.ts](../../src/pages/city/traffic-layer.ts) 的 `bindFeat`，`sites.ts` 的 `g.onmousedown`），所以从线、站点、立交上按下拖动不会触发 `camera.beginPan`（[main.ts](../../src/pages/city/main.ts) 的 `viewport.onmousedown`）。
+- 现状：所有要素在 `mousedown` 就选中并 `stopPropagation`（[traffic-layer.ts](../src/pages/city/traffic-layer.ts) 的 `bindFeat`，`sites.ts` 的 `g.onmousedown`），所以从线、站点、立交上按下拖动不会触发 `camera.beginPan`（[main.ts](../src/pages/city/main.ts) 的 `viewport.onmousedown`）。
 - 实测：从一条线上按住拖 96px，`#stage` 的 transform 不变；从空白拖才平移。
 - 影响：高倍缩放时道路/轨道/线路密布，几乎找不到空白，平移非常别扭。
 
 ### P0-2 骨架模式的底纹道路仍可点
 
-- 原始现状：`is-context` 只是 `opacity: .16`（[style.css](../../src/pages/city/style.css)），`pointer-events` 仍是 `auto`。
+- 原始现状：`is-context` 只是 `opacity: .16`（[style.css](../src/pages/city/style.css)），`pointer-events` 仍是 `auto`。
 - 实测：能选中几乎看不见的 `road_local`，而不是上面亮着的主干/快速路。
 - **第一版修法（已废弃）**：把底纹整条踢出拾取。副作用是"看得见却点不动"——底纹仍画在屏幕上，
   hover 没提示、点下去没反应，用户只会认为 bug；且同一个 0.16 的视觉，有的能点（岸线关联支道、被选中项）有的不能点。
@@ -77,7 +77,7 @@
 - 没有 hover 预览：用户点之前不知道会选中谁。
 - 隐藏某类图层后，选中项还留在检查器里（形状已消失），状态不一致。
 - 第二次点击同一点会取消选中，和“同址循环”的预期冲突（改 P1 时要统一）。
-- 分屏对比是只读的（`pointer-events: none`），不要在这里加拾取。
+- 普通阶段分屏 / 提案对比的右半是只读的（`pointer-events: none`），不要在这里加拾取；提案对比左半「当前规划·实建为准」的实建观测道路是唯一例外（`obs-road`，见 §3.1）。
 
 ---
 
@@ -96,6 +96,20 @@
    `设施/站点 > 立交 > 地铁 > 电车 > BRT > 铁路 > 高速 > 快速 > 主干 > 绿道 > 支路 > 街坊路 > 公交/微循环`；同优先级按距离近者优先。
 4. **同址选单**：候选 ≥2 时，在鼠标旁弹一个紧凑列表（最多 5–6 条，带类型色块 / 名称 / `P阶段` / `id`），点哪条选哪条；Esc 或点空白关闭。选单不改变地图视野，只调用现有 `setSelection`。
 5. **检查器“同址要素”列表**：选中后，在右栏顶部列出同一位置附近的其他候选（同一套收集逻辑，容差可放宽到 12px），可一键切换；这也是发现“被盖住的线”的主要出口。
+
+**实建观测道路（`obs-road`，2026-12 增量）**：
+- 单视图与**提案对比左半**（`state.proposal && !state.proposal.cartoRoads`，且地图 `x ≤ compare.split`）把
+  `observedRoadPickTargets()`（Carto 原始折点；过滤与 `drawObserved` 同：`groups.road` / `visTrafficSub` / `phaseOnly`，用地模式 `contextOnly` 不登记）
+  并入 `pickTargets()`；`kind` 为 `obs-road`，优先级取 `priorityOfSubType()`（与同等级规划路同档、按距离排序），
+  同一位置就和规划要素一起进同址选单 / 同址列表 / Alt+↑↓。拾取只认几何数据，不依赖 DOM：SVG / canvas 两种渲染器都成立
+  （观测层本身始终是 SVG DOM；hover 走 `#hover-geo`）。
+- 对比模式只有左半可拾取（`comparePickContext()` / `pickingAllowedAt()`）；普通阶段分屏与提案右半仍不拾取；点空白左半清空选中。
+- URL：`sel=<CartoID>&kind=obsroad`（也接受 `kind=obs-road` / 只带 CR 前缀的 `sel=`）；切换提案时保留选中，并在需要时把卷帘推到选中路之后。
+- 右栏 `#obs-form`：游戏道路名 / 实际等级 / 实建长度（折点 × 10.05 m）/ Carto ID / 分区与导出日 / 映射状态 / 对应规划道路。
+  映射读 `carto-links.roads.built`（best correspondence）与 `roads.plan[planId].state`（built / partial / planned；无记录 = 未建，
+  不冒充 built），两者都没有才是 orphan。实建观测没有规划 notes；`#btn-obs-goto-plan` 会切到映射的规划道路（对比中会退出对比）。
+  反向：选中已建 / 部分已建的规划路时，`decorateObservedSelection()` 顺 `link.built` 点亮对应的实建几何。
+- 选中态：`.obs-road.is-obs-selected` + `#svg-main.has-obs-selection`（DOM 类两种渲染器一致）+ `selection-extra` 暖色光晕与 `sel-tag`。
 
 ### 3.2 手势：点击 vs 平移
 
@@ -218,7 +232,7 @@ export function collectCandidates(ctx, mapPoint, opts): PickCandidate[];
 
 ### 4.7 分屏 / 绘制 / 编辑
 
-- `state.compare.on`：不进入拾取（场景本身 `pointer-events: none`）。
+- `state.compare.on`：不进入拾取（场景本身 `pointer-events: none`）。例外：提案对比左半（`comparePickContext()` 且 `x ≤ split`）的实建观测道路可拾取（`obs-road`）；右半 / 普通分屏仍只读。
 - `state.tool` 为 `draw_line / draw_point / add_fac`：跳过拾取，保留落点；用 4px 阈值防误落。
 - `edit` 工具：顶点/中点 handle 先命中（它们有独立 `onmousedown`），命中 handle 时不进入拾取；否则照常拾取。
 - `state.tool` 为 `select` 时才启用同址选单。
@@ -249,6 +263,7 @@ export function collectCandidates(ctx, mapPoint, opts): PickCandidate[];
   ③ 断言 ④支道 `road_collector` 在 skeleton 与 full 两种读法下**登记数量一致且全部可点**（它是骨架成员，不是底纹）。
 - 空白：点空白后 `#insp-empty` 可见。
 - 分屏：`chk-compare` 打开后点击场景，断言选中不变。
+- 提案对比（若 `/api/proposals` 有提案）：左半 `obs-road` = 全部 967、右半 0、左规划层无 built 规划线；点实建路选中 `obs-road` 且右栏出实建详情（含 Carto ID / 等级 / 长度 / 映射）；退出提案、普通分屏、单视图回归（`tools/smoke.mjs` 的 proposal compare as-built 段）。
 - 绘制/编辑：现有绘制与顶点编辑断言保持通过。
 - 隐藏图层：关闭某类后，断言“选中已隐藏”提示或选中已清除（按最终选择实现）。
 

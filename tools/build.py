@@ -20,6 +20,8 @@ CONTENT_DIR = os.path.join(BASE_DIR, "content")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RENDERS_DIR = os.path.join(BASE_DIR, "renders")
 MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.json")
+CARTO_LINKS_PATH = os.path.join(DATA_DIR, "carto-links.json")
+CARTO_SNAPSHOT_PATH = os.path.join(DATA_DIR, "carto-current.json")
 SUMMARY_PATH = os.path.join(DATA_DIR, "summary.json")
 MAP_META_PATH = os.path.join(CONTENT_DIR, "map.json")
 MAP_MASTER = os.path.join(BASE_DIR, "assets", "map-master.jpg")
@@ -242,6 +244,25 @@ def check_manifest(expected):
     return ok
 
 
+
+def carto_links_text(datasets, manifest):
+    """Derived snapshot↔plan correspondence (tools/carto_links.py), kept in sync with content.
+
+    None when there is no reviewed Carto snapshot: the workbench then falls back
+    to the planning-only scene (no observation layer, no road substitution).
+    """
+    if not os.path.exists(CARTO_SNAPSHOT_PATH):
+        return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import carto_links
+
+    with open(CARTO_SNAPSHOT_PATH, "r", encoding="utf-8") as f:
+        snapshot = json.load(f)
+    links = carto_links.build_links(snapshot, datasets["traffic"], datasets["zoning"]["facilities"])
+    links["contentHash"] = manifest["contentHash"]
+    return json.dumps(links, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+
+
 def main():
     check = "--check" in sys.argv[1:]
     no_data = "--no-data" in sys.argv[1:]
@@ -290,8 +311,18 @@ def main():
 
     manifest = make_manifest(datasets)
 
+    links_text = carto_links_text(datasets, manifest)
+
     if check:
         ok = check_manifest(manifest) and ok
+        if links_text is not None:
+            current = ""
+            if os.path.exists(CARTO_LINKS_PATH):
+                with open(CARTO_LINKS_PATH, "r", encoding="utf-8") as f:
+                    current = f.read()
+            if current != links_text:
+                fail("generated file is stale: data/carto-links.json (run python tools/build.py)")
+                ok = False
         if ok:
             print("[OK] generated files and manifest are in sync")
             print("     contentHash=" + manifest["contentHash"][:16] + "...")
@@ -304,6 +335,10 @@ def main():
     print("     contentHash=" + manifest["contentHash"][:16] + "...")
     print("     buildId=" + manifest["buildId"])
     print("     counts=" + json.dumps(manifest["counts"], ensure_ascii=False))
+    if links_text is not None:
+        with open(CARTO_LINKS_PATH, "w", encoding="utf-8", newline="\n") as f:
+            f.write(links_text)
+        print("[OK] wrote data/carto-links.json")
     return 0
 
 

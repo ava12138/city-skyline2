@@ -354,7 +354,7 @@ diff 抓不到的两件事，用别的办法兜：
 5. **`geomOf()` 缓存**：街区 points/面积/质心/包围盒都缓存，几何一变必须 `markGeometryDirty()`。
 6. **`bumpDataVersion()`**：任何编辑后它会让 `cityIndex` 重建；canvas 缓存也必须挂在这上面失效。
 7. **`state.scenePhase`**：`buildScene()` 期间各图层靠它读同一阶段；拆成 collect/paint 两段后要保持同样的时序。
-8. **分屏只读**：`state.compare.on` 时场景 `pointer-events: none`、不拾取；canvas 版不要在这里加交互。
+8. **分屏只读**：`state.compare.on` 时场景 `pointer-events: none`、不拾取。唯一例外是提案对比左半（`proposal && !cartoRoads` 且 `x ≤ split`）的实建观测道路 → `obs-road`：拾取候选来自 `observedRoadPickTargets()` 的几何数据（不依赖 DOM，SVG / canvas 同口径），右半提案与普通阶段分屏仍只读（见 CITY_INTERACTION_GUIDE §3.1）。
 9. **不透明度滑杆**：现在是只改图层组 `opacity`（0.2 ms），canvas 版要能实时改两组 alpha 而不重画整个场景（或重画，但 2.6 ms 也能接受——先测再定）。
 10. **阶段淡入**：`replayPhaseFade()` 用 rAF 重启，不要加回 `getBoundingClientRect()` 强迫回流。
 

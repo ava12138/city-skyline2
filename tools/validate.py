@@ -25,10 +25,10 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_closing, binary_dilation, binary_opening, distance_transform_edt, label
 from shapely import box, union_all
 from shapely.errors import GEOSException
-from shapely.geometry import Point
+from shapely.geometry import Point, LineString, Polygon
 from shapely.validation import explain_validity
 
-from district_geometry import district_shape, mask_shape, polygon_rings
+from district_geometry import district_shape, mask_shape, polygon_rings, twin_hills_core, twin_hills_shoulder
 from transit_geometry import (
     SNAP_TOL,
     dist as tg_dist,
@@ -303,6 +303,10 @@ def check_ui_contract(strategy, traffic, zoning):
             err("traffic feature %s: deferred must be boolean" % f.get("id"))
         if f.get("linkedShoreId") and f.get("linkedShoreId") not in shore_ids:
             err("traffic feature %s: linkedShoreId not found %s" % (f.get("id"), f.get("linkedShoreId")))
+        if "widthM" in f and f.get("widthM") is not None:
+            wm = f.get("widthM")
+            if not is_num(wm) or wm < 2 or wm > 80:
+                err("traffic feature %s: widthM must be numeric in [2, 80]" % f.get("id"))
 
     zoning_ui = zoning.get("meta", {}).get("ui", {})
     zviews = zoning_ui.get("views", [])
@@ -550,10 +554,15 @@ def check_geometry(strategy, traffic, zoning):
                 for hole in holes:
                     eco_mask &= ~poly_mask(hole, w, h)
 
-    yy, xx = np.mgrid[0:h, 0:w]
-    hill_mask = ((xx - 564.0) ** 2 + (yy - 738.0) ** 2 <= 26.0 ** 2) | (
-        (xx - 675.0) ** 2 + (yy - 803.0) ** 2 <= 28.0 ** 2
-    )
+    # Carto edges can be narrower than a pixel. Use exact intersections for the
+    # surveyed boundaries, including roads crossing a thin spur between samples.
+    hill_core = twin_hills_core()
+    hill_shoulder = twin_hills_shoulder()
+
+    def coverage(footprint, zone):
+        if not footprint.area or not footprint.intersects(zone):
+            return 0.0
+        return footprint.intersection(zone).area / footprint.area * 100
 
     for b in zoning["blocks"]:
         mask = poly_mask(b["coords"], w, h)
@@ -563,26 +572,44 @@ def check_geometry(strategy, traffic, zoning):
             continue
         water_pct = float((mask & water).sum()) / total * 100.0
         eco_pct = float((mask & eco_mask).sum()) / total * 100.0
-        hill_pct = float((mask & hill_mask).sum()) / total * 100.0
+        footprint = Polygon(b["coords"]).buffer(0) if len(b["coords"]) >= 3 else Polygon()
+        hill_pct = coverage(footprint, hill_core)
+        hill_shoulder_pct = coverage(footprint, hill_shoulder)
         if water_pct >= 2.0:
             err("zoning %s: water coverage %.2f%% >= 2%%" % (b.get("id"), water_pct))
         if eco_pct > 1.0:
             err("zoning %s: ECO overlap %.2f%% > 1%%" % (b.get("id"), eco_pct))
         if b.get("zoneType") != "park_civic" and hill_pct > 0.5:
-            err("zoning %s: twin-hill overlap %.2f%% > 0.5%%" % (b.get("id"), hill_pct))
+            err("zoning %s: twin-hill core overlap %.2f%% > 0.5%%" % (b.get("id"), hill_pct))
+        if hill_shoulder_pct > 0.5:
+            warn("zoning %s: twin-hill shoulder coverage %.2f%% (advisory only; review siting)" % (
+                b.get("id"), hill_shoulder_pct))
 
     for f in zoning["facilities"]:
         px, py = f["coords"][0]
         ix, iy = int(round(px)), int(round(py))
         if 0 <= iy < h and 0 <= ix < w and water[iy, ix]:
             err("zoning %s: facility falls in water at (%s,%s)" % (f.get("id"), px, py))
+        if hill_core.covers(Point(px, py)):
+            err("zoning %s: facility inside twin-hill core at (%s,%s)" % (f.get("id"), px, py))
+        elif hill_shoulder.covers(Point(px, py)):
+            warn("zoning %s: facility in twin-hill shoulder at (%s,%s) (advisory only)" % (
+                f.get("id"), px, py))
 
-    forbidden_by_type = {"road_local": water | eco_mask | hill_mask, "water_ferry": ~water}
+    forbidden_by_type = {"road_local": water | eco_mask, "water_ferry": ~water}
     for f in traffic["features"]:
         subtype = f.get("subType")
-        if subtype not in forbidden_by_type or f.get("type") != "polyline":
+        if f.get("type") != "polyline" or len(f.get("coords", [])) < 2:
             continue
         coords = f["coords"]
+        if subtype in {"road_local", "road_greenway"}:
+            centerline = LineString(coords)
+            if centerline.intersects(hill_core):
+                err("traffic %s: %s enters twin-hill core" % (f.get("id"), subtype))
+            if centerline.intersects(hill_shoulder):
+                warn("traffic %s: %s touches twin-hill shoulder (advisory only)" % (f.get("id"), subtype))
+        if subtype not in forbidden_by_type:
+            continue
         forbidden = forbidden_by_type[subtype]
         for a, b in zip(coords, coords[1:]):
             count = max(2, math.ceil(math.dist(a, b) * 4) + 1)

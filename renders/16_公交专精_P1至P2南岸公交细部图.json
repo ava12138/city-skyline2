@@ -1,6 +1,6 @@
 {
   "file": "16_公交专精_P1至P2南岸公交细部图.png",
-  "sha256": "7c208de1329b478acdd664f40d846bd675a98e36aac160cb946cc798edecde0e",
+  "sha256": "14dc96d3c8fbfb2a31649ff2726e11cb5f1dbe55e47b97f73f33e6f936d377ab",
   "title": "16｜宣彤市公交专精 v4.0 · P1–P2 南岸起步公交线网细部",
   "subtitle": "P1 彤湾 101/102 + 微1/微2 起步 · P2 宣中/东湾扩容 BRT 1 + T1 + 103–110 + 微3–微6",
   "sideHeading": "P1–P2 南岸公交落地要点",
@@ -11,6 +11,6 @@
     "traffic": "4.0",
     "zoning": "3.4"
   },
-  "contentHash": "d7546a393b5ccf2533269b3e271bbe7bb2e82daf63d196db56fbc5ae57c3b75d",
-  "buildId": "d7546a393b5c"
+  "contentHash": "de66beb82c03c6b5f06ef16757186bc705aaf94c2d2f232f3b8de58e6809367c",
+  "buildId": "de66beb82c03"
 }

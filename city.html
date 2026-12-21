@@ -71,6 +71,7 @@
       <span>视图</span>
       <select id="view-select" aria-label="工程视图"></select>
     </label>
+    <span class="built-only">全城实建 · 只读　滚轮缩放，拖动平移，点选查看</span>
     <span class="cmd-sep" aria-hidden="true"></span>
     <span class="cmd-label">编辑</span>
     <div class="btn-group" id="tool-group">
@@ -128,6 +129,13 @@
   <div class="workspace">
 
     <aside class="rail rail-left" aria-label="城市建设视图与编辑">
+      <section class="card built-only">
+        <div class="card-title">彤湾区 · 实建</div>
+        <p>Carto 导出于 <b id="built-date"></b></p>
+        <p>当前为 2026-12-15 全城 Carto 实建快照。切换 P1–P5 查看规划，已建道路/建筑仍按同一观测层显示。</p>
+        <button id="built-focus" type="button">定位全城</button>
+        <button id="built-plan" type="button">查看 P1 规划</button>
+      </section>
       <div class="rail-head">
         <span class="eyebrow">City workbench</span>
         <b id="rail-head-mode">综合视图</b>
@@ -146,7 +154,12 @@
           <label>左 <select id="cmp-left" aria-label="左侧阶段"></select></label>
           <label>右 <select id="cmp-right" aria-label="右侧阶段"></select></label>
         </div>
-        <input type="range" id="split-slider" class="compare-slider" min="300" max="1300" value="800" disabled aria-label="分屏分界线位置" />
+        <label class="compare-proposal"><span>提案对比</span><select id="proposal-select" aria-label="对比未应用提案"><option value="">无（仅阶段对比）</option></select></label>
+        <div id="proposal-banner" class="proposal-banner" hidden>
+          <span id="proposal-banner-text"></span>
+          <button type="button" id="btn-exit-proposal">退出</button>
+        </div>
+        <input type="range" id="split-slider" class="compare-slider" min="0" max="1600" step="1" value="800" disabled aria-label="分屏分界线位置" />
       </section>
 
       <!-- 综合：筛选 + 定位 -->
@@ -279,6 +292,19 @@
     </main>
 
     <aside class="rail rail-right" aria-label="城市建设要素与使用指南">
+      <section class="card built-only">
+        <div class="card-title">实建要素</div>
+        <p id="built-info">点选道路、建筑或设施查看导出名称。</p>
+        <p>道路按中心线示意，建筑按实际轮廓展示。切换「用地」看已划格子。公交线请在规划阶段查看。</p>
+        <div class="built-key">
+          <span style="--swatch:#a3d8ac">住宅</span><span style="--swatch:#82c6f4">商业</span>
+          <span style="--swatch:#cdadf6">办公</span><span style="--swatch:#6ddcc8">商住</span>
+          <span style="--swatch:#e1dfcf">其他建筑</span><span style="--swatch:#095666">设施点</span>
+        </div>
+      </section>
+      <div class="ai-context-bar">
+        <button id="btn-copy-ai" type="button" class="ai-copy-btn" title="复制当前选中要素或光标坐标的 AI 上下文 (Y)">复制 AI 上下文 <kbd>Y</kbd></button>
+      </div>
       <div class="card" id="insp-empty">
         <div class="card-title" id="guide-title">城市建设使用指南</div>
         <div id="guide-body"></div>
@@ -355,6 +381,24 @@
         <div class="field"><label>说明</label><textarea id="sf-notes" readonly></textarea></div>
       </div>
 
+      <div class="card" id="obs-form" style="display:none;">
+        <div class="card-title">
+          <span>实建道路详情</span>
+          <span class="insp-actions"><button id="obs-clear-sel" type="button">取消选择</button></span>
+        </div>
+        <p class="rail-copy obs-readonly-note">Carto 实建观测 · 只读证据，不是规划稿；不含规划路的 notes / 设计文本。</p>
+        <div class="field"><label>游戏道路名</label><input id="of-name" readonly /></div>
+        <div class="field"><label>实际等级</label><input id="of-grade" readonly /></div>
+        <div class="shore-stats obs-stats">
+          <div><span>实建长度</span><b id="of-length">--</b></div>
+          <div><span>Carto ID</span><b id="of-id">--</b></div>
+        </div>
+        <div class="field"><label>所属分区 / 导出日</label><input id="of-source" readonly /></div>
+        <div class="field"><label>映射状态（carto-links）</label><input id="of-status" readonly /></div>
+        <div class="field"><label>对应规划道路</label><input id="of-plan" readonly /></div>
+        <button id="btn-obs-goto-plan" class="link-button" type="button" hidden>查看规划道路</button>
+        <p class="rail-copy" id="of-plan-note"></p>
+      </div>
       <div class="card" id="z-insp-form" style="display:none;">
         <div class="card-title">
           <span>街区 / 设施详情</span>

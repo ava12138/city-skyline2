@@ -18,7 +18,7 @@ OUT_DIR = CONTENT_DIR if APPLY else GENERATED_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 sys.path.insert(0, os.path.join(BASE_DIR, "tools"))
 from enrich_ui_contract import enrich_traffic
-from district_geometry import district_mask
+from district_geometry import district_mask, twin_hills_mask
 
 # 1. Load master map and build clean water & buildable terrain masks (AGENTS.md §2)
 im = np.array(Image.open(os.path.join(BASE_DIR, "assets", "map-master.jpg")), dtype=float)
@@ -55,9 +55,8 @@ for feat in STRATEGY["features"]:
         ECO_MASK |= poly_to_mask(feat["coords"])
 
 yy, xx = np.mgrid[0:H, 0:W]
+ECO_MASK |= twin_hills_mask("core", (H, W))
 for hx, hy, hr in [
-    (564, 738, 26),   # 西宣山
-    (675, 803, 28),   # 东彤山
     (1255, 516, 48),  # 东屿岛主峰
     (1366, 194, 24),  # 双镜湖
     (990, 1085, 32),  # 松涛南丘

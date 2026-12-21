@@ -304,7 +304,7 @@ def draw_shorelines_layer(ov, shorelines, scale, offset, max_phase=5):
         "natural_shore": ((52, 211, 153, 210), True, 3),
     }
     for sh in shorelines:
-        if not sh.get("phase", 5) <= max_phase < sh.get("retirePhase", 6):
+        if not sh.get("phase", 5) <= max_phase < (sh.get("retirePhase") or 6):
             continue
         pts = tx_pts(sh.get("coords", []), scale, offset)
         if len(pts) < 2:
@@ -529,7 +529,7 @@ def main():
                     dz.polygon(boundary, fill=(5, 150, 105, 32))
                     dz.line(boundary + [boundary[0]], fill=(52, 211, 153, 238), width=3)
 
-        blocks = [b for b in zoning["blocks"] if b["phase"] <= phase < b.get("retirePhase", 6)]
+        blocks = [b for b in zoning["blocks"] if b["phase"] <= phase < (b.get("retirePhase") or 6)]
         for b in blocks:
             pts = tx_pts(b["coords"], scz, ofz)
             col = zt_map[b["zoneType"]]["color"]
@@ -559,7 +559,7 @@ def main():
             lbl_font_blk = get_font(13 if phase == 2 else 14, bold=True)
             lbl_font_fac = get_font(12 if phase == 2 else 13, bold=True)
             for fac in zoning["facilities"]:
-                if not fac["phase"] <= phase < fac.get("retirePhase", 6):
+                if not fac["phase"] <= phase < (fac.get("retirePhase") or 6):
                     continue
                 px, py = tx_pts(fac["coords"], scz, ofz)[0]
                 if 15 <= px <= ovz.width - 15 and 15 <= py <= ovz.height - 15:

@@ -14,7 +14,7 @@
 
 export type PickShape = "line" | "point" | "area";
 
-export type PickSelectionKind = "feature" | "shore" | "block" | "facility";
+export type PickSelectionKind = "feature" | "shore" | "block" | "facility" | "obs-road";
 
 export interface PickSelection {
   kind: PickSelectionKind;
@@ -25,7 +25,7 @@ export interface PickSelection {
 
 /** 一个"可以被点到"的对象。由图层绘制时登记。 */
 export interface PickTarget {
-  kind: "feature" | "shore" | "block" | "facility";
+  kind: "feature" | "shore" | "block" | "facility" | "obs-road";
   /** 对象 id（要素 / 岸段 / 街区 / 设施）。 */
   id: string;
   name: string;

@@ -3,7 +3,7 @@
  * Local workbench server: static Vite output + read-only plan API.
  * One Node process, zero runtime dependencies.
  */
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,8 @@ const shouldOpen = args.includes("--open");
 const CONTENT_DIR = join(PROJECT_ROOT, "content");
 const DATA_DIR = join(PROJECT_ROOT, "data");
 const MANIFEST_PATH = join(PROJECT_ROOT, "manifest.json");
+const PROPOSALS_DIR = join(PROJECT_ROOT, ".plan", "proposals");
+const PROPOSAL_ID_RE = /^[A-Za-z0-9._-]+$/;
 const DATASETS = new Set(["strategy", "traffic", "zoning", "lexicon"]);
 
 const MIME = {
@@ -89,6 +91,58 @@ function readZoning() {
     if (existsSync(path)) zoning[collection] = readJson(path);
   }
   return zoning;
+}
+
+function readZoningFromDir(dir) {
+  const zoning = { ...readJson(join(dir, "zoning.json")) };
+  for (const collection of ["blocks", "facilities"]) {
+    const shard = join(dir, `zoning.${collection}.json`);
+    if (existsSync(shard)) zoning[collection] = readJson(shard);
+  }
+  return zoning;
+}
+
+function isValidProposalId(id) {
+  return PROPOSAL_ID_RE.test(id) && id !== "." && id !== ".." && !id.includes("..");
+}
+
+function listProposals() {
+  if (!existsSync(PROPOSALS_DIR)) return [];
+  const proposals = [];
+  for (const entry of readdirSync(PROPOSALS_DIR, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !isValidProposalId(entry.name)) continue;
+    const dir = join(PROPOSALS_DIR, entry.name);
+    const proposalPath = join(dir, "proposal.json");
+    const contentPath = join(dir, "content");
+    if (!existsSync(proposalPath) || !existsSync(contentPath)) continue;
+    try {
+      if (!statSync(contentPath).isDirectory()) continue;
+      const stat = statSync(proposalPath);
+      const doc = readJson(proposalPath);
+      if (!doc || typeof doc !== "object") continue;
+      proposals.push({
+        id: entry.name,
+        title: typeof doc.title === "string" ? doc.title : "",
+        reason:
+          typeof doc.reason === "string"
+            ? doc.reason
+            : typeof doc.summary === "string"
+              ? doc.summary
+              : "",
+        createdAt:
+          typeof doc.createdAt === "string"
+            ? doc.createdAt
+            : new Date(stat.mtimeMs).toISOString(),
+        operationCount: Array.isArray(doc.operations) ? doc.operations.length : 0,
+        hasPreview: existsSync(join(dir, "preview.png")),
+        mtimeMs: stat.mtimeMs,
+      });
+    } catch {
+      /* skip malformed proposal entries */
+    }
+  }
+  proposals.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return proposals;
 }
 
 function stateSignature(datasets) {
@@ -167,6 +221,26 @@ function handleApi(req, res, url, pathname) {
       });
       return;
     }
+    if (pathname === "/api/as-built") {
+      const file = join(DATA_DIR, "carto-current.json");
+      const snapshot = existsSync(file) ? readJson(file) : null;
+      const map = readJson(join(CONTENT_DIR, "map.json"));
+      if (!snapshot || snapshot.mapId !== map.mapId || snapshot.masterHash !== map.masterHash) {
+        sendJson(res, null);
+        return;
+      }
+      // Same-dated link table (tools/carto_links.py). The snapshot stays untouched; links ride along.
+      let links = null;
+      try {
+        const linkFile = join(DATA_DIR, "carto-links.json");
+        const candidate = existsSync(linkFile) ? readJson(linkFile) : null;
+        if (candidate && candidate.exported === snapshot.roads.exported) links = candidate;
+      } catch (error) {
+        /* a broken link file must not break the observation view */
+      }
+      sendJson(res, links ? { ...snapshot, links } : snapshot);
+      return;
+    }
     if (pathname === "/api/state") {
       sendState(res, req, url);
       return;
@@ -192,6 +266,61 @@ function handleApi(req, res, url, pathname) {
             source: map.source,
           },
         ],
+      });
+      return;
+    }
+    if (pathname === "/api/proposals") {
+      sendJson(res, { proposals: listProposals() });
+      return;
+    }
+    if (pathname.startsWith("/api/proposals/")) {
+      const rest = pathname.slice("/api/proposals/".length);
+      if (rest.endsWith("/preview.png")) {
+        const id = rest.slice(0, -"/preview.png".length);
+        if (!isValidProposalId(id)) {
+          sendJson(res, { error: "invalid proposal id" }, 400);
+          return;
+        }
+        const previewPath = join(PROPOSALS_DIR, id, "preview.png");
+        if (!existsSync(previewPath) || !statSync(previewPath).isFile()) {
+          sendJson(res, { error: "preview not found" }, 404);
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "image/png",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        });
+        if (req.method === "HEAD") {
+          res.end();
+          return;
+        }
+        createReadStream(previewPath).pipe(res);
+        return;
+      }
+      const id = rest;
+      if (!isValidProposalId(id)) {
+        sendJson(res, { error: "invalid proposal id" }, 400);
+        return;
+      }
+      const dir = join(PROPOSALS_DIR, id);
+      const proposalPath = join(dir, "proposal.json");
+      const proposalContentDir = join(dir, "content");
+      if (
+        !existsSync(proposalPath) ||
+        !existsSync(proposalContentDir) ||
+        !statSync(proposalContentDir).isDirectory()
+      ) {
+        sendJson(res, { error: "proposal not found" }, 404);
+        return;
+      }
+      sendJson(res, {
+        proposal: readJson(proposalPath),
+        cartoRoads: existsSync(join(dir, "carto-roads.json")) ? readJson(join(dir, "carto-roads.json")) : null,
+        strategy: readJson(join(proposalContentDir, "strategy.json")),
+        traffic: readJson(join(proposalContentDir, "traffic.json")),
+        zoning: readZoningFromDir(proposalContentDir),
+        hasPreview: existsSync(join(dir, "preview.png")),
       });
       return;
     }

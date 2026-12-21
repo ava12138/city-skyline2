@@ -20,6 +20,7 @@ import { clearDraft, saveDraft } from "../../shared/storage";
 import { markDraftReset, markDraftSaved, markDraftSaveFailed } from "../../shared/draftUi";
 import trafficPalette from "../../shared/traffic-palette.json";
 import { MODE_PRESETS, drawnNow, isSkeletonContext } from "./layers";
+import { planRoadLink } from "./observed-layer";
 import { LINE_TOL_PX, PICK_PRIORITY, POINT_TOL_PX, pickPriorityOf } from "./pick";
 
 const METRO_LINE_ORDER = ["M1", "M2", "M3", "M4"];
@@ -268,14 +269,27 @@ export function createTrafficLayer(ctx) {
     f.type === "point" ? (f.subType === "road_interchange" ? 105 : 99) : subMap[f.subType]?.order ?? 10;
 
   /** 某阶段可见的线/点要素（draw 与位图预热共用，同一真值来源）。 */
-  function visibleFeatsFor(phase, groups, mode) {
+  function visibleFeatsFor(phase, groups, mode, ignoreCartoLinks = false) {
     const activeIds = ctx.index().trafficToSite;
     // 勾选 + 模式排除 + 阶段读法：和站点层、地铁圆环共用 drawnNow()，不会出现“线关了站还在”。
     const drawCtx = { groups, visSub: state.visSub, mode, phase, phaseOnly: state.phaseOnly };
-    const feats = data.features.filter((f) => {
-      if (activeIds.has(f.id)) return false; // drawn once by the site layer
-      return drawnNow(f, drawCtx);
-    });
+    const feats = [];
+    for (const f of data.features) {
+      if (activeIds.has(f.id)) continue; // drawn once by the site layer
+      if (!drawnNow(f, drawCtx)) continue;
+      if (!ignoreCartoLinks) {
+        // Carto 现状统一（.plan/reports/CARTO_UNITY.md）：整条已建的路由实建观测层按原始折点只画一次，
+        // 规划层不再重复画一条平滑副本；部分重合的只保留快照没覆盖到的余段。
+        // 提案对比（ignoreCartoLinks）不套用这份当前 content 的链接：两边都是规划稿。
+        const link = planRoadLink(f.id);
+        if (link && link.state === "built") continue;
+        if (link && link.state === "partial" && Array.isArray(link.residual) && link.residual.length) {
+          for (const part of link.residual) if (part.length >= 2) feats.push({ ...f, coords: part });
+          continue;
+        }
+      }
+      feats.push(f);
+    }
     feats.sort((a, b) => orderOf(a) - orderOf(b));
     return feats;
   }
@@ -559,7 +573,9 @@ export function createTrafficLayer(ctx) {
 
   function drawReserveBadges(container, marks, occupied) {
     marks.forEach(({ x, y }) => {
-      if (occupied) occupied.push({ x0: x - 17, y0: y - 8, x1: x + 17, y1: y + 8 });
+      const rect = { x0: x - 17, y0: y - 8, x1: x + 17, y1: y + 8 };
+      if (occupied && occupied.some((o) => !(rect.x1 <= o.x0 || rect.x0 >= o.x1 || rect.y1 <= o.y0 || rect.y0 >= o.y1))) return;
+      if (occupied) occupied.push(rect);
       const g = svgEl("g", { class: "reserve-badge zoom-gated", "pointer-events": "none" });
       g.appendChild(svgEl("rect", { x: x - 17, y: y - 8, width: 34, height: 16, rx: 2, class: "reserve-badge-bg" }));
       const t = svgEl("text", { x, y: y + 1, class: "reserve-badge-text" });
@@ -875,7 +891,7 @@ export function createTrafficLayer(ctx) {
 
     if (opts.showShore) renderShoreLayer(shapesGroup, visibleShorelines);
 
-    const feats = visibleFeatsFor(phase, groups, mode);
+    const feats = opts.cartoRoads ?? visibleFeatsFor(phase, groups, mode, opts.ignoreCartoLinks === true);
 
     const currentShore = selectedShoreId();
     const reserveMarks = [];
@@ -914,7 +930,7 @@ export function createTrafficLayer(ctx) {
 
       if (f.type === "polyline") {
         // 舒缓曲线：控制点折线统一重采样为缓曲线，SVG 与 Canvas 位图共用同一份点。
-        const smoothed = smoothPolyline(f.coords);
+        const smoothed = opts.cartoRoads ? f.coords : smoothPolyline(f.coords);
         const pts = smoothed.map((p) => p.join(",")).join(" ");
         if (sink) {
           sink.lines.push({
